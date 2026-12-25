@@ -76,3 +76,6 @@ public/data/nba_players_current_raw.json
 data/raw_manual/
 public/data/*.json
 Supabase_migrations/03_omniscient_expansion.sql
+
+# Datos de entrenamiento del predictor (pesados y de terceros: no se suben)
+prediccion/datos/
