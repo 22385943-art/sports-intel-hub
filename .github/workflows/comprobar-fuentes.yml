@@ -1,0 +1,24 @@
+# Diagnóstico: qué fuentes de datos responden desde los servidores de GitHub.
+# Solo informa; no guarda ni publica nada.
+name: Comprobar fuentes de datos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/comprobar-fuentes.yml'
+      - 'scripts/nba/comprobar-fuentes.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/nba/comprobar-fuentes.mjs
