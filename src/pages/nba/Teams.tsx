@@ -6,14 +6,14 @@ import { Badge } from "@/components/ui/badge";
 
 // 🚀 Generador automático de temporadas (desde 1996 hasta 2025)
 const SEASONS = Array.from({ length: 30 }, (_, i) => {
-  const startYear = 2025 - i;
+  const startYear = 2026 - i;
   const nextYear = String(startYear + 1).slice(-2);
   return `${startYear}-${nextYear}`;
 });
 
 export default function NBATeams() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const season = searchParams.get("season") || "2025-26";
+  const season = searchParams.get("season") || "2026-27";
   
   const [teams, setTeams] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);

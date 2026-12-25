@@ -14,7 +14,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 
 // 🚀 Generador automático de temporadas
 const SEASONS = Array.from({ length: 30 }, (_, i) => {
-  const startYear = 2025 - i;
+  const startYear = 2026 - i;
   const nextYear = String(startYear + 1).slice(-2);
   return `${startYear}-${nextYear}`;
 });
@@ -61,7 +61,7 @@ export default function NBATeamProfile() {
   
   // 🚀 URL Search Params para leer y escribir el año
   const [searchParams, setSearchParams] = useSearchParams();
-  const season = searchParams.get("season") || "2025-26";
+  const season = searchParams.get("season") || "2026-27";
 
   const [team, setTeam] = useState<any>(null);
   const [allTeams, setAllTeams] = useState<any[]>([]);

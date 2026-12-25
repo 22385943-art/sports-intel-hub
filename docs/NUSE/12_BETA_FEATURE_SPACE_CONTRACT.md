@@ -99,7 +99,7 @@ Esta es la única regla de este documento que, si se rompe, invalida silenciosam
 
 Archivo objetivo: `beta_feature_space_{SEASON}.parquet`. Clave de unión con el Parquet crudo de posesiones: `possession_id` (string, único, no nulo — el mismo identificador usado en `POSSESSION_OUTCOME_V2`).
 
-**Recuento total: 1 clave + 24 columnas de feature = 25 columnas.** Este número es el primer chequeo de `Oracle-Ω` al cargar el archivo (§5).
+**Recuento total: 1 clave + 27 columnas de feature = 28 columnas.** Este número es el primer chequeo de `Oracle-Ω` al cargar el archivo (§5).
 
 | # | Columna | Tipo Parquet | Nulable |
 |---|---|---|---|
@@ -111,6 +111,8 @@ Archivo objetivo: `beta_feature_space_{SEASON}.parquet`. Clave de unión con el 
 | 15–18 | Grupo 2.4 (descanso/viaje) | `int8`×3, `int8`×1 | No (siempre calculable desde el calendario) |
 | 19–20 | Grupo 2.5 (lineup) | `float32`, `int32` | Sí |
 | 21–24 | Grupo 2.6 (splits) | `int8`, `float32`×2, `int8` | Sí solo en los primeros 10 partidos de temporada |
+| 25-26 | Grupo 2.7 (Synergy) | `float32` ×2 | Sí |
+| 27 | Grupo 2.8 (Curva de Declive) | `float32` | Sí |
 
 ## 3.1 Columnas de acompañamiento — flags de cold-start
 

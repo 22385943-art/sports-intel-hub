@@ -19,7 +19,7 @@ export default function Synergy() {
   const [groupSize, setGroupSize] = useState<string>("2"); 
   const [teamId, setTeamId] = useState<string>("0"); // Default: Toda la liga
   const [minMinutes, setMinMinutes] = useState<string>("50");
-  const [season, setSeason] = useState<string>("2025-26");
+  const [season, setSeason] = useState<string>("2026-27");
   
   // Estado de Ordenación (Sort)
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection }>({

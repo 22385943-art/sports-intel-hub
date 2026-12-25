@@ -67,7 +67,7 @@ export default function GamesHub() {
   const [activeMode, setActiveMode] = useState<string>("menu");
   const [players, setPlayers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [season, setSeason] = useState("2025-26");
+  const [season, setSeason] = useState("2026-27");
   const [globalScore, setGlobalScore] = useState(0);
 
   useEffect(() => {

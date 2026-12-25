@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 
 // 🚀 Generador automático de temporadas
 const SEASONS = Array.from({ length: 30 }, (_, i) => {
-  const startYear = 2025 - i;
+  const startYear = 2026 - i;
   const nextYear = String(startYear + 1).slice(-2);
   return `${startYear}-${nextYear}`;
 });
@@ -135,7 +135,7 @@ export default function NBAPlayerProfile() {
   const { sport } = useSport();
   
   const [searchParams, setSearchParams] = useSearchParams();
-  const season = searchParams.get("season") || "2025-26";
+  const season = searchParams.get("season") || "2026-27";
   
   const [activeTab, setActiveTab] = useState<"stats" | "analytics" | "shotchart" | "accolades" | "splits">("stats");
   const [statsView, setStatsView] = useState<"season" | "career">("season");
@@ -411,7 +411,7 @@ export default function NBAPlayerProfile() {
   const gp = s.gp || 0;
 
   // ── STATUS LÓGICA (Sólo temporada actual) ──
-  const CURRENT_SEASON = '2025-26';
+  const CURRENT_SEASON = '2026-27';
   const isCurrentSeason = season === CURRENT_SEASON;
 
   // injury viene del pipeline (Fase 1.5), disponible en Query 1 sin esperar deepData

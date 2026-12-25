@@ -56,7 +56,7 @@ const formatStatName = (key: string) => {
     bpmProj: "Projected BPM", ppgProj: "Projected PPG", avgSeed: "Avg Seed",
     dbpmProj: "Projected DBPM", bpgProj: "Blocks Per Game", bpmMomentum: "Δ BPM", 
     ppgMomentum: "Δ PPG", mpgProj: "Projected MPG", usgProj: "Offensive USG (%)",
-    lastSeasonWins: "Wins (25-26)", projectedWins: "Proj. Wins (26-27)",
+    lastSeasonWins: "Wins (26-27)", projectedWins: "Proj. Wins (26-27)",
     wsProj: "Win Shares"
   };
   return dictionary[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());

@@ -157,7 +157,7 @@ const PlayerCombobox = ({
 
   const generateSeasons = () => {
       const seasons = [];
-      for (let i = 2025; i >= 1996; i--) { 
+      for (let i = 2026; i >= 1996; i--) { 
           const shortYear = String(i + 1).slice(2).padStart(2, '0');
           seasons.push(`${i}-${shortYear}`); 
       }
@@ -420,20 +420,20 @@ export default function ComparePlayers() {
   const [perMode, setPerMode] = useState<"Per Game" | "Per 75" | "Per 36 Min">("Per Game");
 
   const [p1Id, setP1Id] = useState("203999");
-  const [p1Season, setP1Season] = useState("2025-26");
+  const [p1Season, setP1Season] = useState("2026-27");
   const [p1Data, setP1Data] = useState<any>(null);
   const [p1RawShots, setP1RawShots] = useState<any[]>([]);
   const [p1Clutch, setP1Clutch] = useState<any>(null);
 
   const [p2Id, setP2Id] = useState("1629029");
-  const [p2Season, setP2Season] = useState("2025-26");
+  const [p2Season, setP2Season] = useState("2026-27");
   const [p2Data, setP2Data] = useState<any>(null);
   const [p2RawShots, setP2RawShots] = useState<any[]>([]);
   const [p2Clutch, setP2Clutch] = useState<any>(null);
 
   useEffect(() => {
     setIsLoading(true);
-    nbaService.fetchAllOfficialPlayers("2025-26").then(data => {
+    nbaService.fetchAllOfficialPlayers("2026-27").then(data => {
       const jokic = data.find(p => p.id === "203999") || data[0];
       const luka = data.find(p => p.id === "1629029") || data[1];
       setP1Data({ ...jokic, archetype: getArchetype(jokic) });

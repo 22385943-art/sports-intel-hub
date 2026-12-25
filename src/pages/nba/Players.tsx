@@ -7,7 +7,7 @@ import { Search, Loader2, CalendarDays, Hexagon, Crosshair, ShieldAlert, Zap, Ta
 import { motion } from "framer-motion";
 
 const SEASONS = Array.from({ length: 30 }, (_, i) => {
-  const startYear = 2025 - i;
+  const startYear = 2026 - i;
   const nextYear = String(startYear + 1).slice(-2);
   return `${startYear}-${nextYear}`;
 });
@@ -87,7 +87,7 @@ const getArchetype = (p: any) => {
 
 export default function NBAPlayers() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const season = searchParams.get("season") || "2025-26";
+  const season = searchParams.get("season") || "2026-27";
 
   const [players, setPlayers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);

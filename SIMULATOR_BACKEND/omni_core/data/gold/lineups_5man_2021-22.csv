@@ -1,0 +1,584 @@
+GROUP_ID,GROUP_NAME,TEAM_ABBREVIATION,MIN,OFF_RATING,DEF_RATING,NET_RATING,AST_PCT,TS_PCT,PACE
+-201588-201950-203507-1626192-1628960-,G. Hill - J. Holiday - G. Antetokounmpo - P. Connaughton - G. Allen,MIL,42.0,141.3,68.9,72.4,0.595,0.721,104.4
+-202692-203095-1630167-1630193-1630579-,A. Burks - E. Fournier - O. Toppin - I. Quickley - J. Sims,NYK,42.0,153.0,86.0,67.0,0.766,0.76,96.22
+-1626157-1627736-1627752-1629162-1629669-,K. Towns - M. Beasley - T. Prince - J. McLaughlin - J. Nowell,MIN,34.0,139.5,75.6,63.8,0.743,0.767,109.87
+-201145-203932-203999-1628420-1628432-,J. Green - A. Gordon - N. Jokic - M. Morris - D. Reed,DEN,32.0,131.3,75.4,56.0,0.733,0.713,103.36
+-203496-1627826-1628379-1629599-1629611-,R. Covington - I. Zubac - L. Kennard - A. Coffey - T. Mann,LAC,37.0,151.3,96.1,55.2,0.558,0.79,100.85
+-203500-1626145-1628991-1630217-1630533-,S. Adams - T. Jones - J. Jackson Jr. - D. Bane - Z. Williams,MEM,38.0,145.0,92.3,52.7,0.636,0.62,99.15
+-201144-203497-203903-1627823-1627863-,M. Conley - R. Gobert - J. Clarkson - J. Hernangomez - D. House Jr.,UTA,39.0,143.2,92.0,51.2,0.421,0.715,92.56
+-1626145-1628991-1629001-1629634-1630217-,T. Jones - J. Jackson Jr. - D. Melton - B. Clarke - D. Bane,MEM,32.0,138.0,87.1,50.9,0.65,0.728,107.22
+-201152-1627749-1629022-1629640-1630170-,T. Young - D. Murray - L. Walker IV - K. Johnson - D. Vassell,SAS,32.0,119.2,68.6,50.6,0.625,0.571,106.58
+-202692-1629011-1629628-1630167-1630193-,A. Burks - M. Robinson - R. Barrett - O. Toppin - I. Quickley,NYK,37.0,131.5,81.2,50.3,0.649,0.665,92.95
+-201939-202691-203952-1626172-1629673-,S. Curry - K. Thompson - A. Wiggins - K. Looney - J. Poole,GSW,44.0,128.1,79.3,48.8,0.721,0.649,102.99
+-203500-1628991-1629630-1629723-1630217-,S. Adams - J. Jackson Jr. - J. Morant - J. Konchar - D. Bane,MEM,38.0,132.5,86.1,46.4,0.675,0.575,100.63
+-203471-203935-1626196-1628369-1629057-,D. Schroder - M. Smart - J. Richardson - J. Tatum - R. Williams III,BOS,39.0,129.3,83.8,45.5,0.538,0.633,99.18
+-201950-202083-203114-203507-1626171-,J. Holiday - W. Matthews - K. Middleton - G. Antetokounmpo - B. Portis,MIL,47.0,126.5,85.6,40.9,0.512,0.646,100.58
+-1630177-1630197-1630249-1630322-1630846-,T. Maledon - A. Pokusevski - V. Krejci - L. Waters III - O. Sarr,OKC,38.0,117.5,76.9,40.6,0.727,0.622,99.94
+-201937-1628374-1628386-1629636-1630596-,R. Rubio - L. Markkanen - J. Allen - D. Garland - E. Mobley,CLE,41.0,128.7,88.1,40.6,0.591,0.628,99.28
+-203110-203490-203952-1627780-1629673-,D. Green - O. Porter Jr. - A. Wiggins - G. Payton II - J. Poole,GSW,44.0,119.8,80.0,39.8,0.707,0.641,105.26
+-201143-1628369-1628401-1629684-1630202-,A. Horford - J. Tatum - D. White - G. Williams - P. Pritchard,BOS,36.0,117.4,78.9,38.4,0.71,0.559,97.98
+-1626164-1626166-1628470-1628969-1629028-,D. Booker - C. Payne - T. Craig - M. Bridges - D. Ayton,PHX,51.0,134.5,96.4,38.2,0.589,0.667,103.37
+-101108-201580-1628969-1629013-1629661-,C. Paul - J. McGee - M. Bridges - L. Shamet - C. Johnson,PHX,37.0,120.0,82.1,37.9,0.676,0.598,105.2
+-203084-1626168-1627745-1628978-1630558-,H. Barnes - T. Lyles - D. Jones - D. DiVincenzo - D. Mitchell,SAC,44.0,127.2,90.9,36.3,0.5,0.668,98.75
+-101108-203109-1628969-1629028-1629661-,C. Paul - J. Crowder - M. Bridges - D. Ayton - C. Johnson,PHX,40.0,123.5,88.0,35.6,0.585,0.622,100.67
+-1627749-1627751-1628966-1629022-1630170-,D. Murray - J. Poeltl - K. Bates-Diop - L. Walker IV - D. Vassell,SAS,32.0,131.4,95.9,35.5,0.514,0.653,106.93
+-1628476-1628977-1630180-1630199-1630568-,D. Walton Jr. - H. Diallo - S. Bey - C. Stanley - L. Garza,DET,42.0,121.3,86.4,35.0,0.5,0.618,100.11
+-200768-202693-1628389-1629622-1629639-,K. Lowry - M. Morris - B. Adebayo - M. Strus - T. Herro,MIA,37.0,117.1,82.5,34.6,0.828,0.621,105.03
+-201143-203935-1627759-1628369-1628464-,A. Horford - M. Smart - J. Brown - J. Tatum - D. Theis,BOS,59.0,129.1,95.2,33.9,0.667,0.639,102.88
+-203082-203914-1629021-1629643-1630175-,T. Ross - G. Harris - M. Wagner - C. Okeke - C. Anthony,ORL,34.0,125.7,93.2,32.5,0.629,0.611,102.69
+-203493-203939-204001-1627827-1629029-,R. Bullock - D. Powell - K. Porzingis - D. Finney-Smith - L. Doncic,DAL,46.0,120.2,88.3,31.9,0.628,0.624,97.77
+-203084-1626168-1627734-1628368-1628978-,H. Barnes - T. Lyles - D. Sabonis - D. Fox - D. DiVincenzo,SAC,34.0,115.7,83.8,31.9,0.655,0.601,96.54
+-202355-203903-1626220-1628378-1630235-,H. Whiteside - J. Clarkson - R. O'Neale - D. Mitchell - T. Forrest,UTA,31.0,129.9,98.4,31.4,0.433,0.677,101.74
+-202331-202339-1628379-1628392-1629611-,P. George - E. Bledsoe - L. Kennard - I. Hartenstein - T. Mann,LAC,41.0,118.6,87.4,31.2,0.757,0.644,100.98
+-203935-1628369-1628401-1628464-1629684-,M. Smart - J. Tatum - D. White - D. Theis - G. Williams,BOS,38.0,139.7,108.5,31.2,0.537,0.702,100.58
+-201976-1626157-1627736-1629020-1630183-,P. Beverley - K. Towns - M. Beasley - J. Vanderbilt - J. McDaniels,MIN,34.0,97.4,66.2,31.1,0.565,0.498,106.49
+-1626157-1627736-1629020-1629162-1630162-,K. Towns - M. Beasley - J. Vanderbilt - J. McLaughlin - A. Edwards,MIN,35.0,113.9,82.9,31.0,0.667,0.571,111.52
+-203935-1627759-1628369-1629057-1629684-,M. Smart - J. Brown - J. Tatum - R. Williams III - G. Williams,BOS,109.0,126.8,95.8,31.0,0.561,0.654,104.66
+-203991-203992-1628381-1628989-1629027-,C. Capela - B. Bogdanovic - J. Collins - K. Huerter - T. Young,ATL,164.0,128.2,97.4,30.8,0.59,0.635,98.94
+-201942-203897-1627936-1628366-1628396-,D. DeRozan - Z. LaVine - A. Caruso - L. Ball - T. Bradley,CHI,68.0,124.8,94.1,30.7,0.567,0.643,96.57
+-201942-202696-1627936-1629632-1630245-,D. DeRozan - N. Vucevic - A. Caruso - C. White - A. Dosunmu,CHI,36.0,115.0,84.8,30.2,0.588,0.568,106.39
+-101108-1626164-1628969-1629028-1629661-,C. Paul - D. Booker - M. Bridges - D. Ayton - C. Johnson,PHX,42.0,118.2,88.7,29.5,0.698,0.644,110.74
+-203937-1626145-1629001-1629634-1630533-,K. Anderson - T. Jones - D. Melton - B. Clarke - Z. Williams,MEM,31.0,122.7,93.3,29.3,0.8,0.666,117.63
+-201144-202711-203497-204060-1628378-,M. Conley - B. Bogdanovic - R. Gobert - J. Ingles - D. Mitchell,UTA,35.0,108.0,78.9,29.1,0.633,0.633,100.62
+-202326-203085-203210-1627854-1630267-,D. Cousins - A. Rivers - J. Green - B. Forbes - F. Campazzo,DEN,42.0,120.9,92.2,28.7,0.641,0.645,104.59
+-201565-201959-202692-1630167-1630193-,D. Rose - T. Gibson - A. Burks - O. Toppin - I. Quickley,NYK,89.0,112.2,84.2,28.0,0.526,0.56,97.87
+-203915-1627827-1628467-1628973-1629029-,S. Dinwiddie - D. Finney-Smith - M. Kleber - J. Brunson - L. Doncic,DAL,38.0,115.8,88.2,27.6,0.516,0.648,95.89
+-203463-203496-203994-1629014-1629642-,B. McLemore - R. Covington - J. Nurkic - A. Simons - N. Little,POR,74.0,126.2,98.7,27.5,0.667,0.638,97.61
+-202083-203114-203507-1626171-1629670-,W. Matthews - K. Middleton - G. Antetokounmpo - B. Portis - J. Nwora,MIL,47.0,142.2,115.0,27.2,0.694,0.72,102.63
+-200768-203473-1628997-1629216-1629639-,K. Lowry - D. Dedmon - C. Martin - G. Vincent - T. Herro,MIA,32.0,111.9,84.8,27.1,0.731,0.58,101.1
+-202685-203468-1628984-1629637-1630529-,J. Valanciunas - C. McCollum - D. Graham - J. Hayes - H. Jones,NOP,98.0,128.5,101.5,27.0,0.632,0.608,98.24
+-200768-200782-203473-1629130-1629216-,K. Lowry - P. Tucker - D. Dedmon - D. Robinson - G. Vincent,MIA,70.0,116.1,89.4,26.7,0.672,0.616,94.79
+-203935-1626196-1627759-1628369-1629057-,M. Smart - J. Richardson - J. Brown - J. Tatum - R. Williams III,BOS,45.0,125.0,98.9,26.1,0.476,0.617,99.02
+-202397-1629060-1630166-1630264-1630557-,I. Smith - R. Hachimura - D. Avdija - A. Gill - C. Kispert,WAS,33.0,122.9,97.1,25.8,0.606,0.596,100.72
+-2738-201939-202357-203490-1627780-,A. Iguodala - S. Curry - N. Bjelica - O. Porter Jr. - G. Payton II,GSW,40.0,115.1,89.3,25.8,0.649,0.587,100.92
+-201143-1627759-1628401-1629684-1630202-,A. Horford - J. Brown - D. White - G. Williams - P. Pritchard,BOS,35.0,121.4,95.9,25.5,0.633,0.621,99.24
+-201587-202331-202704-1627826-1629611-,N. Batum - P. George - R. Jackson - I. Zubac - T. Mann,LAC,32.0,117.6,92.5,25.1,0.567,0.637,101.08
+-101108-203109-1626163-1626164-1628969-,C. Paul - J. Crowder - F. Kaminsky - D. Booker - M. Bridges,PHX,68.0,127.1,102.1,25.0,0.622,0.685,101.8
+-200768-1628389-1628997-1629216-1629639-,K. Lowry - B. Adebayo - C. Martin - G. Vincent - T. Herro,MIA,33.0,107.7,82.7,25.0,0.613,0.583,116.56
+-203500-1628415-1628991-1629630-1630217-,S. Adams - D. Brooks - J. Jackson Jr. - J. Morant - D. Bane,MEM,109.0,119.7,94.8,24.9,0.589,0.602,102.09
+-202722-203915-1628467-1628973-1630182-,D. Bertans - S. Dinwiddie - M. Kleber - J. Brunson - J. Green,DAL,33.0,110.9,86.2,24.8,0.577,0.552,92.97
+-201143-203935-1627759-1628369-1629057-,A. Horford - M. Smart - J. Brown - J. Tatum - R. Williams III,BOS,443.0,118.8,94.2,24.6,0.633,0.616,99.08
+-203468-203496-203503-203994-1629014-,C. McCollum - R. Covington - T. Snell - J. Nurkic - A. Simons,POR,31.0,114.8,90.2,24.6,0.556,0.578,95.84
+-203500-203937-1626145-1629001-1630533-,S. Adams - K. Anderson - T. Jones - D. Melton - Z. Williams,MEM,39.0,112.8,88.5,24.3,0.722,0.54,106.46
+-201935-201980-203954-1627777-1629003-,J. Harden - D. Green - J. Embiid - G. Niang - S. Milton,PHI,31.0,145.2,120.9,24.3,0.833,0.789,99.64
+-201935-201949-201988-1627761-1629651-,J. Harden - J. Johnson - P. Mills - D. Bembry - N. Claxton,BKN,36.0,105.3,81.1,24.3,0.607,0.537,100.5
+-202691-203110-203490-203952-1629673-,K. Thompson - D. Green - O. Porter Jr. - A. Wiggins - J. Poole,GSW,35.0,120.0,95.9,24.1,0.581,0.612,105.65
+-1627832-1628384-1628449-1629018-1630567-,F. VanVleet - O. Anunoby - C. Boucher - G. Trent Jr. - S. Barnes,TOR,32.0,125.4,101.5,23.9,0.742,0.619,98.21
+-203920-1627832-1628384-1629004-1629018-,K. Birch - F. VanVleet - O. Anunoby - S. Mykhailiuk - G. Trent Jr.,TOR,41.0,111.8,88.0,23.8,0.541,0.577,98.99
+-203992-1626153-1629027-1629631-1630168-,B. Bogdanovic - D. Wright - T. Young - D. Hunter - O. Okongwu,ATL,40.0,112.5,88.8,23.7,0.636,0.579,106.17
+-201939-203490-203952-1626172-1629673-,S. Curry - O. Porter Jr. - A. Wiggins - K. Looney - J. Poole,GSW,86.0,123.4,100.0,23.4,0.667,0.594,95.67
+-1627783-1627832-1628449-1629018-1630567-,P. Siakam - F. VanVleet - C. Boucher - G. Trent Jr. - S. Barnes,TOR,104.0,122.9,99.5,23.3,0.621,0.603,97.74
+-203468-203496-203994-1629014-1629642-,C. McCollum - R. Covington - J. Nurkic - A. Simons - N. Little,POR,78.0,108.8,86.0,22.8,0.565,0.57,97.86
+-202699-203954-1627777-1627788-1630178-,T. Harris - J. Embiid - G. Niang - F. Korkmaz - T. Maxey,PHI,35.0,134.2,111.4,22.8,0.563,0.687,96.87
+-1627783-1627832-1628449-1629018-1630173-,P. Siakam - F. VanVleet - C. Boucher - G. Trent Jr. - P. Achiuwa,TOR,44.0,117.4,94.7,22.7,0.538,0.559,100.5
+-202689-202692-203095-203944-1629011-,K. Walker - A. Burks - E. Fournier - J. Randle - M. Robinson,NYK,35.0,116.9,94.4,22.5,0.5,0.562,99.39
+-1628386-1629636-1629731-1630171-1630596-,J. Allen - D. Garland - D. Wade - I. Okoro - E. Mobley,CLE,108.0,121.0,98.6,22.4,0.546,0.64,96.07
+-101150-201568-203992-1626153-1630168-,L. Williams - D. Gallinari - B. Bogdanovic - D. Wright - O. Okongwu,ATL,118.0,119.5,97.2,22.3,0.623,0.616,99.2
+-201935-201988-202681-1630549-1630556-,J. Harden - P. Mills - K. Irving - D. Sharpe - K. Edwards,BKN,49.0,134.0,111.7,22.3,0.585,0.698,100.08
+-201568-203992-1626153-1629027-1630168-,D. Gallinari - B. Bogdanovic - D. Wright - T. Young - O. Okongwu,ATL,54.0,123.6,101.6,22.0,0.42,0.703,110.27
+-201569-1626174-1629645-1629726-1630256-,E. Gordon - C. Wood - K. Porter Jr. - G. Mathews - J. Tate,HOU,74.0,122.5,100.6,21.9,0.686,0.656,103.84
+-203081-203469-1626204-1629014-1629642-,D. Lillard - C. Zeller - L. Nance Jr. - A. Simons - N. Little,POR,48.0,118.8,97.0,21.8,0.617,0.652,101.9
+-201580-203901-1626166-1629013-1629661-,J. McGee - E. Payton - C. Payne - L. Shamet - C. Johnson,PHX,33.0,102.8,81.1,21.7,0.593,0.546,105.52
+-203500-203937-1629001-1629630-1630533-,S. Adams - K. Anderson - D. Melton - J. Morant - Z. Williams,MEM,120.0,112.6,91.0,21.6,0.603,0.575,111.82
+-201939-203110-203952-1629308-1629673-,S. Curry - D. Green - A. Wiggins - J. Toscano-Anderson - J. Poole,GSW,32.0,117.1,95.6,21.6,0.828,0.592,103.74
+-202355-202711-1626220-1628378-1630235-,H. Whiteside - B. Bogdanovic - R. O'Neale - D. Mitchell - T. Forrest,UTA,61.0,129.4,108.0,21.4,0.508,0.648,99.43
+-201939-203110-203952-1626172-1627780-,S. Curry - D. Green - A. Wiggins - K. Looney - G. Payton II,GSW,33.0,113.8,92.9,21.0,0.733,0.643,99.04
+-201142-202681-203083-1628971-1630556-,K. Durant - K. Irving - A. Drummond - B. Brown - K. Edwards,BKN,38.0,151.3,130.5,20.8,0.667,0.753,102.32
+-1627783-1628449-1629018-1630173-1630567-,P. Siakam - C. Boucher - G. Trent Jr. - P. Achiuwa - S. Barnes,TOR,51.0,114.0,93.6,20.4,0.537,0.521,101.8
+-202699-203552-203954-1627777-1630178-,T. Harris - S. Curry - J. Embiid - G. Niang - T. Maxey,PHI,43.0,114.0,93.7,20.3,0.556,0.619,93.11
+-201935-202699-203954-1629680-1630178-,J. Harden - T. Harris - J. Embiid - M. Thybulle - T. Maxey,PHI,323.0,122.3,102.1,20.2,0.645,0.629,99.94
+-203500-203937-1626145-1628415-1629001-,S. Adams - K. Anderson - T. Jones - D. Brooks - D. Melton,MEM,85.0,124.6,104.4,20.2,0.557,0.605,103.64
+-201942-202696-203897-1629632-1630245-,D. DeRozan - N. Vucevic - Z. LaVine - C. White - A. Dosunmu,CHI,62.0,113.5,93.4,20.1,0.413,0.647,109.99
+-202683-203471-1626196-1628369-1629684-,E. Freedom - D. Schroder - J. Richardson - J. Tatum - G. Williams,BOS,35.0,108.5,88.7,19.7,0.423,0.589,97.94
+-201939-202691-203952-1626172-1627780-,S. Curry - K. Thompson - A. Wiggins - K. Looney - G. Payton II,GSW,48.0,121.5,101.9,19.6,0.694,0.64,105.77
+-202691-203490-203952-1626172-1629673-,K. Thompson - O. Porter Jr. - A. Wiggins - K. Looney - J. Poole,GSW,39.0,130.5,111.0,19.5,0.667,0.617,102.03
+-1626157-1627736-1629162-1630162-1630183-,K. Towns - M. Beasley - J. McLaughlin - A. Edwards - J. McDaniels,MIN,33.0,112.5,93.1,19.4,0.607,0.602,104.62
+-201565-202692-1629011-1630167-1630193-,D. Rose - A. Burks - M. Robinson - O. Toppin - I. Quickley,NYK,55.0,124.6,105.1,19.4,0.569,0.663,101.07
+-201588-203114-203507-1626171-1628960-,G. Hill - K. Middleton - G. Antetokounmpo - B. Portis - G. Allen,MIL,59.0,113.8,94.4,19.4,0.538,0.606,103.4
+-202685-1628404-1628984-1629638-1630529-,J. Valanciunas - J. Hart - D. Graham - N. Alexander-Walker - H. Jones,NOP,65.0,129.7,110.6,19.1,0.703,0.634,105.6
+-201568-1628381-1628989-1629027-1629629-,D. Gallinari - J. Collins - K. Huerter - T. Young - C. Reddish,ATL,38.0,125.0,106.0,19.0,0.436,0.675,106.47
+-101108-201580-203109-1626164-1628969-,C. Paul - J. McGee - J. Crowder - D. Booker - M. Bridges,PHX,127.0,112.2,93.2,19.0,0.635,0.586,103.75
+-1626156-1626157-1627752-1629020-1630162-,D. Russell - K. Towns - T. Prince - J. Vanderbilt - A. Edwards,MIN,45.0,117.7,99.0,18.7,0.7,0.591,103.67
+-203083-1627777-1627788-1629003-1629680-,A. Drummond - G. Niang - F. Korkmaz - S. Milton - M. Thybulle,PHI,67.0,109.6,91.0,18.6,0.683,0.606,103.94
+-201145-203085-203932-203999-1628420-,J. Green - A. Rivers - A. Gordon - N. Jokic - M. Morris,DEN,153.0,123.1,104.5,18.6,0.676,0.633,97.79
+-201976-1626157-1629020-1629669-1630162-,P. Beverley - K. Towns - J. Vanderbilt - J. Nowell - A. Edwards,MIN,32.0,116.9,98.4,18.5,0.6,0.54,95.06
+-203914-1628976-1629643-1630532-1630591-,G. Harris - W. Carter Jr. - C. Okeke - F. Wagner - J. Suggs,ORL,31.0,121.4,102.9,18.5,0.655,0.633,105.94
+-202330-203486-1626179-1628970-1628998-,G. Hayward - M. Plumlee - T. Rozier - M. Bridges - C. Martin,CHA,62.0,128.3,110.0,18.3,0.65,0.676,100.14
+-203493-203915-203939-1629029-1630182-,R. Bullock - S. Dinwiddie - D. Powell - L. Doncic - J. Green,DAL,34.0,119.7,101.4,18.3,0.5,0.579,101.89
+-203500-203937-1626145-1628415-1630217-,S. Adams - K. Anderson - T. Jones - D. Brooks - D. Bane,MEM,35.0,108.3,90.4,17.9,0.654,0.55,100.65
+-202689-203095-203944-1629011-1629656-,K. Walker - E. Fournier - J. Randle - M. Robinson - Q. Grimes,NYK,80.0,123.2,105.4,17.9,0.616,0.631,100.85
+-201144-202355-202711-1626220-1628378-,M. Conley - H. Whiteside - B. Bogdanovic - R. O'Neale - D. Mitchell,UTA,74.0,130.7,113.1,17.6,0.543,0.667,98.92
+-201942-1628972-1629076-1629632-1629744-,D. DeRozan - T. Brown Jr. - T. Cook - C. White - M. Thomas,CHI,39.0,122.5,104.9,17.6,0.528,0.632,98.0
+-204456-1626167-1627734-1627747-1630537-,T. McConnell - M. Turner - D. Sabonis - C. LeVert - C. Duarte,IND,43.0,113.2,95.7,17.5,0.511,0.598,101.04
+-201143-203471-203935-1628369-1629684-,A. Horford - D. Schroder - M. Smart - J. Tatum - G. Williams,BOS,88.0,121.4,103.8,17.5,0.671,0.639,100.24
+-1628389-1628997-1629216-1629622-1629639-,B. Adebayo - C. Martin - G. Vincent - M. Strus - T. Herro,MIA,49.0,110.3,92.9,17.4,0.605,0.629,95.83
+-202711-203497-204060-1626220-1628378-,B. Bogdanovic - R. Gobert - J. Ingles - R. O'Neale - D. Mitchell,UTA,74.0,115.0,97.6,17.4,0.561,0.61,105.59
+-202704-203496-1628379-1628392-1629599-,R. Jackson - R. Covington - L. Kennard - I. Hartenstein - A. Coffey,LAC,41.0,114.8,97.7,17.1,0.703,0.611,101.61
+-200752-201144-203497-203903-204060-,R. Gay - M. Conley - R. Gobert - J. Clarkson - J. Ingles,UTA,226.0,114.2,97.3,16.9,0.596,0.589,101.16
+-203493-203939-1627827-1628467-1628973-,R. Bullock - D. Powell - D. Finney-Smith - M. Kleber - J. Brunson,DAL,41.0,106.1,89.3,16.8,0.743,0.554,97.49
+-201144-203497-203903-204060-1629672-,M. Conley - R. Gobert - J. Clarkson - J. Ingles - E. Paschall,UTA,119.0,111.5,94.7,16.8,0.626,0.594,98.72
+-202699-203552-203954-1627788-1630178-,T. Harris - S. Curry - J. Embiid - F. Korkmaz - T. Maxey,PHI,50.0,133.7,116.8,16.8,0.574,0.68,97.29
+-201942-202696-203897-1628366-1629632-,D. DeRozan - N. Vucevic - Z. LaVine - L. Ball - C. White,CHI,31.0,123.1,106.3,16.7,0.593,0.675,100.62
+-203552-203954-1627777-1629680-1630178-,S. Curry - J. Embiid - G. Niang - M. Thybulle - T. Maxey,PHI,34.0,95.7,79.2,16.5,0.636,0.547,100.49
+-201580-1626164-1628470-1628988-1629013-,J. McGee - D. Booker - T. Craig - A. Holiday - L. Shamet,PHX,32.0,116.4,100.0,16.4,0.548,0.574,108.12
+-201143-203471-1627759-1628369-1629057-,A. Horford - D. Schroder - J. Brown - J. Tatum - R. Williams III,BOS,64.0,121.1,104.9,16.3,0.638,0.615,92.33
+-201959-202692-203095-203944-1629628-,T. Gibson - A. Burks - E. Fournier - J. Randle - R. Barrett,NYK,63.0,129.7,113.5,16.2,0.552,0.633,98.66
+-200782-202710-203473-1629130-1629639-,P. Tucker - J. Butler - D. Dedmon - D. Robinson - T. Herro,MIA,70.0,121.6,105.6,16.0,0.6,0.605,96.82
+-1628386-1629012-1629636-1629731-1630596-,J. Allen - C. Sexton - D. Garland - D. Wade - E. Mobley,CLE,38.0,119.7,103.8,15.9,0.622,0.616,97.31
+-201143-203935-1628369-1628401-1629684-,A. Horford - M. Smart - J. Tatum - D. White - G. Williams,BOS,33.0,111.6,95.8,15.8,0.621,0.551,102.52
+-201950-203114-203507-1626171-1626192-,J. Holiday - K. Middleton - G. Antetokounmpo - B. Portis - P. Connaughton,MIL,57.0,120.6,104.9,15.8,0.6,0.657,104.89
+-201939-203952-1626172-1627780-1629673-,S. Curry - A. Wiggins - K. Looney - G. Payton II - J. Poole,GSW,38.0,125.3,109.5,15.8,0.595,0.69,102.1
+-201567-1628374-1628386-1629636-1630171-,K. Love - L. Markkanen - J. Allen - D. Garland - I. Okoro,CLE,33.0,121.1,105.4,15.7,0.474,0.67,104.61
+-203994-1626159-1628404-1629014-1629604-,J. Nurkic - J. Winslow - J. Hart - A. Simons - C. Elleby,POR,64.0,129.0,113.4,15.6,0.6,0.632,97.28
+-1628374-1628386-1629636-1630205-1630596-,L. Markkanen - J. Allen - D. Garland - L. Stevens - E. Mobley,CLE,93.0,109.0,93.4,15.6,0.584,0.556,92.67
+-203484-203915-1628398-1629655-1630557-,K. Caldwell-Pope - S. Dinwiddie - K. Kuzma - D. Gafford - C. Kispert,WAS,33.0,126.9,111.8,15.1,0.531,0.658,98.98
+-203085-203115-203932-203999-1628420-,A. Rivers - W. Barton - A. Gordon - N. Jokic - M. Morris,DEN,125.0,117.6,102.7,14.9,0.613,0.597,99.29
+-1629645-1629726-1630224-1630256-1630586-,K. Porter Jr. - G. Mathews - J. Green - J. Tate - U. Garuba,HOU,41.0,137.1,122.2,14.9,0.525,0.65,104.53
+-1626167-1627734-1627747-1627763-1630537-,M. Turner - D. Sabonis - C. LeVert - M. Brogdon - C. Duarte,IND,148.0,122.6,108.0,14.6,0.664,0.626,96.84
+-201939-203110-203490-203952-1629673-,S. Curry - D. Green - O. Porter Jr. - A. Wiggins - J. Poole,GSW,51.0,105.2,90.8,14.4,0.625,0.608,111.66
+-201942-202696-1627936-1628366-1629750-,D. DeRozan - N. Vucevic - A. Caruso - L. Ball - J. Green,CHI,33.0,111.7,97.3,14.4,0.581,0.589,109.33
+-1627749-1627751-1628401-1628966-1629640-,D. Murray - J. Poeltl - D. White - K. Bates-Diop - K. Johnson,SAS,37.0,107.6,93.4,14.2,0.579,0.475,99.78
+-1626156-1626157-1627736-1629020-1630162-,D. Russell - K. Towns - M. Beasley - J. Vanderbilt - A. Edwards,MIN,103.0,135.2,121.0,14.2,0.645,0.687,101.66
+-201976-1626157-1629020-1630162-1630183-,P. Beverley - K. Towns - J. Vanderbilt - A. Edwards - J. McDaniels,MIN,50.0,111.3,97.2,14.2,0.667,0.585,100.95
+-202339-1626159-1628379-1628392-1630527-,E. Bledsoe - J. Winslow - L. Kennard - I. Hartenstein - B. Boston Jr.,LAC,40.0,105.3,91.1,14.2,0.686,0.565,111.1
+-203493-203939-1627827-1628973-1629029-,R. Bullock - D. Powell - D. Finney-Smith - J. Brunson - L. Doncic,DAL,367.0,125.9,111.8,14.1,0.564,0.658,94.48
+-201939-203490-203952-1626172-1627780-,S. Curry - O. Porter Jr. - A. Wiggins - K. Looney - G. Payton II,GSW,43.0,108.7,94.6,14.1,0.737,0.57,103.56
+-203994-1626181-1626204-1629014-1629642-,J. Nurkic - N. Powell - L. Nance Jr. - A. Simons - N. Little,POR,42.0,143.0,129.1,14.0,0.463,0.672,97.4
+-1628374-1628386-1629164-1630171-1630596-,L. Markkanen - J. Allen - B. Goodwin - I. Okoro - E. Mobley,CLE,36.0,104.2,90.3,13.9,0.615,0.529,96.29
+-201143-1627759-1628369-1628401-1629684-,A. Horford - J. Brown - J. Tatum - D. White - G. Williams,BOS,67.0,133.3,119.4,13.9,0.652,0.696,99.44
+-1626162-1626179-1628970-1628998-1629023-,K. Oubre Jr. - T. Rozier - M. Bridges - C. Martin - P. Washington,CHA,39.0,120.0,106.3,13.8,0.514,0.66,102.71
+-1626162-1628970-1628998-1629023-1630163-,K. Oubre Jr. - M. Bridges - C. Martin - P. Washington - L. Ball,CHA,35.0,122.5,108.8,13.8,0.658,0.697,108.67
+-201569-1629645-1630224-1630231-1630578-,E. Gordon - K. Porter Jr. - J. Green - K. Martin Jr. - A. Sengun,HOU,43.0,115.8,102.1,13.7,0.558,0.665,107.47
+-200782-202710-1628389-1629622-1629639-,P. Tucker - J. Butler - B. Adebayo - M. Strus - T. Herro,MIA,31.0,104.6,91.0,13.6,0.609,0.66,102.65
+-1627747-1628374-1629636-1630171-1630596-,C. LeVert - L. Markkanen - D. Garland - I. Okoro - E. Mobley,CLE,86.0,125.6,112.1,13.4,0.6,0.618,95.89
+-201567-201937-1626224-1629636-1630596-,K. Love - R. Rubio - C. Osman - D. Garland - E. Mobley,CLE,35.0,94.9,81.5,13.4,0.815,0.531,107.57
+-1627783-1627832-1629018-1630173-1630567-,P. Siakam - F. VanVleet - G. Trent Jr. - P. Achiuwa - S. Barnes,TOR,152.0,114.7,101.3,13.4,0.523,0.56,96.44
+-203935-1627759-1628401-1628464-1629684-,M. Smart - J. Brown - D. White - D. Theis - G. Williams,BOS,34.0,123.0,109.7,13.3,0.767,0.656,103.89
+-203200-204456-1626167-1627734-1630537-,J. Holiday - T. McConnell - M. Turner - D. Sabonis - C. Duarte,IND,34.0,93.2,80.0,13.2,0.704,0.492,104.77
+-1627741-1629052-1630169-1630543-1630678-,B. Hield - O. Brissett - T. Haliburton - I. Jackson - T. Taylor,IND,35.0,138.2,125.0,13.2,0.625,0.69,102.81
+-203920-1627783-1628449-1629018-1630567-,K. Birch - P. Siakam - C. Boucher - G. Trent Jr. - S. Barnes,TOR,41.0,110.7,97.6,13.1,0.432,0.501,97.12
+-200765-201567-1626224-1630205-1630596-,R. Rondo - K. Love - C. Osman - L. Stevens - E. Mobley,CLE,49.0,118.9,105.8,13.1,0.711,0.66,103.38
+-203109-1626164-1626166-1628969-1629028-,J. Crowder - D. Booker - C. Payne - M. Bridges - D. Ayton,PHX,138.0,122.1,109.2,13.0,0.655,0.623,104.77
+-201959-202692-1629656-1630167-1630193-,T. Gibson - A. Burks - Q. Grimes - O. Toppin - I. Quickley,NYK,63.0,107.0,94.0,12.9,0.511,0.588,88.34
+-202685-1627742-1628404-1628984-1630529-,J. Valanciunas - B. Ingram - J. Hart - D. Graham - H. Jones,NOP,345.0,113.9,101.1,12.8,0.644,0.577,98.07
+-202684-203084-203090-1627741-1630169-,T. Thompson - H. Barnes - M. Harkless - B. Hield - T. Haliburton,SAC,32.0,107.0,94.2,12.8,0.581,0.584,104.67
+-202326-203085-203210-1627854-1630538-,D. Cousins - A. Rivers - J. Green - B. Forbes - B. Hyland,DEN,112.0,121.9,109.1,12.8,0.643,0.63,99.31
+-201976-1626156-1626157-1629020-1630162-,P. Beverley - D. Russell - K. Towns - J. Vanderbilt - A. Edwards,MIN,439.0,120.2,107.4,12.8,0.586,0.594,99.52
+-200768-202710-1628997-1629639-1630209-,K. Lowry - J. Butler - C. Martin - T. Herro - O. Yurtseven,MIA,52.0,121.6,108.9,12.7,0.583,0.558,93.67
+-201580-1626166-1627846-1629013-1629661-,J. McGee - C. Payne - A. Nader - L. Shamet - C. Johnson,PHX,32.0,116.9,104.2,12.7,0.636,0.63,106.51
+-202710-203473-1628997-1629622-1629639-,J. Butler - D. Dedmon - C. Martin - M. Strus - T. Herro,MIA,32.0,115.3,102.8,12.5,0.621,0.575,107.73
+-2546-201566-202340-203076-1628370-,C. Anthony - R. Westbrook - A. Bradley - A. Davis - M. Monk,LAL,68.0,99.4,86.8,12.5,0.593,0.539,107.73
+-201942-202696-203897-1627936-1628366-,D. DeRozan - N. Vucevic - Z. LaVine - A. Caruso - L. Ball,CHI,95.0,108.6,96.0,12.5,0.539,0.586,103.75
+-200768-200782-202710-1628389-1629130-,K. Lowry - P. Tucker - J. Butler - B. Adebayo - D. Robinson,MIA,423.0,111.2,98.7,12.5,0.661,0.573,95.21
+-201142-201933-201935-201988-1628971-,K. Durant - B. Griffin - J. Harden - P. Mills - B. Brown,BKN,59.0,110.9,98.4,12.4,0.783,0.583,105.52
+-203501-203939-1627827-1628973-1629029-,T. Hardaway Jr. - D. Powell - D. Finney-Smith - J. Brunson - L. Doncic,DAL,95.0,119.6,107.3,12.3,0.477,0.619,103.45
+-201976-1626157-1627736-1630162-1630183-,P. Beverley - K. Towns - M. Beasley - A. Edwards - J. McDaniels,MIN,74.0,113.4,101.2,12.2,0.619,0.604,108.08
+-1628374-1629636-1630171-1630205-1630596-,L. Markkanen - D. Garland - I. Okoro - L. Stevens - E. Mobley,CLE,69.0,120.6,108.5,12.1,0.662,0.62,98.34
+-201565-202692-203457-1630167-1630193-,D. Rose - A. Burks - N. Noel - O. Toppin - I. Quickley,NYK,39.0,115.7,103.5,12.1,0.606,0.698,103.72
+-200752-201144-203497-203903-1627863-,R. Gay - M. Conley - R. Gobert - J. Clarkson - D. House Jr.,UTA,75.0,95.2,83.1,12.0,0.577,0.49,104.47
+-203115-203932-203999-1628420-1630538-,W. Barton - A. Gordon - N. Jokic - M. Morris - B. Hyland,DEN,69.0,125.0,113.1,11.9,0.662,0.622,102.21
+-1626156-1626157-1627736-1630162-1630183-,D. Russell - K. Towns - M. Beasley - A. Edwards - J. McDaniels,MIN,104.0,113.2,101.4,11.9,0.565,0.598,103.48
+-1628983-1629647-1629676-1630197-1630544-,S. Gilgeous-Alexander - D. Bazley - I. Roby - A. Pokusevski - T. Mann,OKC,43.0,108.8,97.0,11.8,0.5,0.632,112.15
+-203991-203992-1628989-1629027-1629631-,C. Capela - B. Bogdanovic - K. Huerter - T. Young - D. Hunter,ATL,133.0,116.4,104.7,11.7,0.568,0.617,105.71
+-203937-1628991-1629001-1629630-1630217-,K. Anderson - J. Jackson Jr. - D. Melton - J. Morant - D. Bane,MEM,31.0,114.7,103.0,11.7,0.567,0.623,105.65
+-1629633-1629681-1629723-1630214-1630583-,J. Culver - K. Tillie - J. Konchar - X. Tillman - S. Aldama,MEM,42.0,122.1,110.5,11.6,0.744,0.575,98.09
+-1628374-1628386-1629636-1630171-1630596-,L. Markkanen - J. Allen - D. Garland - I. Okoro - E. Mobley,CLE,225.0,115.3,103.7,11.6,0.654,0.614,98.45
+-101150-201568-203991-1626153-1629629-,L. Williams - D. Gallinari - C. Capela - D. Wright - C. Reddish,ATL,74.0,109.6,98.1,11.5,0.641,0.575,102.07
+-203486-1626179-1628970-1628998-1630163-,M. Plumlee - T. Rozier - M. Bridges - C. Martin - L. Ball,CHA,147.0,121.5,110.2,11.4,0.717,0.628,98.98
+-1627783-1627832-1628384-1629018-1630173-,P. Siakam - F. VanVleet - O. Anunoby - G. Trent Jr. - P. Achiuwa,TOR,48.0,109.5,98.2,11.4,0.636,0.57,108.05
+-203109-1626164-1628969-1629028-1629661-,J. Crowder - D. Booker - M. Bridges - D. Ayton - C. Johnson,PHX,69.0,131.7,120.3,11.4,0.634,0.69,99.25
+-2546-201566-202340-203076-1629659-,C. Anthony - R. Westbrook - A. Bradley - A. Davis - T. Horton-Tucker,LAL,53.0,111.2,100.0,11.2,0.585,0.577,103.28
+-203115-203932-203999-1628420-1629008-,W. Barton - A. Gordon - N. Jokic - M. Morris - M. Porter Jr.,DEN,170.0,104.7,93.6,11.1,0.615,0.58,101.84
+-200768-200782-1628389-1629130-1629639-,K. Lowry - P. Tucker - B. Adebayo - D. Robinson - T. Herro,MIA,62.0,110.1,99.2,10.9,0.528,0.537,99.07
+-201976-1626156-1626157-1630162-1630183-,P. Beverley - D. Russell - K. Towns - A. Edwards - J. McDaniels,MIN,76.0,118.9,108.2,10.7,0.636,0.62,107.15
+-2730-1626169-1628370-1629659-1630559-,D. Howard - S. Johnson - M. Monk - T. Horton-Tucker - A. Reaves,LAL,35.0,126.9,116.3,10.7,0.474,0.643,108.19
+-201950-203114-203507-1626192-1628960-,J. Holiday - K. Middleton - G. Antetokounmpo - P. Connaughton - G. Allen,MIL,53.0,117.5,106.9,10.6,0.627,0.653,108.57
+-202692-203095-203944-1629011-1630193-,A. Burks - E. Fournier - J. Randle - M. Robinson - I. Quickley,NYK,48.0,104.1,93.6,10.5,0.385,0.517,96.83
+-201587-202694-202704-1627826-1629611-,N. Batum - M. Morris Sr. - R. Jackson - I. Zubac - T. Mann,LAC,181.0,114.4,104.0,10.4,0.55,0.564,98.48
+-203200-1626167-1627734-1627747-1627763-,J. Holiday - M. Turner - D. Sabonis - C. LeVert - M. Brogdon,IND,91.0,114.0,103.7,10.3,0.575,0.545,99.38
+-202355-202711-203903-1626220-1628378-,H. Whiteside - B. Bogdanovic - J. Clarkson - R. O'Neale - D. Mitchell,UTA,220.0,116.0,105.9,10.1,0.487,0.588,102.72
+-2544-201566-1626169-1628370-1630559-,L. James - R. Westbrook - S. Johnson - M. Monk - A. Reaves,LAL,75.0,118.0,108.0,10.0,0.589,0.604,103.85
+-203488-1628983-1629647-1629652-1630581-,M. Muscala - S. Gilgeous-Alexander - D. Bazley - L. Dort - J. Giddey,OKC,45.0,129.5,119.6,9.9,0.667,0.67,105.73
+-201942-202696-1628972-1629750-1630245-,D. DeRozan - N. Vucevic - T. Brown Jr. - J. Green - A. Dosunmu,CHI,34.0,128.2,118.3,9.9,0.625,0.707,99.95
+-200768-200782-202710-1628389-1629622-,K. Lowry - P. Tucker - J. Butler - B. Adebayo - M. Strus,MIA,53.0,131.5,121.7,9.8,0.679,0.704,96.67
+-101108-1626164-1628969-1629661-1630188-,C. Paul - D. Booker - M. Bridges - C. Johnson - J. Smith,PHX,76.0,119.5,109.9,9.6,0.622,0.575,106.02
+-201942-202696-203897-1628366-1630172-,D. DeRozan - N. Vucevic - Z. LaVine - L. Ball - P. Williams,CHI,63.0,97.8,88.1,9.6,0.642,0.496,102.63
+-201568-203992-1626153-1628989-1630168-,D. Gallinari - B. Bogdanovic - D. Wright - K. Huerter - O. Okongwu,ATL,73.0,112.8,103.4,9.5,0.684,0.538,98.07
+-201145-203115-203932-203999-1628420-,J. Green - W. Barton - A. Gordon - N. Jokic - M. Morris,DEN,761.0,121.3,111.8,9.5,0.714,0.63,100.36
+-2544-201566-202340-1626169-1628370-,L. James - R. Westbrook - A. Bradley - S. Johnson - M. Monk,LAL,89.0,122.9,113.5,9.4,0.591,0.635,103.78
+-201942-202696-203897-1627936-1629750-,D. DeRozan - N. Vucevic - Z. LaVine - A. Caruso - J. Green,CHI,54.0,110.2,100.9,9.3,0.543,0.529,97.46
+-201144-203497-1626220-1627823-1628378-,M. Conley - R. Gobert - R. O'Neale - J. Hernangomez - D. Mitchell,UTA,45.0,112.8,103.5,9.3,0.676,0.585,91.85
+-203486-1626179-1628970-1629023-1630163-,M. Plumlee - T. Rozier - M. Bridges - P. Washington - L. Ball,CHA,327.0,120.2,111.0,9.2,0.729,0.635,101.5
+-200768-200782-1628389-1629130-1629216-,K. Lowry - P. Tucker - B. Adebayo - D. Robinson - G. Vincent,MIA,41.0,119.3,110.1,9.2,0.718,0.602,103.23
+-201939-202691-203490-203952-1626172-,S. Curry - K. Thompson - O. Porter Jr. - A. Wiggins - K. Looney,GSW,81.0,111.2,102.3,9.0,0.557,0.585,104.8
+-1628369-1628401-1628464-1629684-1630202-,J. Tatum - D. White - D. Theis - G. Williams - P. Pritchard,BOS,52.0,118.7,109.7,9.0,0.78,0.723,96.09
+-201935-201980-202699-203954-1630178-,J. Harden - D. Green - T. Harris - J. Embiid - T. Maxey,PHI,74.0,120.0,111.0,9.0,0.761,0.657,100.35
+-101108-201580-1626164-1628969-1629661-,C. Paul - J. McGee - D. Booker - M. Bridges - C. Johnson,PHX,63.0,116.7,108.0,8.7,0.639,0.593,102.99
+-203468-203503-1626204-1629014-1629642-,C. McCollum - T. Snell - L. Nance Jr. - A. Simons - N. Little,POR,71.0,110.9,102.1,8.7,0.589,0.55,93.47
+-1626158-1628368-1629002-1629056-1630169-,R. Holmes - D. Fox - C. Metu - T. Davis - T. Haliburton,SAC,42.0,103.2,94.6,8.7,0.641,0.596,105.3
+-203500-1626145-1628415-1628991-1630217-,S. Adams - T. Jones - D. Brooks - J. Jackson Jr. - D. Bane,MEM,185.0,114.8,106.2,8.6,0.596,0.563,100.18
+-1628374-1628386-1629636-1629731-1630171-,L. Markkanen - J. Allen - D. Garland - D. Wade - I. Okoro,CLE,35.0,117.1,108.6,8.6,0.636,0.588,96.74
+-203200-1626167-1627734-1627747-1630537-,J. Holiday - M. Turner - D. Sabonis - C. LeVert - C. Duarte,IND,49.0,118.9,110.4,8.5,0.429,0.593,103.17
+-201588-201950-203507-1626171-1628960-,G. Hill - J. Holiday - G. Antetokounmpo - B. Portis - G. Allen,MIL,43.0,107.4,99.0,8.5,0.513,0.59,105.74
+-1627832-1628384-1629018-1630173-1630567-,F. VanVleet - O. Anunoby - G. Trent Jr. - P. Achiuwa - S. Barnes,TOR,158.0,109.0,100.6,8.4,0.489,0.532,98.21
+-200746-201142-201935-201988-1627761-,L. Aldridge - K. Durant - J. Harden - P. Mills - D. Bembry,BKN,94.0,117.2,108.8,8.3,0.677,0.628,102.66
+-201143-203471-1627759-1628369-1629684-,A. Horford - D. Schroder - J. Brown - J. Tatum - G. Williams,BOS,46.0,107.2,99.0,8.2,0.667,0.575,101.62
+-201980-202699-203552-203954-1630178-,D. Green - T. Harris - S. Curry - J. Embiid - T. Maxey,PHI,250.0,111.2,103.0,8.2,0.548,0.573,97.27
+-202685-203468-1627742-1629637-1630529-,J. Valanciunas - C. McCollum - B. Ingram - J. Hayes - H. Jones,NOP,142.0,122.6,114.3,8.2,0.571,0.618,101.08
+-201939-203110-203952-1626172-1629673-,S. Curry - D. Green - A. Wiggins - K. Looney - J. Poole,GSW,347.0,112.2,104.0,8.2,0.729,0.596,102.97
+-201567-1627747-1628374-1629636-1630171-,K. Love - C. LeVert - L. Markkanen - D. Garland - I. Okoro,CLE,37.0,113.2,105.1,8.1,0.621,0.585,100.88
+-200782-202710-1628389-1629130-1629216-,P. Tucker - J. Butler - B. Adebayo - D. Robinson - G. Vincent,MIA,163.0,110.8,102.8,8.0,0.758,0.566,96.22
+-1626162-1626179-1628970-1629023-1630163-,K. Oubre Jr. - T. Rozier - M. Bridges - P. Washington - L. Ball,CHA,72.0,111.5,103.6,7.9,0.631,0.557,114.27
+-200752-203497-203903-204060-1630235-,R. Gay - R. Gobert - J. Clarkson - J. Ingles - T. Forrest,UTA,49.0,106.9,99.0,7.8,0.421,0.585,99.68
+-202685-1627742-1628984-1629638-1630529-,J. Valanciunas - B. Ingram - D. Graham - N. Alexander-Walker - H. Jones,NOP,95.0,106.3,98.6,7.7,0.539,0.551,104.55
+-203084-1626158-1627741-1628368-1630558-,H. Barnes - R. Holmes - B. Hield - D. Fox - D. Mitchell,SAC,41.0,102.2,94.5,7.7,0.567,0.565,106.3
+-1626196-1627749-1627751-1629640-1630170-,J. Richardson - D. Murray - J. Poeltl - K. Johnson - D. Vassell,SAS,73.0,115.6,107.9,7.7,0.571,0.599,100.27
+-201580-1626164-1626166-1629013-1629661-,J. McGee - D. Booker - C. Payne - L. Shamet - C. Johnson,PHX,62.0,100.7,93.1,7.6,0.574,0.544,113.42
+-101108-203109-1628969-1629013-1629028-,C. Paul - J. Crowder - M. Bridges - L. Shamet - D. Ayton,PHX,116.0,107.2,99.6,7.6,0.714,0.594,102.34
+-202699-203083-1627777-1627788-1630198-,T. Harris - A. Drummond - G. Niang - F. Korkmaz - I. Joe,PHI,32.0,103.1,95.7,7.4,0.607,0.642,101.57
+-203107-203484-204001-1629060-1630557-,T. Satoransky - K. Caldwell-Pope - K. Porzingis - R. Hachimura - C. Kispert,WAS,121.0,116.9,109.6,7.4,0.806,0.638,100.54
+-101108-203109-1626164-1628969-1629028-,C. Paul - J. Crowder - D. Booker - M. Bridges - D. Ayton,PHX,754.0,116.4,109.0,7.4,0.643,0.6,100.22
+-203991-1627789-1628381-1628989-1629027-,C. Capela - T. Luwawu-Cabarrot - J. Collins - K. Huerter - T. Young,ATL,151.0,118.2,110.9,7.3,0.609,0.577,100.52
+-201942-202696-203897-1629632-1629750-,D. DeRozan - N. Vucevic - Z. LaVine - C. White - J. Green,CHI,105.0,119.5,112.1,7.3,0.643,0.644,101.12
+-203486-1626179-1628970-1628998-1629023-,M. Plumlee - T. Rozier - M. Bridges - C. Martin - P. Washington,CHA,31.0,112.9,105.8,7.1,0.522,0.631,103.04
+-200782-202710-1628389-1629130-1629639-,P. Tucker - J. Butler - B. Adebayo - D. Robinson - T. Herro,MIA,114.0,107.4,100.4,7.0,0.581,0.576,97.88
+-201568-203991-1627789-1628989-1629027-,D. Gallinari - C. Capela - T. Luwawu-Cabarrot - K. Huerter - T. Young,ATL,45.0,120.6,113.7,6.9,0.543,0.632,109.4
+-201950-203114-203507-1626171-1628960-,J. Holiday - K. Middleton - G. Antetokounmpo - B. Portis - G. Allen,MIL,337.0,115.6,108.7,6.9,0.648,0.607,104.39
+-201980-203083-203552-1627788-1630178-,D. Green - A. Drummond - S. Curry - F. Korkmaz - T. Maxey,PHI,37.0,112.5,105.7,6.8,0.759,0.589,92.86
+-203991-203992-1628381-1629027-1629631-,C. Capela - B. Bogdanovic - J. Collins - T. Young - D. Hunter,ATL,246.0,118.0,111.4,6.7,0.584,0.589,97.69
+-201144-202711-203497-1626220-1628378-,M. Conley - B. Bogdanovic - R. Gobert - R. O'Neale - D. Mitchell,UTA,666.0,117.1,110.5,6.7,0.578,0.621,100.54
+-203918-1628392-1628400-1629599-1630527-,R. Hood - I. Hartenstein - S. Ojeleye - A. Coffey - B. Boston Jr.,LAC,35.0,129.2,122.5,6.6,0.559,0.615,99.2
+-200768-200782-1628389-1629622-1629639-,K. Lowry - P. Tucker - B. Adebayo - M. Strus - T. Herro,MIA,36.0,123.1,116.5,6.6,0.63,0.643,104.05
+-203500-1628991-1629001-1629630-1630217-,S. Adams - J. Jackson Jr. - D. Melton - J. Morant - D. Bane,MEM,170.0,115.6,109.1,6.5,0.539,0.566,102.01
+-203473-1628997-1629216-1629622-1629639-,D. Dedmon - C. Martin - G. Vincent - M. Strus - T. Herro,MIA,102.0,109.5,102.9,6.5,0.536,0.621,96.0
+-203471-203935-1627759-1628369-1629057-,D. Schroder - M. Smart - J. Brown - J. Tatum - R. Williams III,BOS,66.0,105.6,99.3,6.3,0.577,0.528,102.97
+-201587-202331-202694-202704-1627826-,N. Batum - P. George - M. Morris Sr. - R. Jackson - I. Zubac,LAC,86.0,111.8,105.7,6.1,0.571,0.578,98.41
+-202722-203078-203526-1626149-1630166-,D. Bertans - B. Beal - R. Neto - M. Harrell - D. Avdija,WAS,47.0,103.0,97.0,6.0,0.548,0.565,102.02
+-203914-1628964-1628976-1630175-1630532-,G. Harris - M. Bamba - W. Carter Jr. - C. Anthony - F. Wagner,ORL,163.0,114.9,109.2,5.8,0.667,0.601,98.89
+-204001-1627827-1628467-1628973-1629029-,K. Porzingis - D. Finney-Smith - M. Kleber - J. Brunson - L. Doncic,DAL,90.0,111.8,106.1,5.8,0.649,0.579,97.76
+-202704-203496-1628379-1628392-1629611-,R. Jackson - R. Covington - L. Kennard - I. Hartenstein - T. Mann,LAC,37.0,108.3,102.8,5.6,0.704,0.509,94.19
+-202692-203095-203944-1629628-1630579-,A. Burks - E. Fournier - J. Randle - R. Barrett - J. Sims,NYK,57.0,99.2,93.7,5.5,0.558,0.493,105.04
+-203926-1627749-1627751-1628401-1629640-,D. McDermott - D. Murray - J. Poeltl - D. White - K. Johnson,SAS,308.0,112.9,107.5,5.4,0.715,0.547,103.26
+-203082-203914-1628976-1629643-1630175-,T. Ross - G. Harris - W. Carter Jr. - C. Okeke - C. Anthony,ORL,49.0,99.1,93.7,5.4,0.667,0.55,108.62
+-201142-201933-201935-203925-1628971-,K. Durant - B. Griffin - J. Harden - J. Harris - B. Brown,BKN,171.0,103.0,97.8,5.1,0.721,0.577,103.65
+-200768-200782-203473-1629130-1629639-,K. Lowry - P. Tucker - D. Dedmon - D. Robinson - T. Herro,MIA,96.0,114.7,109.7,5.0,0.701,0.592,98.13
+-202709-203924-1630180-1630191-1630595-,C. Joseph - J. Grant - S. Bey - I. Stewart - C. Cunningham,DET,273.0,114.0,109.3,4.7,0.574,0.571,98.47
+-1627783-1627832-1628384-1630173-1630567-,P. Siakam - F. VanVleet - O. Anunoby - P. Achiuwa - S. Barnes,TOR,45.0,96.7,92.0,4.7,0.594,0.491,96.9
+-203081-203496-203994-1626181-1629014-,D. Lillard - R. Covington - J. Nurkic - N. Powell - A. Simons,POR,61.0,110.5,106.3,4.3,0.509,0.604,101.96
+-201572-201950-202083-203114-203507-,B. Lopez - J. Holiday - W. Matthews - K. Middleton - G. Antetokounmpo,MIL,63.0,110.0,105.8,4.2,0.596,0.585,105.08
+-203500-1628991-1629630-1630217-1630533-,S. Adams - J. Jackson Jr. - J. Morant - D. Bane - Z. Williams,MEM,208.0,119.3,115.1,4.2,0.545,0.563,99.72
+-1626179-1628970-1628998-1629023-1630163-,T. Rozier - M. Bridges - C. Martin - P. Washington - L. Ball,CHA,93.0,118.1,114.0,4.1,0.636,0.607,102.75
+-202699-203954-1627788-1629680-1630178-,T. Harris - J. Embiid - F. Korkmaz - M. Thybulle - T. Maxey,PHI,85.0,108.3,104.2,4.1,0.594,0.538,95.01
+-202331-202704-1627826-1628379-1629611-,P. George - R. Jackson - I. Zubac - L. Kennard - T. Mann,LAC,56.0,107.5,103.4,4.1,0.5,0.59,101.41
+-201145-203115-203932-203999-1630538-,J. Green - W. Barton - A. Gordon - N. Jokic - B. Hyland,DEN,80.0,107.5,103.5,4.0,0.687,0.579,103.0
+-203084-203090-1626158-1628368-1630169-,H. Barnes - M. Harkless - R. Holmes - D. Fox - T. Haliburton,SAC,106.0,113.5,109.6,3.9,0.588,0.593,101.64
+-201942-202696-203897-1628366-1629750-,D. DeRozan - N. Vucevic - Z. LaVine - L. Ball - J. Green,CHI,152.0,109.7,106.2,3.5,0.657,0.579,101.6
+-201568-203991-203992-1629027-1629631-,D. Gallinari - C. Capela - B. Bogdanovic - T. Young - D. Hunter,ATL,41.0,107.8,104.3,3.4,0.471,0.607,107.61
+-203490-203952-1626172-1627780-1629673-,O. Porter Jr. - A. Wiggins - K. Looney - G. Payton II - J. Poole,GSW,31.0,100.0,96.7,3.3,0.571,0.494,94.45
+-202696-203897-1629632-1629750-1630245-,N. Vucevic - Z. LaVine - C. White - J. Green - A. Dosunmu,CHI,49.0,95.3,92.2,3.1,0.568,0.571,103.31
+-202699-203552-203954-1627788-1629680-,T. Harris - S. Curry - J. Embiid - F. Korkmaz - M. Thybulle,PHI,47.0,111.2,108.1,3.1,0.571,0.618,100.14
+-1627783-1627832-1628384-1628449-1630567-,P. Siakam - F. VanVleet - O. Anunoby - C. Boucher - S. Barnes,TOR,36.0,112.9,110.0,2.9,0.724,0.599,93.94
+-201568-203991-1628989-1629027-1629631-,D. Gallinari - C. Capela - K. Huerter - T. Young - D. Hunter,ATL,232.0,119.4,116.6,2.8,0.574,0.597,100.4
+-202696-203897-1627884-1628366-1630245-,N. Vucevic - Z. LaVine - D. Jones Jr. - L. Ball - A. Dosunmu,CHI,54.0,107.2,104.5,2.7,0.612,0.545,98.87
+-1627832-1628449-1629018-1630173-1630567-,F. VanVleet - C. Boucher - G. Trent Jr. - P. Achiuwa - S. Barnes,TOR,36.0,101.3,98.7,2.6,0.483,0.482,102.91
+-202330-202397-1626162-1628998-1629023-,G. Hayward - I. Smith - K. Oubre Jr. - C. Martin - P. Washington,CHA,31.0,112.2,109.6,2.6,0.714,0.633,112.31
+-203493-1627827-1628467-1628973-1629029-,R. Bullock - D. Finney-Smith - M. Kleber - J. Brunson - L. Doncic,DAL,101.0,105.8,103.4,2.4,0.513,0.53,97.88
+-202689-203095-203457-203944-1629628-,K. Walker - E. Fournier - N. Noel - J. Randle - R. Barrett,NYK,89.0,107.4,105.2,2.2,0.56,0.572,103.03
+-203991-1628381-1628989-1629027-1629631-,C. Capela - J. Collins - K. Huerter - T. Young - D. Hunter,ATL,178.0,114.7,112.4,2.2,0.617,0.588,104.42
+-202711-203497-203903-1626220-1628378-,B. Bogdanovic - R. Gobert - J. Clarkson - R. O'Neale - D. Mitchell,UTA,83.0,106.6,104.5,2.1,0.582,0.538,104.79
+-203914-1628964-1628976-1630532-1630591-,G. Harris - M. Bamba - W. Carter Jr. - F. Wagner - J. Suggs,ORL,68.0,102.7,100.7,2.1,0.544,0.556,103.53
+-203084-203090-1626158-1630169-1630558-,H. Barnes - M. Harkless - R. Holmes - T. Haliburton - D. Mitchell,SAC,73.0,106.0,103.9,2.0,0.661,0.545,99.85
+-203484-203526-204001-1628398-1630557-,K. Caldwell-Pope - R. Neto - K. Porzingis - K. Kuzma - C. Kispert,WAS,73.0,110.6,108.7,1.9,0.59,0.574,98.97
+-1627783-1627832-1628384-1628449-1630173-,P. Siakam - F. VanVleet - O. Anunoby - C. Boucher - P. Achiuwa,TOR,48.0,110.8,109.1,1.7,0.523,0.532,100.1
+-202331-202339-202704-1627826-1629599-,P. George - E. Bledsoe - R. Jackson - I. Zubac - A. Coffey,LAC,42.0,114.6,113.3,1.4,0.514,0.673,95.0
+-201937-202334-1629636-1629731-1630171-,R. Rubio - E. Davis - D. Garland - D. Wade - I. Okoro,CLE,36.0,102.8,101.4,1.4,0.607,0.523,94.72
+-201142-202681-203083-203552-1628971-,K. Durant - K. Irving - A. Drummond - S. Curry - B. Brown,BKN,135.0,118.9,117.4,1.4,0.566,0.573,100.17
+-1626162-1628970-1628998-1629667-1630163-,K. Oubre Jr. - M. Bridges - C. Martin - J. McDaniels - L. Ball,CHA,38.0,138.5,137.0,1.4,0.698,0.711,99.5
+-2544-201566-202340-203076-1629659-,L. James - R. Westbrook - A. Bradley - A. Davis - T. Horton-Tucker,LAL,42.0,109.2,107.9,1.3,0.615,0.585,101.29
+-200746-201142-201935-201988-1628971-,L. Aldridge - K. Durant - J. Harden - P. Mills - B. Brown,BKN,43.0,112.6,111.3,1.3,0.619,0.578,107.54
+-2544-201566-202340-203076-203145-,L. James - R. Westbrook - A. Bradley - A. Davis - K. Bazemore,LAL,34.0,98.7,97.4,1.3,0.517,0.465,106.63
+-1627747-1628374-1629636-1630171-1630205-,C. LeVert - L. Markkanen - D. Garland - I. Okoro - L. Stevens,CLE,35.0,129.2,127.9,1.2,0.667,0.66,94.99
+-203935-1626196-1627759-1629057-1629684-,M. Smart - J. Richardson - J. Brown - R. Williams III - G. Williams,BOS,40.0,101.1,100.0,1.1,0.688,0.614,105.47
+-201144-202711-203497-204060-1626220-,M. Conley - B. Bogdanovic - R. Gobert - J. Ingles - R. O'Neale,UTA,88.0,104.5,103.4,1.1,0.687,0.531,96.25
+-201144-202711-1626220-1628378-1628962-,M. Conley - B. Bogdanovic - R. O'Neale - D. Mitchell - U. Azubuike,UTA,52.0,99.1,98.1,1.0,0.643,0.523,100.77
+-202692-203457-1629656-1630167-1630193-,A. Burks - N. Noel - Q. Grimes - O. Toppin - I. Quickley,NYK,36.0,126.7,125.7,1.0,0.548,0.632,99.47
+-203920-1627783-1627832-1628384-1629018-,K. Birch - P. Siakam - F. VanVleet - O. Anunoby - G. Trent Jr.,TOR,57.0,116.4,115.4,1.0,0.673,0.606,101.28
+-203915-1626149-1628988-1630166-1630557-,S. Dinwiddie - M. Harrell - A. Holiday - D. Avdija - C. Kispert,WAS,48.0,105.1,104.2,0.8,0.421,0.532,97.19
+-203095-203944-1629011-1629628-1630193-,E. Fournier - J. Randle - M. Robinson - R. Barrett - I. Quickley,NYK,39.0,118.5,117.7,0.8,0.694,0.617,99.43
+-201145-203085-1630192-1630267-1630538-,J. Green - A. Rivers - Z. Nnaji - F. Campazzo - B. Hyland,DEN,36.0,121.6,120.8,0.8,0.629,0.622,97.32
+-203081-203468-203496-203994-1626181-,D. Lillard - C. McCollum - R. Covington - J. Nurkic - N. Powell,POR,274.0,112.1,111.2,0.8,0.635,0.571,102.93
+-201942-202696-1628035-1629632-1630245-,D. DeRozan - N. Vucevic - A. McKinnie - C. White - A. Dosunmu,CHI,40.0,112.5,111.7,0.8,0.722,0.577,94.28
+-203078-203484-1628398-1628988-1629655-,B. Beal - K. Caldwell-Pope - K. Kuzma - A. Holiday - D. Gafford,WAS,35.0,117.6,116.9,0.7,0.529,0.584,94.91
+-1628374-1628386-1629012-1629636-1630596-,L. Markkanen - J. Allen - C. Sexton - D. Garland - E. Mobley,CLE,67.0,95.0,94.3,0.7,0.673,0.518,101.1
+-1627749-1627751-1628401-1629640-1630170-,D. Murray - J. Poeltl - D. White - K. Johnson - D. Vassell,SAS,89.0,107.9,107.2,0.6,0.581,0.543,104.2
+-1627783-1627832-1628384-1629018-1630567-,P. Siakam - F. VanVleet - O. Anunoby - G. Trent Jr. - S. Barnes,TOR,345.0,107.4,106.8,0.5,0.576,0.564,99.74
+-201935-202699-203954-1627777-1630178-,J. Harden - T. Harris - J. Embiid - G. Niang - T. Maxey,PHI,52.0,110.8,110.5,0.3,0.6,0.588,100.38
+-203078-203484-1628398-1629655-1630166-,B. Beal - K. Caldwell-Pope - K. Kuzma - D. Gafford - D. Avdija,WAS,40.0,109.9,109.7,0.2,0.594,0.591,109.86
+-201569-1626174-1629645-1630224-1630256-,E. Gordon - C. Wood - K. Porter Jr. - J. Green - J. Tate,HOU,352.0,110.4,110.2,0.2,0.589,0.575,101.8
+-201143-203471-1626196-1628369-1629684-,A. Horford - D. Schroder - J. Richardson - J. Tatum - G. Williams,BOS,53.0,101.0,100.9,0.0,0.762,0.535,95.86
+-1626195-1627742-1628404-1628984-1630529-,W. Hernangomez - B. Ingram - J. Hart - D. Graham - H. Jones,NOP,45.0,100.0,100.0,0.0,0.595,0.513,106.34
+-202692-203095-203944-1629011-1629628-,A. Burks - E. Fournier - J. Randle - M. Robinson - R. Barrett,NYK,434.0,113.7,113.7,0.0,0.551,0.565,98.88
+-203496-1628379-1628392-1629599-1629611-,R. Covington - L. Kennard - I. Hartenstein - A. Coffey - T. Mann,LAC,73.0,100.0,100.6,-0.6,0.644,0.583,102.77
+-202330-1626179-1628970-1628998-1630163-,G. Hayward - T. Rozier - M. Bridges - C. Martin - L. Ball,CHA,40.0,110.6,111.2,-0.6,0.487,0.557,114.73
+-203078-203526-1626149-1628398-1630166-,B. Beal - R. Neto - M. Harrell - K. Kuzma - D. Avdija,WAS,66.0,101.4,102.1,-0.7,0.672,0.643,106.67
+-1626149-1626162-1626179-1628970-1628998-,M. Harrell - K. Oubre Jr. - T. Rozier - M. Bridges - C. Martin,CHA,65.0,118.6,119.5,-0.9,0.655,0.609,96.92
+-1626156-1626157-1629006-1630162-1630183-,D. Russell - K. Towns - J. Okogie - A. Edwards - J. McDaniels,MIN,45.0,90.8,91.7,-0.9,0.516,0.448,103.8
+-203501-203939-204001-1627827-1628973-,T. Hardaway Jr. - D. Powell - K. Porzingis - D. Finney-Smith - J. Brunson,DAL,48.0,104.2,105.1,-0.9,0.763,0.551,97.24
+-202324-1628983-1629652-1630526-1630581-,D. Favors - S. Gilgeous-Alexander - L. Dort - J. Robinson-Earl - J. Giddey,OKC,53.0,98.1,99.0,-1.0,0.595,0.456,95.41
+-203926-1627749-1627751-1629640-1630170-,D. McDermott - D. Murray - J. Poeltl - K. Johnson - D. Vassell,SAS,152.0,113.5,114.5,-1.0,0.7,0.581,105.34
+-202692-203095-1629011-1629628-1630167-,A. Burks - E. Fournier - M. Robinson - R. Barrett - O. Toppin,NYK,56.0,109.3,110.3,-1.0,0.545,0.545,100.94
+-201980-202699-203083-203552-1630178-,D. Green - T. Harris - A. Drummond - S. Curry - T. Maxey,PHI,49.0,114.6,115.6,-1.0,0.595,0.577,93.8
+-1628964-1628976-1630175-1630532-1630591-,M. Bamba - W. Carter Jr. - C. Anthony - F. Wagner - J. Suggs,ORL,424.0,102.0,103.2,-1.1,0.586,0.535,100.55
+-202355-202711-204060-1626220-1628378-,H. Whiteside - B. Bogdanovic - J. Ingles - R. O'Neale - D. Mitchell,UTA,125.0,109.5,110.6,-1.2,0.556,0.593,100.96
+-202684-1627741-1628963-1630169-1630558-,T. Thompson - B. Hield - M. Bagley III - T. Haliburton - D. Mitchell,SAC,40.0,100.0,101.2,-1.2,0.545,0.452,99.76
+-1627749-1627751-1628401-1629022-1629640-,D. Murray - J. Poeltl - D. White - L. Walker IV - K. Johnson,SAS,79.0,111.8,113.0,-1.3,0.653,0.593,103.07
+-202685-1627742-1628404-1628984-1629638-,J. Valanciunas - B. Ingram - J. Hart - D. Graham - N. Alexander-Walker,NOP,56.0,122.2,123.5,-1.3,0.571,0.617,99.15
+-203501-203939-1627827-1628467-1629029-,T. Hardaway Jr. - D. Powell - D. Finney-Smith - M. Kleber - L. Doncic,DAL,31.0,119.3,120.7,-1.4,0.667,0.615,88.46
+-202709-1626168-1628402-1628977-1630180-,C. Joseph - T. Lyles - F. Jackson - H. Diallo - S. Bey,DET,59.0,102.4,103.9,-1.6,0.619,0.548,102.87
+-101108-202687-1626164-1628969-1629661-,C. Paul - B. Biyombo - D. Booker - M. Bridges - C. Johnson,PHX,87.0,116.3,118.0,-1.7,0.613,0.577,99.6
+-202331-202694-202704-1627826-1628379-,P. George - M. Morris Sr. - R. Jackson - I. Zubac - L. Kennard,LAC,32.0,105.8,107.7,-1.9,0.37,0.531,99.13
+-201569-1626174-1629717-1629726-1630256-,E. Gordon - C. Wood - A. Brooks - G. Mathews - J. Tate,HOU,97.0,111.4,113.3,-2.0,0.659,0.556,104.01
+-202709-1626168-1628367-1628402-1628977-,C. Joseph - T. Lyles - J. Jackson - F. Jackson - H. Diallo,DET,37.0,118.7,120.8,-2.1,0.636,0.668,99.45
+-203914-1628976-1629643-1630175-1630532-,G. Harris - W. Carter Jr. - C. Okeke - C. Anthony - F. Wagner,ORL,79.0,105.1,107.3,-2.1,0.647,0.576,108.04
+-203991-1627789-1628989-1629027-1629631-,C. Capela - T. Luwawu-Cabarrot - K. Huerter - T. Young - D. Hunter,ATL,94.0,117.1,119.2,-2.1,0.659,0.583,104.0
+-203484-203526-1628398-1628418-1630557-,K. Caldwell-Pope - R. Neto - K. Kuzma - T. Bryant - C. Kispert,WAS,74.0,103.2,105.3,-2.1,0.565,0.577,100.15
+-203084-203200-1626168-1627734-1628368-,H. Barnes - J. Holiday - T. Lyles - D. Sabonis - D. Fox,SAC,84.0,117.9,120.2,-2.3,0.646,0.626,107.97
+-202330-203486-1626179-1628970-1630163-,G. Hayward - M. Plumlee - T. Rozier - M. Bridges - L. Ball,CHA,373.0,105.5,107.8,-2.3,0.668,0.543,104.16
+-203493-203915-203939-1627827-1628973-,R. Bullock - S. Dinwiddie - D. Powell - D. Finney-Smith - J. Brunson,DAL,45.0,114.9,117.2,-2.3,0.595,0.59,92.19
+-203493-203939-1627827-1628467-1629029-,R. Bullock - D. Powell - D. Finney-Smith - M. Kleber - L. Doncic,DAL,36.0,105.6,108.0,-2.4,0.5,0.562,97.77
+-203471-203935-1628369-1629057-1629684-,D. Schroder - M. Smart - J. Tatum - R. Williams III - G. Williams,BOS,47.0,108.8,111.2,-2.4,0.513,0.583,106.23
+-201949-201988-203083-203552-1628971-,J. Johnson - P. Mills - A. Drummond - S. Curry - B. Brown,BKN,37.0,111.1,113.7,-2.6,0.742,0.534,95.05
+-201939-202691-203952-1626172-1630541-,S. Curry - K. Thompson - A. Wiggins - K. Looney - M. Moody,GSW,51.0,104.7,107.4,-2.7,0.756,0.566,101.66
+-203082-1628964-1628976-1630175-1630532-,T. Ross - M. Bamba - W. Carter Jr. - C. Anthony - F. Wagner,ORL,43.0,115.8,118.6,-2.8,0.647,0.63,107.34
+-202709-1628963-1630180-1630191-1630595-,C. Joseph - M. Bagley III - S. Bey - I. Stewart - C. Cunningham,DET,64.0,114.4,117.3,-2.9,0.625,0.575,95.09
+-1626224-1628386-1629164-1630171-1630596-,C. Osman - J. Allen - B. Goodwin - I. Okoro - E. Mobley,CLE,39.0,113.9,116.9,-3.0,0.667,0.527,95.06
+-203471-1630227-1630231-1630528-1630578-,D. Schroder - D. Nix - K. Martin Jr. - J. Christopher - A. Sengun,HOU,44.0,106.7,109.9,-3.1,0.649,0.554,98.03
+-201942-202696-203897-1627884-1628366-,D. DeRozan - N. Vucevic - Z. LaVine - D. Jones Jr. - L. Ball,CHI,65.0,105.9,109.0,-3.1,0.596,0.512,99.72
+-201571-1629726-1630231-1630528-1630578-,D. Augustin - G. Mathews - K. Martin Jr. - J. Christopher - A. Sengun,HOU,36.0,113.8,116.9,-3.1,0.586,0.662,104.16
+-201976-1626156-1626157-1627736-1629020-,P. Beverley - D. Russell - K. Towns - M. Beasley - J. Vanderbilt,MIN,46.0,103.0,106.1,-3.2,0.632,0.543,104.59
+-203926-1627749-1627751-1629022-1629640-,D. McDermott - D. Murray - J. Poeltl - L. Walker IV - K. Johnson,SAS,31.0,119.7,123.1,-3.4,0.588,0.642,100.27
+-202330-203486-1626162-1628970-1630163-,G. Hayward - M. Plumlee - K. Oubre Jr. - M. Bridges - L. Ball,CHA,82.0,98.9,102.2,-3.4,0.65,0.506,104.35
+-201950-203114-1626171-1626192-1628960-,J. Holiday - K. Middleton - B. Portis - P. Connaughton - G. Allen,MIL,56.0,103.3,106.9,-3.6,0.523,0.565,100.88
+-203468-203469-1626204-1629014-1629642-,C. McCollum - C. Zeller - L. Nance Jr. - A. Simons - N. Little,POR,51.0,98.1,101.8,-3.6,0.421,0.497,102.99
+-201937-1628374-1628386-1629012-1630596-,R. Rubio - L. Markkanen - J. Allen - C. Sexton - E. Mobley,CLE,37.0,87.2,90.9,-3.7,0.68,0.501,101.22
+-201568-1628381-1628989-1629027-1629631-,D. Gallinari - J. Collins - K. Huerter - T. Young - D. Hunter,ATL,38.0,117.6,121.4,-3.8,0.622,0.666,106.47
+-203493-203939-204001-1627827-1628973-,R. Bullock - D. Powell - K. Porzingis - D. Finney-Smith - J. Brunson,DAL,42.0,114.8,118.8,-3.9,0.583,0.548,92.18
+-201980-202699-203552-203954-1629003-,D. Green - T. Harris - S. Curry - J. Embiid - S. Milton,PHI,63.0,109.6,113.6,-4.0,0.451,0.617,95.92
+-201587-202339-1628379-1628392-1629611-,N. Batum - E. Bledsoe - L. Kennard - I. Hartenstein - T. Mann,LAC,35.0,102.7,106.8,-4.1,0.741,0.537,102.95
+-203082-203914-1628976-1630175-1630532-,T. Ross - G. Harris - W. Carter Jr. - C. Anthony - F. Wagner,ORL,38.0,114.0,118.1,-4.1,0.471,0.576,105.82
+-203081-203994-1626181-1626204-1629642-,D. Lillard - J. Nurkic - N. Powell - L. Nance Jr. - N. Little,POR,53.0,110.0,114.3,-4.3,0.568,0.622,100.18
+-1629645-1630224-1630231-1630528-1630578-,K. Porter Jr. - J. Green - K. Martin Jr. - J. Christopher - A. Sengun,HOU,40.0,104.4,108.9,-4.4,0.571,0.648,106.73
+-201942-202696-1629632-1629750-1630245-,D. DeRozan - N. Vucevic - C. White - J. Green - A. Dosunmu,CHI,50.0,101.9,106.3,-4.4,0.442,0.55,103.83
+-2544-2546-201566-1628370-1630559-,L. James - C. Anthony - R. Westbrook - M. Monk - A. Reaves,LAL,62.0,108.3,112.8,-4.4,0.621,0.604,109.84
+-203484-203915-1628398-1628988-1629655-,K. Caldwell-Pope - S. Dinwiddie - K. Kuzma - A. Holiday - D. Gafford,WAS,53.0,102.8,107.2,-4.4,0.6,0.534,97.59
+-2544-2546-1626169-1628370-1629659-,L. James - C. Anthony - S. Johnson - M. Monk - T. Horton-Tucker,LAL,31.0,97.0,101.5,-4.5,0.727,0.54,101.15
+-1626156-1626157-1629020-1630162-1630183-,D. Russell - K. Towns - J. Vanderbilt - A. Edwards - J. McDaniels,MIN,155.0,108.1,112.6,-4.6,0.602,0.567,103.46
+-202685-203468-1627742-1628984-1630529-,J. Valanciunas - C. McCollum - B. Ingram - D. Graham - H. Jones,NOP,60.0,116.1,120.8,-4.7,0.611,0.586,95.96
+-1628381-1628989-1629027-1629631-1630168-,J. Collins - K. Huerter - T. Young - D. Hunter - O. Okongwu,ATL,62.0,111.9,116.7,-4.8,0.725,0.573,97.06
+-201942-202696-203897-1629750-1630245-,D. DeRozan - N. Vucevic - Z. LaVine - J. Green - A. Dosunmu,CHI,252.0,114.9,119.7,-4.8,0.628,0.607,100.3
+-1627749-1627751-1629022-1629640-1630170-,D. Murray - J. Poeltl - L. Walker IV - K. Johnson - D. Vassell,SAS,70.0,110.7,115.5,-4.8,0.597,0.609,101.83
+-1626174-1629645-1629726-1630224-1630256-,C. Wood - K. Porter Jr. - G. Mathews - J. Green - J. Tate,HOU,129.0,106.5,111.4,-4.9,0.623,0.589,103.48
+-202709-203924-1628977-1630180-1630191-,C. Joseph - J. Grant - H. Diallo - S. Bey - I. Stewart,DET,85.0,102.4,107.6,-5.2,0.639,0.465,94.95
+-203493-203915-203939-1627827-1629029-,R. Bullock - S. Dinwiddie - D. Powell - D. Finney-Smith - L. Doncic,DAL,35.0,117.9,123.1,-5.2,0.538,0.591,90.75
+-200782-202710-1628389-1629216-1629639-,P. Tucker - J. Butler - B. Adebayo - G. Vincent - T. Herro,MIA,41.0,108.3,113.6,-5.2,0.643,0.602,96.91
+-201580-1626166-1628969-1629013-1629661-,J. McGee - C. Payne - M. Bridges - L. Shamet - C. Johnson,PHX,57.0,100.8,106.1,-5.3,0.7,0.555,110.49
+-203078-203484-203915-1628398-1629655-,B. Beal - K. Caldwell-Pope - S. Dinwiddie - K. Kuzma - D. Gafford,WAS,319.0,101.1,106.5,-5.4,0.599,0.525,99.43
+-203920-1627783-1629018-1630201-1630567-,K. Birch - P. Siakam - G. Trent Jr. - M. Flynn - S. Barnes,TOR,50.0,123.2,128.7,-5.5,0.533,0.532,96.44
+-203920-1627783-1627832-1629018-1630567-,K. Birch - P. Siakam - F. VanVleet - G. Trent Jr. - S. Barnes,TOR,188.0,109.9,115.6,-5.7,0.463,0.55,99.41
+-202066-202685-1627742-1628984-1630529-,G. Temple - J. Valanciunas - B. Ingram - D. Graham - H. Jones,NOP,70.0,104.2,110.1,-5.9,0.648,0.556,97.55
+-203084-203200-1627734-1628368-1628978-,H. Barnes - J. Holiday - D. Sabonis - D. Fox - D. DiVincenzo,SAC,34.0,106.2,112.0,-5.9,0.545,0.573,114.21
+-1628964-1628976-1630175-1630181-1630532-,M. Bamba - W. Carter Jr. - C. Anthony - R. Hampton - F. Wagner,ORL,100.0,106.7,112.6,-6.0,0.63,0.565,101.28
+-203078-203484-1626149-1628398-1628988-,B. Beal - K. Caldwell-Pope - M. Harrell - K. Kuzma - A. Holiday,WAS,34.0,112.3,118.3,-6.0,0.594,0.692,100.76
+-202692-203095-1629628-1630167-1630579-,A. Burks - E. Fournier - R. Barrett - O. Toppin - J. Sims,NYK,66.0,105.2,111.3,-6.1,0.694,0.585,97.87
+-1627749-1627751-1629640-1630170-1630563-,D. Murray - J. Poeltl - K. Johnson - D. Vassell - J. Primo,SAS,85.0,105.6,111.7,-6.1,0.662,0.513,100.99
+-202330-203486-1628970-1628998-1630163-,G. Hayward - M. Plumlee - M. Bridges - C. Martin - L. Ball,CHA,35.0,110.5,116.7,-6.2,0.579,0.626,115.87
+-201980-203954-1627777-1629003-1630178-,D. Green - J. Embiid - G. Niang - S. Milton - T. Maxey,PHI,34.0,95.0,101.3,-6.3,0.583,0.557,108.56
+-203110-203952-1626172-1627814-1629673-,D. Green - A. Wiggins - K. Looney - D. Lee - J. Poole,GSW,40.0,95.0,101.3,-6.3,0.613,0.498,94.96
+-203078-203484-203915-1626149-1628398-,B. Beal - K. Caldwell-Pope - S. Dinwiddie - M. Harrell - K. Kuzma,WAS,121.0,103.0,109.4,-6.4,0.66,0.57,104.12
+-201939-202691-203952-1626172-1630228-,S. Curry - K. Thompson - A. Wiggins - K. Looney - J. Kuminga,GSW,58.0,105.0,111.5,-6.5,0.717,0.569,101.07
+-1628963-1630165-1630180-1630191-1630595-,M. Bagley III - K. Hayes - S. Bey - I. Stewart - C. Cunningham,DET,35.0,120.5,127.0,-6.5,0.545,0.6,102.04
+-203200-1626167-1626208-1627734-1630613-,J. Holiday - M. Turner - K. Sykes - D. Sabonis - D. Washington Jr.,IND,70.0,104.1,110.9,-6.7,0.709,0.565,100.29
+-201976-1626157-1627736-1629020-1630162-,P. Beverley - K. Towns - M. Beasley - J. Vanderbilt - A. Edwards,MIN,97.0,109.6,116.3,-6.7,0.563,0.604,109.0
+-201143-203935-1627759-1628401-1629684-,A. Horford - M. Smart - J. Brown - D. White - G. Williams,BOS,35.0,100.0,106.9,-6.9,0.567,0.526,100.68
+-201959-202689-203095-203944-1629628-,T. Gibson - K. Walker - E. Fournier - J. Randle - R. Barrett,NYK,80.0,114.0,120.9,-6.9,0.634,0.607,102.97
+-1626174-1629645-1629726-1630224-1630578-,C. Wood - K. Porter Jr. - G. Mathews - J. Green - A. Sengun,HOU,32.0,120.0,126.9,-6.9,0.462,0.698,101.8
+-203084-1626158-1628368-1629002-1630169-,H. Barnes - R. Holmes - D. Fox - C. Metu - T. Haliburton,SAC,69.0,98.6,105.5,-6.9,0.475,0.502,100.17
+-201939-202357-203490-1627780-1629308-,S. Curry - N. Bjelica - O. Porter Jr. - G. Payton II - J. Toscano-Anderson,GSW,38.0,98.8,105.9,-7.0,0.607,0.58,107.65
+-203082-1628976-1629643-1630175-1630532-,T. Ross - W. Carter Jr. - C. Okeke - C. Anthony - F. Wagner,ORL,41.0,94.0,101.2,-7.1,0.643,0.491,99.65
+-203937-1628991-1629630-1630217-1630533-,K. Anderson - J. Jackson Jr. - J. Morant - D. Bane - Z. Williams,MEM,37.0,105.8,112.9,-7.1,0.774,0.525,109.79
+-201976-1627736-1629020-1629675-1630162-,P. Beverley - M. Beasley - J. Vanderbilt - N. Reid - A. Edwards,MIN,62.0,104.8,111.9,-7.1,0.58,0.521,97.78
+-203109-1626166-1628969-1629013-1629028-,J. Crowder - C. Payne - M. Bridges - L. Shamet - D. Ayton,PHX,75.0,96.3,103.7,-7.4,0.677,0.504,104.68
+-202331-202339-202694-202704-1627826-,P. George - E. Bledsoe - M. Morris Sr. - R. Jackson - I. Zubac,LAC,62.0,108.4,115.8,-7.4,0.51,0.58,101.92
+-203084-1626158-1627741-1628368-1630169-,H. Barnes - R. Holmes - B. Hield - D. Fox - T. Haliburton,SAC,67.0,115.7,123.1,-7.4,0.585,0.611,106.55
+-203078-203484-203526-1628398-1629655-,B. Beal - K. Caldwell-Pope - R. Neto - K. Kuzma - D. Gafford,WAS,74.0,105.8,113.2,-7.4,0.563,0.565,101.86
+-203107-203484-204001-1629060-1630166-,T. Satoransky - K. Caldwell-Pope - K. Porzingis - R. Hachimura - D. Avdija,WAS,36.0,97.5,104.9,-7.4,0.567,0.52,106.38
+-1627751-1628401-1629640-1630170-1630200-,J. Poeltl - D. White - K. Johnson - D. Vassell - T. Jones,SAS,33.0,116.0,123.6,-7.6,0.727,0.69,108.02
+-1627751-1629640-1630170-1630200-1630563-,J. Poeltl - K. Johnson - D. Vassell - T. Jones - J. Primo,SAS,49.0,109.1,116.7,-7.6,0.809,0.661,106.13
+-203937-1629001-1629630-1629634-1629723-,K. Anderson - D. Melton - J. Morant - B. Clarke - J. Konchar,MEM,33.0,98.6,106.4,-7.8,0.6,0.509,111.23
+-200768-200782-202710-1628389-1629639-,K. Lowry - P. Tucker - J. Butler - B. Adebayo - T. Herro,MIA,51.0,93.9,101.8,-7.9,0.387,0.54,106.58
+-201950-203507-1626171-1626192-1628960-,J. Holiday - G. Antetokounmpo - B. Portis - P. Connaughton - G. Allen,MIL,50.0,103.4,111.4,-8.0,0.609,0.576,112.66
+-201145-203115-203999-1628420-1628432-,J. Green - W. Barton - N. Jokic - M. Morris - D. Reed,DEN,49.0,117.5,125.5,-8.0,0.683,0.623,95.87
+-202339-1628379-1628392-1629611-1630527-,E. Bledsoe - L. Kennard - I. Hartenstein - T. Mann - B. Boston Jr.,LAC,64.0,108.5,116.7,-8.1,0.75,0.557,97.98
+-203920-1627783-1627832-1628384-1630567-,K. Birch - P. Siakam - F. VanVleet - O. Anunoby - S. Barnes,TOR,47.0,103.3,111.3,-8.1,0.658,0.555,96.14
+-1629645-1629726-1630224-1630256-1630578-,K. Porter Jr. - G. Mathews - J. Green - J. Tate - A. Sengun,HOU,112.0,116.4,124.5,-8.1,0.561,0.57,100.86
+-203084-203458-1627741-1628368-1630169-,H. Barnes - A. Len - B. Hield - D. Fox - T. Haliburton,SAC,33.0,86.7,94.8,-8.1,0.556,0.467,110.21
+-202699-203083-203552-1627777-1630178-,T. Harris - A. Drummond - S. Curry - G. Niang - T. Maxey,PHI,40.0,113.6,121.7,-8.1,0.583,0.597,98.95
+-202339-202694-1627826-1628379-1629611-,E. Bledsoe - M. Morris Sr. - I. Zubac - L. Kennard - T. Mann,LAC,51.0,120.6,128.9,-8.2,0.55,0.576,90.75
+-203486-1626162-1626179-1628970-1630163-,M. Plumlee - K. Oubre Jr. - T. Rozier - M. Bridges - L. Ball,CHA,97.0,105.6,113.8,-8.2,0.675,0.541,106.89
+-202692-203944-1629011-1629628-1630193-,A. Burks - J. Randle - M. Robinson - R. Barrett - I. Quickley,NYK,53.0,95.4,103.7,-8.3,0.528,0.515,98.14
+-203484-203526-1628398-1629655-1630557-,K. Caldwell-Pope - R. Neto - K. Kuzma - D. Gafford - C. Kispert,WAS,74.0,120.5,129.5,-9.0,0.7,0.653,101.44
+-203486-1626162-1626179-1628970-1628998-,M. Plumlee - K. Oubre Jr. - T. Rozier - M. Bridges - C. Martin,CHA,37.0,96.2,105.3,-9.1,0.767,0.54,100.18
+-1628983-1629652-1630526-1630581-1630598-,S. Gilgeous-Alexander - L. Dort - J. Robinson-Earl - J. Giddey - A. Wiggins,OKC,126.0,112.3,121.5,-9.2,0.607,0.577,102.63
+-203200-1626167-1627734-1627763-1630537-,J. Holiday - M. Turner - D. Sabonis - M. Brogdon - C. Duarte,IND,80.0,90.8,100.0,-9.2,0.557,0.482,103.58
+-201568-203991-203992-1628989-1629027-,D. Gallinari - C. Capela - B. Bogdanovic - K. Huerter - T. Young,ATL,59.0,109.8,119.0,-9.3,0.49,0.507,99.64
+-201587-202331-202339-202704-1627826-,N. Batum - P. George - E. Bledsoe - R. Jackson - I. Zubac,LAC,167.0,104.7,114.1,-9.3,0.604,0.566,102.61
+-202066-202685-1628404-1628984-1629638-,G. Temple - J. Valanciunas - J. Hart - D. Graham - N. Alexander-Walker,NOP,135.0,100.0,109.4,-9.4,0.712,0.56,99.42
+-203493-203915-1627827-1628467-1629029-,R. Bullock - S. Dinwiddie - D. Finney-Smith - M. Kleber - L. Doncic,DAL,45.0,106.7,116.2,-9.5,0.559,0.588,107.95
+-101108-201580-203109-1628969-1629013-,C. Paul - J. McGee - J. Crowder - M. Bridges - L. Shamet,PHX,31.0,93.5,103.1,-9.5,0.5,0.407,96.86
+-203078-203484-203526-1626149-1628398-,B. Beal - K. Caldwell-Pope - R. Neto - M. Harrell - K. Kuzma,WAS,48.0,97.0,106.7,-9.6,0.615,0.539,103.63
+-1626174-1629645-1630224-1630256-1630578-,C. Wood - K. Porter Jr. - J. Green - J. Tate - A. Sengun,HOU,58.0,97.6,107.2,-9.6,0.651,0.534,103.21
+-2544-2546-201566-203076-1628370-,L. James - C. Anthony - R. Westbrook - A. Davis - M. Monk,LAL,31.0,115.4,125.0,-9.6,0.346,0.555,96.33
+-203463-203994-1626159-1629014-1629604-,B. McLemore - J. Nurkic - J. Winslow - A. Simons - C. Elleby,POR,49.0,107.9,117.6,-9.7,0.65,0.544,99.81
+-202709-203482-203924-1628367-1630180-,C. Joseph - K. Olynyk - J. Grant - J. Jackson - S. Bey,DET,31.0,107.6,117.5,-9.9,0.552,0.567,100.41
+-1626145-1628991-1629634-1629723-1630217-,T. Jones - J. Jackson Jr. - B. Clarke - J. Konchar - D. Bane,MEM,113.0,101.2,111.2,-10.0,0.632,0.513,103.43
+-202685-1627742-1628984-1629637-1630529-,J. Valanciunas - B. Ingram - D. Graham - J. Hayes - H. Jones,NOP,40.0,102.5,112.7,-10.2,0.571,0.54,95.54
+-202709-203924-1628963-1630180-1630595-,C. Joseph - J. Grant - M. Bagley III - S. Bey - C. Cunningham,DET,90.0,94.5,104.9,-10.4,0.667,0.522,97.41
+-203081-203468-203496-203994-1629642-,D. Lillard - C. McCollum - R. Covington - J. Nurkic - N. Little,POR,43.0,98.9,109.5,-10.5,0.441,0.607,105.72
+-202699-203552-203954-1629680-1630178-,T. Harris - S. Curry - J. Embiid - M. Thybulle - T. Maxey,PHI,256.0,105.1,115.7,-10.6,0.631,0.551,95.54
+-1628964-1629643-1630175-1630181-1630532-,M. Bamba - C. Okeke - C. Anthony - R. Hampton - F. Wagner,ORL,85.0,104.4,115.1,-10.7,0.587,0.537,102.31
+-1626157-1629020-1629669-1630162-1630183-,K. Towns - J. Vanderbilt - J. Nowell - A. Edwards - J. McDaniels,MIN,34.0,121.1,131.9,-10.9,0.563,0.572,103.29
+-1628404-1629234-1629604-1630314-1630570-,J. Hart - D. Eubanks - C. Elleby - B. Williams - T. Watford,POR,63.0,99.3,110.2,-10.9,0.571,0.512,105.2
+-202066-1626195-1628404-1628984-1630529-,G. Temple - W. Hernangomez - J. Hart - D. Graham - H. Jones,NOP,59.0,104.0,115.0,-11.0,0.551,0.497,103.06
+-1626174-1629645-1629726-1630224-1630231-,C. Wood - K. Porter Jr. - G. Mathews - J. Green - K. Martin Jr.,HOU,82.0,110.2,121.2,-11.0,0.761,0.606,105.97
+-203915-203939-1627827-1628973-1629029-,S. Dinwiddie - D. Powell - D. Finney-Smith - J. Brunson - L. Doncic,DAL,47.0,109.2,120.4,-11.2,0.645,0.599,92.0
+-1628977-1630165-1630180-1630191-1630595-,H. Diallo - K. Hayes - S. Bey - I. Stewart - C. Cunningham,DET,156.0,101.8,113.0,-11.2,0.573,0.545,101.39
+-203082-203914-1629021-1629643-1630591-,T. Ross - G. Harris - M. Wagner - C. Okeke - J. Suggs,ORL,65.0,101.4,112.7,-11.3,0.735,0.58,104.49
+-203084-203458-1628368-1628963-1630169-,H. Barnes - A. Len - D. Fox - M. Bagley III - T. Haliburton,SAC,58.0,102.5,113.8,-11.3,0.444,0.465,96.87
+-202355-202711-203903-1626220-1630235-,H. Whiteside - B. Bogdanovic - J. Clarkson - R. O'Neale - T. Forrest,UTA,37.0,101.3,112.5,-11.3,0.4,0.559,104.3
+-203926-1627749-1628401-1629234-1629640-,D. McDermott - D. Murray - D. White - D. Eubanks - K. Johnson,SAS,108.0,98.2,109.6,-11.3,0.713,0.533,101.35
+-201976-1626156-1626157-1629020-1630183-,P. Beverley - D. Russell - K. Towns - J. Vanderbilt - J. McDaniels,MIN,45.0,107.6,119.0,-11.4,0.658,0.519,108.43
+-201980-202699-203954-1629680-1630178-,D. Green - T. Harris - J. Embiid - M. Thybulle - T. Maxey,PHI,57.0,98.3,110.0,-11.7,0.564,0.544,101.33
+-202694-202704-1627826-1628379-1629611-,M. Morris Sr. - R. Jackson - I. Zubac - L. Kennard - T. Mann,LAC,67.0,93.4,105.3,-11.9,0.453,0.468,96.05
+-1629676-1630177-1630197-1630249-1630598-,I. Roby - T. Maledon - A. Pokusevski - V. Krejci - A. Wiggins,OKC,48.0,114.2,126.2,-12.0,0.756,0.65,105.93
+-1626168-1628977-1630165-1630180-1630595-,T. Lyles - H. Diallo - K. Hayes - S. Bey - C. Cunningham,DET,72.0,107.1,119.1,-12.0,0.667,0.544,103.4
+-203084-1627745-1628368-1628963-1630169-,H. Barnes - D. Jones - D. Fox - M. Bagley III - T. Haliburton,SAC,56.0,100.0,112.0,-12.0,0.643,0.514,99.57
+-1627783-1627832-1629004-1630173-1630567-,P. Siakam - F. VanVleet - S. Mykhailiuk - P. Achiuwa - S. Barnes,TOR,33.0,96.9,109.2,-12.3,0.583,0.478,94.76
+-203939-1627827-1628467-1628973-1629029-,D. Powell - D. Finney-Smith - M. Kleber - J. Brunson - L. Doncic,DAL,142.0,105.3,117.7,-12.4,0.6,0.57,94.54
+-202685-203107-1627742-1628404-1629638-,J. Valanciunas - T. Satoransky - B. Ingram - J. Hart - N. Alexander-Walker,NOP,36.0,104.1,117.3,-13.2,0.75,0.584,100.0
+-201145-203932-203999-1628420-1630267-,J. Green - A. Gordon - N. Jokic - M. Morris - F. Campazzo,DEN,33.0,97.2,110.4,-13.3,0.778,0.63,101.86
+-1626156-1627736-1627752-1629675-1630183-,D. Russell - M. Beasley - T. Prince - N. Reid - J. McDaniels,MIN,52.0,89.4,102.6,-13.3,0.629,0.509,105.53
+-201588-203114-203507-1626192-1628960-,G. Hill - K. Middleton - G. Antetokounmpo - P. Connaughton - G. Allen,MIL,58.0,104.7,118.1,-13.4,0.431,0.574,104.99
+-201587-202694-202704-1627826-1629599-,N. Batum - M. Morris Sr. - R. Jackson - I. Zubac - A. Coffey,LAC,221.0,106.4,119.9,-13.5,0.6,0.542,98.04
+-201143-203935-1627759-1628369-1629684-,A. Horford - M. Smart - J. Brown - J. Tatum - G. Williams,BOS,61.0,106.5,120.1,-13.7,0.765,0.625,106.61
+-202689-203095-203944-1629011-1629628-,K. Walker - E. Fournier - J. Randle - M. Robinson - R. Barrett,NYK,428.0,102.8,116.6,-13.8,0.55,0.525,97.2
+-202696-203897-1628972-1629632-1630245-,N. Vucevic - Z. LaVine - T. Brown Jr. - C. White - A. Dosunmu,CHI,71.0,110.5,124.4,-13.9,0.515,0.635,104.45
+-201145-203085-203115-203999-1628420-,J. Green - A. Rivers - W. Barton - N. Jokic - M. Morris,DEN,39.0,104.9,119.0,-14.0,0.697,0.583,99.54
+-2544-201566-201599-203076-203145-,L. James - R. Westbrook - D. Jordan - A. Davis - K. Bazemore,LAL,47.0,98.1,112.3,-14.2,0.561,0.525,107.02
+-101150-201568-1626153-1628381-1629629-,L. Williams - D. Gallinari - D. Wright - J. Collins - C. Reddish,ATL,34.0,107.1,121.7,-14.6,0.481,0.553,98.75
+-201565-203095-203944-1629011-1629628-,D. Rose - E. Fournier - J. Randle - M. Robinson - R. Barrett,NYK,41.0,90.9,105.8,-14.9,0.5,0.467,102.12
+-1626156-1627752-1629162-1629669-1629675-,D. Russell - T. Prince - J. McLaughlin - J. Nowell - N. Reid,MIN,33.0,118.9,133.8,-14.9,0.821,0.626,106.93
+-201580-203901-1626164-1628969-1629661-,J. McGee - E. Payton - D. Booker - M. Bridges - C. Johnson,PHX,32.0,110.1,125.0,-14.9,0.821,0.597,104.98
+-202704-1628379-1628392-1629599-1629611-,R. Jackson - L. Kennard - I. Hartenstein - A. Coffey - T. Mann,LAC,34.0,74.2,89.7,-15.5,0.65,0.421,94.9
+-203082-203914-1628964-1629643-1630591-,T. Ross - G. Harris - M. Bamba - C. Okeke - J. Suggs,ORL,50.0,83.6,99.1,-15.5,0.553,0.427,104.66
+-200752-202355-203903-204060-1628378-,R. Gay - H. Whiteside - J. Clarkson - J. Ingles - D. Mitchell,UTA,36.0,105.7,121.3,-15.6,0.563,0.6,116.15
+-203471-1626196-1628369-1629057-1629684-,D. Schroder - J. Richardson - J. Tatum - R. Williams III - G. Williams,BOS,45.0,103.4,119.1,-15.7,0.485,0.565,95.67
+-203468-203496-203994-1626181-1629014-,C. McCollum - R. Covington - J. Nurkic - N. Powell - A. Simons,POR,131.0,100.7,116.5,-15.7,0.47,0.525,98.61
+-203935-1627759-1628401-1629057-1629684-,M. Smart - J. Brown - D. White - R. Williams III - G. Williams,BOS,43.0,108.7,124.5,-15.8,0.744,0.553,103.45
+-1626174-1629645-1630224-1630256-1630528-,C. Wood - K. Porter Jr. - J. Green - J. Tate - J. Christopher,HOU,37.0,87.8,103.6,-15.8,0.6,0.512,108.68
+-201143-203471-1626196-1629641-1629684-,A. Horford - D. Schroder - J. Richardson - R. Langford - G. Williams,BOS,31.0,88.6,104.3,-15.8,0.609,0.514,107.27
+-2544-2730-2772-201566-202340-,L. James - D. Howard - T. Ariza - R. Westbrook - A. Bradley,LAL,43.0,96.6,112.5,-15.9,0.438,0.488,96.92
+-203084-1626158-1628368-1628963-1630169-,H. Barnes - R. Holmes - D. Fox - M. Bagley III - T. Haliburton,SAC,48.0,114.4,130.3,-15.9,0.69,0.599,97.4
+-201569-1629726-1630231-1630528-1630578-,E. Gordon - G. Mathews - K. Martin Jr. - J. Christopher - A. Sengun,HOU,59.0,101.6,117.6,-16.0,0.596,0.538,98.99
+-203084-203090-203200-1627734-1628368-,H. Barnes - M. Harkless - J. Holiday - D. Sabonis - D. Fox,SAC,69.0,111.4,127.7,-16.2,0.565,0.612,98.31
+-202324-1629647-1629652-1630544-1630581-,D. Favors - D. Bazley - L. Dort - T. Mann - J. Giddey,OKC,41.0,90.7,107.0,-16.3,0.5,0.508,101.42
+-202397-1629060-1629655-1630166-1630557-,I. Smith - R. Hachimura - D. Gafford - D. Avdija - C. Kispert,WAS,53.0,97.5,114.2,-16.6,0.62,0.525,105.26
+-201942-203897-1627884-1627936-1628366-,D. DeRozan - Z. LaVine - D. Jones Jr. - A. Caruso - L. Ball,CHI,31.0,115.2,131.8,-16.7,0.577,0.599,102.35
+-202684-203084-1627741-1629002-1630169-,T. Thompson - H. Barnes - B. Hield - C. Metu - T. Haliburton,SAC,53.0,101.9,118.7,-16.8,0.583,0.516,96.24
+-201143-203471-203935-1628369-1629057-,A. Horford - D. Schroder - M. Smart - J. Tatum - R. Williams III,BOS,103.0,94.2,111.3,-17.0,0.5,0.484,95.96
+-203501-203939-204001-1627827-1629029-,T. Hardaway Jr. - D. Powell - K. Porzingis - D. Finney-Smith - L. Doncic,DAL,103.0,95.8,113.0,-17.1,0.636,0.487,100.63
+-203501-204001-1627827-1628973-1629029-,T. Hardaway Jr. - K. Porzingis - D. Finney-Smith - J. Brunson - L. Doncic,DAL,50.0,92.5,109.6,-17.1,0.632,0.493,101.72
+-1628374-1629636-1629731-1630171-1630596-,L. Markkanen - D. Garland - D. Wade - I. Okoro - E. Mobley,CLE,32.0,106.1,123.4,-17.4,0.5,0.525,97.31
+-203109-203901-1626164-1628969-1629028-,J. Crowder - E. Payton - D. Booker - M. Bridges - D. Ayton,PHX,31.0,91.0,108.6,-17.5,0.44,0.479,107.49
+-203924-1630165-1630180-1630191-1630595-,J. Grant - K. Hayes - S. Bey - I. Stewart - C. Cunningham,DET,256.0,95.7,113.2,-17.6,0.615,0.486,100.0
+-202330-1626179-1628970-1629023-1630163-,G. Hayward - T. Rozier - M. Bridges - P. Washington - L. Ball,CHA,84.0,100.5,118.2,-17.7,0.739,0.56,108.09
+-203935-1627759-1628369-1629057-1629641-,M. Smart - J. Brown - J. Tatum - R. Williams III - R. Langford,BOS,39.0,96.3,114.0,-17.7,0.733,0.524,101.98
+-203115-203210-203932-203999-1628420-,W. Barton - J. Green - A. Gordon - N. Jokic - M. Morris,DEN,55.0,99.1,117.0,-17.8,0.711,0.546,99.77
+-201145-203115-203210-203932-1628420-,J. Green - W. Barton - J. Green - A. Gordon - M. Morris,DEN,78.0,104.5,122.4,-17.9,0.563,0.494,95.25
+-203924-1628402-1630165-1630180-1630191-,J. Grant - F. Jackson - K. Hayes - S. Bey - I. Stewart,DET,45.0,85.0,103.1,-18.1,0.447,0.461,106.19
+-1628983-1629647-1629652-1630526-1630581-,S. Gilgeous-Alexander - D. Bazley - L. Dort - J. Robinson-Earl - J. Giddey,OKC,254.0,94.3,112.4,-18.2,0.559,0.495,102.02
+-202710-203473-1629130-1629216-1629639-,J. Butler - D. Dedmon - D. Robinson - G. Vincent - T. Herro,MIA,39.0,100.0,118.3,-18.3,0.429,0.607,101.04
+-201588-203114-1626171-1626192-1628960-,G. Hill - K. Middleton - B. Portis - P. Connaughton - G. Allen,MIL,37.0,84.1,102.4,-18.3,0.519,0.438,107.71
+-1627747-1628374-1629636-1629650-1630171-,C. LeVert - L. Markkanen - D. Garland - M. Brown - I. Okoro,CLE,64.0,111.8,130.2,-18.4,0.549,0.572,96.43
+-1626147-1627741-1629048-1629052-1630169-,J. Anderson - B. Hield - G. Bitadze - O. Brissett - T. Haliburton,IND,37.0,94.9,113.8,-18.8,0.815,0.52,102.12
+-203471-1629726-1630231-1630528-1630578-,D. Schroder - G. Mathews - K. Martin Jr. - J. Christopher - A. Sengun,HOU,51.0,93.6,112.5,-18.9,0.55,0.49,103.91
+-201566-202340-203076-1626169-1628370-,R. Westbrook - A. Bradley - A. Davis - S. Johnson - M. Monk,LAL,57.0,100.9,119.8,-19.0,0.551,0.531,99.55
+-203500-203937-1628991-1629630-1630217-,S. Adams - K. Anderson - J. Jackson Jr. - J. Morant - D. Bane,MEM,58.0,113.4,132.5,-19.1,0.56,0.595,99.49
+-201566-201599-202340-203076-203145-,R. Westbrook - D. Jordan - A. Bradley - A. Davis - K. Bazemore,LAL,40.0,84.5,103.6,-19.1,0.5,0.426,100.03
+-201976-1626157-1627752-1629020-1630162-,P. Beverley - K. Towns - T. Prince - J. Vanderbilt - A. Edwards,MIN,33.0,106.8,126.0,-19.1,0.517,0.583,108.16
+-203078-203484-203915-1629655-1630166-,B. Beal - K. Caldwell-Pope - S. Dinwiddie - D. Gafford - D. Avdija,WAS,36.0,100.0,119.5,-19.5,0.581,0.559,103.05
+-1628991-1629630-1629634-1630217-1630533-,J. Jackson Jr. - J. Morant - B. Clarke - D. Bane - Z. Williams,MEM,45.0,99.0,119.0,-20.0,0.531,0.521,104.59
+-2544-2546-1628370-1629659-1630559-,L. James - C. Anthony - M. Monk - T. Horton-Tucker - A. Reaves,LAL,49.0,100.0,120.0,-20.0,0.615,0.571,109.46
+-202692-203095-203457-203944-1629628-,A. Burks - E. Fournier - N. Noel - J. Randle - R. Barrett,NYK,63.0,99.3,119.5,-20.3,0.727,0.558,102.34
+-201143-203471-203935-1627759-1628369-,A. Horford - D. Schroder - M. Smart - J. Brown - J. Tatum,BOS,38.0,81.0,101.2,-20.3,0.609,0.406,103.14
+-201980-202699-203552-203954-1627788-,D. Green - T. Harris - S. Curry - J. Embiid - F. Korkmaz,PHI,35.0,98.7,119.2,-20.5,0.484,0.581,105.72
+-202694-202704-1627826-1629599-1629611-,M. Morris Sr. - R. Jackson - I. Zubac - A. Coffey - T. Mann,LAC,44.0,101.1,121.8,-20.7,0.568,0.557,96.38
+-101150-203992-1626153-1629631-1630168-,L. Williams - B. Bogdanovic - D. Wright - D. Hunter - O. Okongwu,ATL,39.0,106.1,126.9,-20.8,0.645,0.597,98.61
+-1627832-1628384-1629004-1629018-1630173-,F. VanVleet - O. Anunoby - S. Mykhailiuk - G. Trent Jr. - P. Achiuwa,TOR,34.0,94.4,115.5,-21.0,0.56,0.538,99.6
+-203200-1627747-1628470-1630537-1630678-,J. Holiday - C. LeVert - T. Craig - C. Duarte - T. Taylor,IND,34.0,107.0,128.2,-21.1,0.548,0.499,99.94
+-202699-203954-1627777-1629680-1630178-,T. Harris - J. Embiid - G. Niang - M. Thybulle - T. Maxey,PHI,39.0,101.3,122.5,-21.2,0.586,0.547,97.21
+-202324-1628983-1629647-1629652-1630581-,D. Favors - S. Gilgeous-Alexander - D. Bazley - L. Dort - J. Giddey,OKC,105.0,95.8,117.2,-21.4,0.671,0.5,98.39
+-203935-1628369-1628401-1629057-1629684-,M. Smart - J. Tatum - D. White - R. Williams III - G. Williams,BOS,32.0,89.4,111.1,-21.7,0.6,0.495,104.1
+-1627741-1627763-1629052-1630169-1630543-,B. Hield - M. Brogdon - O. Brissett - T. Haliburton - I. Jackson,IND,78.0,105.4,127.0,-21.7,0.623,0.508,105.15
+-201568-203992-1628381-1628989-1629027-,D. Gallinari - B. Bogdanovic - J. Collins - K. Huerter - T. Young,ATL,40.0,105.7,127.4,-21.7,0.5,0.628,103.37
+-1629658-1629676-1630249-1630285-1630686-,J. Hoard - I. Roby - V. Krejci - Z. Simpson - B. Kalaitzakis,OKC,31.0,120.3,142.2,-21.9,0.633,0.689,99.31
+-201942-202696-203897-1627936-1630245-,D. DeRozan - N. Vucevic - Z. LaVine - A. Caruso - A. Dosunmu,CHI,92.0,105.4,127.4,-22.0,0.587,0.571,96.6
+-203920-1627832-1628384-1629018-1630567-,K. Birch - F. VanVleet - O. Anunoby - G. Trent Jr. - S. Barnes,TOR,36.0,112.0,134.2,-22.2,0.419,0.533,100.9
+-201942-202696-1628972-1629632-1630245-,D. DeRozan - N. Vucevic - T. Brown Jr. - C. White - A. Dosunmu,CHI,49.0,98.1,120.4,-22.3,0.535,0.544,101.05
+-202066-202685-203107-1628404-1629638-,G. Temple - J. Valanciunas - T. Satoransky - J. Hart - N. Alexander-Walker,NOP,31.0,92.2,114.5,-22.3,0.652,0.531,97.79
+-1627749-1627751-1628966-1629022-1630563-,D. Murray - J. Poeltl - K. Bates-Diop - L. Walker IV - J. Primo,SAS,50.0,95.3,117.9,-22.6,0.7,0.492,101.6
+-203484-203526-204001-1629060-1630557-,K. Caldwell-Pope - R. Neto - K. Porzingis - R. Hachimura - C. Kispert,WAS,42.0,104.8,127.4,-22.6,0.735,0.545,96.92
+-201577-203914-1629643-1630175-1630532-,R. Lopez - G. Harris - C. Okeke - C. Anthony - F. Wagner,ORL,55.0,94.9,117.5,-22.7,0.643,0.473,100.34
+-202397-1629655-1630166-1630264-1630557-,I. Smith - D. Gafford - D. Avdija - A. Gill - C. Kispert,WAS,54.0,106.3,129.4,-23.1,0.705,0.558,98.65
+-1628372-1629604-1629833-1630535-1630570-,D. Smith Jr. - C. Elleby - K. Blevins - G. Brown III - T. Watford,POR,31.0,109.0,132.3,-23.4,0.6,0.572,101.13
+-203085-203210-1627854-1630192-1630538-,A. Rivers - J. Green - B. Forbes - Z. Nnaji - B. Hyland,DEN,31.0,84.1,107.9,-23.8,0.571,0.459,98.88
+-1627783-1627832-1628449-1630173-1630567-,P. Siakam - F. VanVleet - C. Boucher - P. Achiuwa - S. Barnes,TOR,35.0,97.1,121.1,-24.0,0.48,0.486,96.27
+-203500-203937-1629630-1630217-1630533-,S. Adams - K. Anderson - J. Morant - D. Bane - Z. Williams,MEM,47.0,108.9,133.0,-24.1,0.568,0.644,100.43
+-202709-1628977-1630180-1630191-1630595-,C. Joseph - H. Diallo - S. Bey - I. Stewart - C. Cunningham,DET,121.0,96.4,120.5,-24.1,0.685,0.477,100.07
+-201143-203471-1626196-1627759-1629684-,A. Horford - D. Schroder - J. Richardson - J. Brown - G. Williams,BOS,37.0,89.2,113.3,-24.1,0.696,0.509,97.34
+-203501-1627827-1628467-1628973-1629029-,T. Hardaway Jr. - D. Finney-Smith - M. Kleber - J. Brunson - L. Doncic,DAL,34.0,114.7,139.1,-24.4,0.379,0.586,97.68
+-203084-203458-1627741-1628368-1630558-,H. Barnes - A. Len - B. Hield - D. Fox - D. Mitchell,SAC,41.0,89.8,114.1,-24.4,0.655,0.465,105.62
+-203200-1627734-1627747-1628470-1630537-,J. Holiday - D. Sabonis - C. LeVert - T. Craig - C. Duarte,IND,44.0,101.1,126.1,-25.0,0.735,0.591,100.83
+-203500-203937-1629001-1629630-1630217-,S. Adams - K. Anderson - D. Melton - J. Morant - D. Bane,MEM,60.0,99.2,124.4,-25.2,0.481,0.504,104.19
+-200752-202711-203903-1626220-1628378-,R. Gay - B. Bogdanovic - J. Clarkson - R. O'Neale - D. Mitchell,UTA,39.0,100.0,125.3,-25.3,0.433,0.528,101.11
+-203084-203200-1626168-1627745-1630558-,H. Barnes - J. Holiday - T. Lyles - D. Jones - D. Mitchell,SAC,117.0,99.2,124.5,-25.3,0.634,0.536,98.71
+-201569-1626174-1629726-1630224-1630256-,E. Gordon - C. Wood - G. Mathews - J. Green - J. Tate,HOU,53.0,104.3,129.9,-25.6,0.61,0.563,105.89
+-1626174-1628464-1629645-1630224-1630256-,C. Wood - D. Theis - K. Porter Jr. - J. Green - J. Tate,HOU,172.0,82.4,108.5,-26.1,0.568,0.474,101.65
+-1626149-1626162-1628998-1629023-1630163-,M. Harrell - K. Oubre Jr. - C. Martin - P. Washington - L. Ball,CHA,33.0,106.8,133.3,-26.5,0.433,0.534,107.09
+-203484-203526-1628398-1629655-1630166-,K. Caldwell-Pope - R. Neto - K. Kuzma - D. Gafford - D. Avdija,WAS,50.0,88.0,114.5,-26.6,0.6,0.499,104.01
+-203496-203994-1626181-1629014-1629642-,R. Covington - J. Nurkic - N. Powell - A. Simons - N. Little,POR,37.0,104.3,131.8,-27.5,0.64,0.498,88.05
+-203500-1628991-1629630-1629723-1630533-,S. Adams - J. Jackson Jr. - J. Morant - J. Konchar - Z. Williams,MEM,33.0,108.7,136.2,-27.5,0.438,0.498,99.51
+-1628983-1629647-1629652-1630526-1630544-,S. Gilgeous-Alexander - D. Bazley - L. Dort - J. Robinson-Earl - T. Mann,OKC,38.0,88.9,116.7,-27.8,0.5,0.494,100.54
+-203493-203501-203939-1627827-1629029-,R. Bullock - T. Hardaway Jr. - D. Powell - D. Finney-Smith - L. Doncic,DAL,56.0,77.0,105.1,-28.1,0.485,0.412,98.67
+-1627736-1627752-1629162-1629675-1630183-,M. Beasley - T. Prince - J. McLaughlin - N. Reid - J. McDaniels,MIN,32.0,101.4,129.7,-28.3,0.633,0.526,107.71
+-201587-202694-202704-1627826-1628379-,N. Batum - M. Morris Sr. - R. Jackson - I. Zubac - L. Kennard,LAC,31.0,88.2,117.7,-29.5,0.476,0.474,100.58
+-203085-203115-203932-203999-1630267-,A. Rivers - W. Barton - A. Gordon - N. Jokic - F. Campazzo,DEN,42.0,88.5,118.0,-29.5,0.714,0.501,101.7
+-200768-200782-202710-203473-1629130-,K. Lowry - P. Tucker - J. Butler - D. Dedmon - D. Robinson,MIA,41.0,88.6,118.9,-30.3,0.75,0.488,103.87
+-202684-203084-1627741-1628368-1630558-,T. Thompson - H. Barnes - B. Hield - D. Fox - D. Mitchell,SAC,51.0,105.3,135.8,-30.5,0.487,0.622,103.66
+-1629234-1629604-1630314-1630535-1630553-,D. Eubanks - C. Elleby - B. Williams - G. Brown III - K. Johnson,POR,49.0,98.0,129.3,-31.3,0.763,0.558,98.48
+-202722-203915-1626149-1628988-1630166-,D. Bertans - S. Dinwiddie - M. Harrell - A. Holiday - D. Avdija,WAS,48.0,93.5,125.6,-32.0,0.406,0.458,92.0
+-202691-203110-203952-1626172-1629673-,K. Thompson - D. Green - A. Wiggins - K. Looney - J. Poole,GSW,53.0,97.3,130.4,-33.1,0.767,0.528,100.72
+-202709-203585-203924-1630180-1630191-,C. Joseph - R. McGruder - J. Grant - S. Bey - I. Stewart,DET,35.0,75.3,108.5,-33.1,0.65,0.399,97.44
+-203084-1627745-1628978-1629002-1630558-,H. Barnes - D. Jones - D. DiVincenzo - C. Metu - D. Mitchell,SAC,32.0,91.0,125.0,-34.0,0.654,0.627,114.84
+-201587-202694-202704-1626181-1627826-,N. Batum - M. Morris Sr. - R. Jackson - N. Powell - I. Zubac,LAC,31.0,106.3,140.6,-34.3,0.5,0.584,97.38
+-201587-202704-1627826-1629599-1629611-,N. Batum - R. Jackson - I. Zubac - A. Coffey - T. Mann,LAC,46.0,86.3,123.2,-36.8,0.576,0.456,98.81
+-201569-1626174-1628464-1630224-1630256-,E. Gordon - C. Wood - D. Theis - J. Green - J. Tate,HOU,49.0,67.0,103.8,-36.8,0.536,0.388,103.79
+-201569-203471-1626174-1630224-1630256-,E. Gordon - D. Schroder - C. Wood - J. Green - J. Tate,HOU,40.0,92.3,130.8,-38.5,0.643,0.477,94.25
+-202696-203897-1627936-1629750-1630245-,N. Vucevic - Z. LaVine - A. Caruso - J. Green - A. Dosunmu,CHI,35.0,91.8,130.6,-38.8,0.68,0.494,100.34
+-1628983-1629647-1629676-1630544-1630598-,S. Gilgeous-Alexander - D. Bazley - I. Roby - T. Mann - A. Wiggins,OKC,56.0,100.8,141.0,-40.1,0.444,0.56,103.75
+-201942-202696-203897-1630172-1630245-,D. DeRozan - N. Vucevic - Z. LaVine - P. Williams - A. Dosunmu,CHI,34.0,95.8,137.3,-41.5,0.571,0.52,98.09
+-203482-203585-1626168-1628402-1630165-,K. Olynyk - R. McGruder - T. Lyles - F. Jackson - K. Hayes,DET,34.0,90.5,132.9,-42.3,0.714,0.456,102.89
+-1630165-1630180-1630191-1630587-1630595-,K. Hayes - S. Bey - I. Stewart - I. Livers - C. Cunningham,DET,52.0,81.5,128.4,-47.0,0.742,0.43,100.9
+-1628982-1629658-1630249-1630285-1630686-,M. Frazier Jr. - J. Hoard - V. Krejci - Z. Simpson - B. Kalaitzakis,OKC,64.0,85.6,133.3,-47.7,0.478,0.424,99.49
+-201145-203085-203210-1628408-1630267-,J. Green - A. Rivers - J. Green - P. Dozier - F. Campazzo,DEN,32.0,72.3,121.5,-49.2,0.722,0.46,98.51
+-203081-203503-1626181-1626204-1629642-,D. Lillard - T. Snell - N. Powell - L. Nance Jr. - N. Little,POR,38.0,87.2,138.5,-51.3,0.739,0.486,98.79
+-203484-203915-1628398-1628418-1628988-,K. Caldwell-Pope - S. Dinwiddie - K. Kuzma - T. Bryant - A. Holiday,WAS,35.0,82.2,140.3,-58.1,0.667,0.447,98.72

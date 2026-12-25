@@ -346,8 +346,8 @@ export default function NBAAnalytics() {
     liveLeadersGlobal.forEach(lp => {
       const val = lp.adv[metricId];
       if (val >= threshold) {
-        const exists = combinedPeaks.find(p => p.n === lp.name && p.s === "25-26");
-        if(!exists) combinedPeaks.push({ n: lp.name, s: "25-26", v: val, isLive: true, qualifies: lp.qualifies });
+        const exists = combinedPeaks.find(p => p.n === lp.name && p.s === "26-27");
+        if(!exists) combinedPeaks.push({ n: lp.name, s: "26-27", v: val, isLive: true, qualifies: lp.qualifies });
       }
     });
     return combinedPeaks.sort((a, b) => b.v - a.v).slice(0, 10);
@@ -462,7 +462,7 @@ export default function NBAAnalytics() {
           <History className="h-8 w-8 text-cyan-500" />
           <div>
             <h1 className="text-3xl font-black tracking-tighter text-white uppercase italic leading-none">Data Science Repository</h1>
-            <p className="text-slate-400 text-sm font-medium tracking-tight mt-1.5">Official 2025-26 NBA advanced metrics, formulas and historical context</p>
+            <p className="text-slate-400 text-sm font-medium tracking-tight mt-1.5">Official 2026-27 NBA advanced metrics, formulas and historical context</p>
           </div>
         </div>
         <button 
@@ -549,7 +549,7 @@ export default function NBAAnalytics() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10">
                 <div className="space-y-4">
                   <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                    <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 whitespace-nowrap"><Activity className="h-4 w-4 text-blue-400"/> Live 25-26</h3>
+                    <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 whitespace-nowrap"><Activity className="h-4 w-4 text-blue-400"/> Live 26-27</h3>
                     <div className="flex items-center gap-2">
                       <select value={modalConfFilter} onChange={(e) => { setModalConfFilter(e.target.value); setModalTeamFilter("all"); }} className="bg-[#0f172a] text-white border border-white/10 text-[10px] font-bold rounded-lg px-2 py-1.5 outline-none hover:border-white/30 transition-colors cursor-pointer">
                         <option value="all" className="bg-[#0f172a]">ALL CONFS</option>

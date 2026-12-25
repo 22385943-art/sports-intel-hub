@@ -70,7 +70,7 @@ const TeamCombobox = ({ value, onChange, season, onSeasonChange, themeColor }: a
 
   const generateSeasons = () => {
       const seasons = [];
-      for (let i = 2025; i >= 1996; i--) { 
+      for (let i = 2026; i >= 1996; i--) { 
           const shortYear = String(i + 1).slice(2).padStart(2, '0');
           seasons.push(`${i}-${shortYear}`); 
       }
@@ -225,19 +225,19 @@ export default function CompareTeams() {
   const [activeTab, setActiveTab] = useState<"traditional" | "overall" | "offense" | "defense" | "advanced" | "clutch" | "off map" | "def map">("traditional");
 
   const [t1Id, setT1Id] = useState("1610612738");
-  const [t1Season, setT1Season] = useState("2025-26");
+  const [t1Season, setT1Season] = useState("2026-27");
   const [t1Data, setT1Data] = useState<any>(null);
   const [t1OffShots, setT1OffShots] = useState<any[]>([]);
   const [t1DefShots, setT1DefShots] = useState<any[]>([]);
 
   const [t2Id, setT2Id] = useState("1610612742");
-  const [t2Season, setT2Season] = useState("2025-26");
+  const [t2Season, setT2Season] = useState("2026-27");
   const [t2Data, setT2Data] = useState<any>(null);
   const [t2OffShots, setT2OffShots] = useState<any[]>([]);
   const [t2DefShots, setT2DefShots] = useState<any[]>([]);
 
   useEffect(() => {
-    nbaService.fetchAllOfficialTeams("2025-26").then(teams => {
+    nbaService.fetchAllOfficialTeams("2026-27").then(teams => {
       const celtics = teams.find(t => t.id === "1610612738") || teams[0];
       const mavs = teams.find(t => t.id === "1610612742") || teams[1];
       setT1Data(celtics);
