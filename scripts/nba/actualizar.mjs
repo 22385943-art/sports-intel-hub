@@ -15,7 +15,7 @@ import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
 import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
-import { pesos, pronosticar } from './lib/pronosticos.mjs';
+import { jugadoresPorMes, pesos, pronosticar } from './lib/pronosticos.mjs';
 import { proyectar, SIGLAS } from './lib/proyecciones.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
@@ -54,10 +54,13 @@ const ids = cargar(), idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`, rutaP
 
 /** Pronósticos y proyección de la temporada: si algo falla se quedan los anteriores, el resto de los datos se publica igual y la ejecución acaba en rojo para avisar. */
 async function publicarPronosticos(nombreWeb, tabla) {
-  const rutaRegistro = path.join(dirTrabajo, 'pronosticos.json'), rutaWeb = path.join(dirPublico, 'pronosticos.json');
+  const rutaRegistro = path.join(dirTrabajo, 'pronosticos.json'), rutaJugadores = path.join(dirTrabajo, 'pronosticos-jugadores.json'), rutaWeb = path.join(dirPublico, 'pronosticos.json'), porPartido = (o) => JSON.stringify(o).replace(/},"/g, '},\n"');
   try {
-    const p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), anterior: leer(rutaWeb) });
-    if (p.cambiado) { escribir(rutaRegistro, JSON.stringify(p.registro).replace(/},"/g, '},\n"')); escribir(rutaWeb, p.web); }
+    const p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), registroJugadores: leer(rutaJugadores, {}), anterior: leer(rutaWeb) });
+    if (p.cambiado) {
+      escribir(rutaRegistro, porPartido(p.registro)); escribir(rutaJugadores, porPartido(p.registroJugadores)); escribir(rutaWeb, p.web);
+      for (const [mes, datos] of Object.entries(jugadoresPorMes(p.registroJugadores, actas, idWeb, T.nombre))) escribir(path.join(dirPublico, 'pronosticos-jugadores', `${mes}.json`), datos);
+    }
     console.log(`Pronósticos: ${p.web.proximos.length} partidos con detalle, ${p.cambiado ? 'publicados' : 'sin cambios'} (parte de lesiones: ${p.parte ? `NBA, ${p.parte.emitido}` : 'ESPN'})`);
     const rutaProyeccion = path.join(dirPublico, 'proyecciones.json'), rutaHistoria = path.join(dirPublico, 'proyecciones-historia.json');
     const y = await proyectar({ T, cal, actas, tabla, pesos, motor: p.motor, sesgo: p.sesgo, edad: p.edad, futuro: p.futuro, plantelEn: p.plantelEn, ahora: Date.now(), anterior: leer(rutaProyeccion) });

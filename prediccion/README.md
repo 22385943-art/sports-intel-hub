@@ -6,6 +6,7 @@ carpeta no hace falta para que la web funcione: sirve para repetir el aprendizaj
 | Carpeta | Qué hace |
 |---|---|
 | `partidos/` | Ganador, margen y total de puntos de cada partido |
+| `jugadores/` | Puntos, rebotes, asistencias, triples, robos, tapones y pérdidas de cada jugador en cada partido |
 | `temporada/` | Simulación de la temporada entera: puestos, eliminatorias, título y sorteo del draft |
 | `premios/` | Carrera por los premios individuales |
 | `prototipo/` | Primeras pruebas de viabilidad (diciembre de 2026). Se conservan como referencia; nada las usa |
@@ -25,12 +26,12 @@ pronostica en directo, y por eso un pronóstico no puede usar nada posterior al 
 
 | | Este modelo | Línea de cierre |
 |---|---|---|
-| Ganador acertado | 67,87 % | 68,26 % |
-| Brier (menos es mejor) | 0,2076 | 0,2058 |
-| Error medio del margen | 10,27 puntos | 10,16 puntos |
-| Error medio del total | 14,49 puntos | 14,26 puntos |
+| Ganador acertado | 67,86 % | 68,26 % |
+| Brier (menos es mejor) | 0,2073 | 0,2058 |
+| Error medio del margen | 10,26 puntos | 10,16 puntos |
+| Error medio del total | 14,48 puntos | 14,26 puntos |
 
-Está cerca del mercado y un poco por detrás. Apostando contra el hándicap habría acertado el 51,5 %, y para no perder
+Está cerca del mercado y un poco por detrás. Apostando contra el hándicap habría acertado el 51,3 %, y para no perder
 hace falta el 52,4 %: **no es una herramienta para apostar**, y la web lo dice.
 
 ### Repetir el aprendizaje (una vez al año, en verano)
@@ -56,6 +57,45 @@ funcionando: al empezar cada temporada arrastra él solo la fuerza de equipos y 
 El robot escribe `datos/<temporada>/pronosticos.json` (lo último que se dijo de cada partido antes de empezar; no se toca
 después) y `public/data/temporadas/<temporada>/pronosticos.json` (lo que lee la web).
 
+## Jugadores
+
+**La idea.** Estadística = minutos esperados × lo que el jugador hace por minuto × lo que cambia ese partido.
+
+1. **Por minuto.** Esta temporada, con más peso para lo reciente, mezclada con lo que traía de años anteriores. En el tiro se
+   separan el volumen, que cambia deprisa, y el acierto, que necesita cientos de tiros para significar algo.
+2. **Minutos.** Los 240 del equipo se reparten entre los que se espera que jueguen. El hueco de una baja lo llenan sobre
+   todo los suplentes (`scripts/nba/lib/minutos.mjs`; lo comparten el robot y la web).
+3. **El partido.** Lo que suele conceder el rival, el ritmo y el relevo: de lo que haría un ausente, sus compañeros recogen
+   alrededor del 88 % de las asistencias, el 69 % de los rebotes y el 32 % de los triples. Está medido, no puesto a ojo.
+4. **Los puntos** son los que se esperan del equipo, repartidos. Por eso un acta prevista suma siempre el marcador previsto.
+
+Alrededor de cada cifra se da un rango, porque una noche suelta es muy ruidosa. La forma sale de cientos de miles de
+actuaciones (`scripts/nba/lib/reparto.mjs`), y los porcentajes se cumplen: lo que decimos que pasa el 25 % de las veces
+pasa el 25 %, y lo que decimos que pasa el 75 %, el 76 %.
+
+**Examen** (jugadores de 20 minutos o más; error medio por partido):
+
+| | 2016-17 a 2025-26: modelo | Media de la temporada | Diez últimos | 2026-27: modelo | Línea de DraftKings |
+|---|---|---|---|---|---|
+| Puntos | 5,04 | 5,21 | 5,26 | 4,95 | 4,89 |
+| Rebotes | 2,01 | 2,05 | 2,08 | 2,01 | 2,00 |
+| Asistencias | 1,49 | 1,53 | 1,55 | 1,59 | 1,60 |
+| Triples | 0,99 | 1,00 | 1,02 | 1,09 | 1,13 |
+| Robos | 0,77 | 0,79 | 0,81 | 0,83 | 0,90 |
+| Tapones | 0,57 | 0,57 | 0,58 | 0,81 | 0,89 |
+
+Las dos últimas columnas miran solo los jugadores con línea (310 partidos, hasta el 25 de diciembre de 2026) y solo las
+líneas que ya no cambiaron tras empezar el partido. En porcentajes (Brier) hay empate en triples, robos y tapones, y
+DraftKings es algo mejor en puntos, rebotes y asistencias. Cuando no estamos de acuerdo, la verdad queda más cerca de ellos.
+
+```sh
+node prediccion/jugadores/lineas.mjs 2026-10-01     # líneas de DraftKings, solo para comparar
+node prediccion/jugadores/aprender.mjs --guardar    # examen y pesos (después de repetir los de partidos)
+```
+
+El robot apunta en `datos/<temporada>/pronosticos-jugadores.json` lo último que se dijo de cada jugador antes de empezar, y
+publica los partidos ya jugados en `public/data/temporadas/<temporada>/pronosticos-jugadores/<mes>.json`, junto a lo que hizo.
+
 ## Temporada
 
 El robot juega 20.000 veces todo lo que queda, con los pronósticos de cada partido, los desempates de la NBA, el play-in,
@@ -69,10 +109,10 @@ no está puesto a ojo: sale de congelar los pronósticos en siete momentos de 14
 
 | Partidos jugados | Error medio, en victorias | Si cada equipo siguiera igual | Balances dentro del rango del 80 % | Probabilidad que se daba al campeón |
 |---|---|---|---|---|
-| 0 | 6,7 | 9,9 | 82 % | 22 % |
+| 0 | 6,7 | 9,9 | 81 % | 23 % |
 | 10 | 5,4 | 8,8 | 84 % | 27 % |
 | 31 | 4,2 | 5,0 | 84 % | 25 % |
-| 55 | 2,3 | 2,5 | 86 % | 31 % |
+| 55 | 2,3 | 2,5 | 85 % | 32 % |
 
 Los ajustes del simulador (`DERIVA`, `RECORTE` y `PLAYOFFS`) se midieron con estas mismas temporadas, así que en una nueva
 cabe esperar un fallo algo mayor. Con 14 campeones, la probabilidad de título es la parte menos segura.

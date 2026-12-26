@@ -24,6 +24,9 @@ export const useGameIndex = (enabled = true) => useQuery({ queryKey: ["nba", "ga
 /** Pronósticos: el robot los revisa cada hora los días de partido. */
 export const useForecasts = () => useQuery({ queryKey: ["nba", "forecasts"], queryFn: nbaService.getForecasts, staleTime: 300_000, refetchInterval: 600_000 });
 
+/** Lo que se dijo de cada jugador antes de un partido ya jugado. */
+export const usePlayedLines = (gameId: string, day: string, enabled = true) => useQuery({ queryKey: ["nba", "played-lines", gameId], queryFn: () => nbaService.getPlayedLines(gameId, day), staleTime: Infinity, enabled });
+
 /** Proyección de la temporada y su evolución. Se rehace con cada tanda de partidos y con cada cambio en las bajas. */
 export const useProjection = (enabled = true) => useQuery({ queryKey: ["nba", "projection"], queryFn: nbaService.getProjection, staleTime: 600_000, enabled });
 export const useProjectionHistory = () => useQuery({ queryKey: ["nba", "projection-history"], queryFn: nbaService.getProjectionHistory, staleTime: 600_000 });

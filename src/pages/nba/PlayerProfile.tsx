@@ -5,13 +5,15 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import ShotChart from "@/components/ShotChart";
 import { PercentileRow, RadarPlot, SERIES, TrendLines } from "@/components/nba/charts";
 import { DataError, InjuryTag, Panel, place, playerUrl, ProfileTag, rankingUrl, rankOf, RatingHex, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
+import { PlayerOdds } from "@/components/nba/playerforecast";
 import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useFavorites } from "@/hooks/useFavorites";
-import { useCareer, useGameLog, useInjuries, useLeague, useShots } from "@/hooks/useNba";
-import { formatDay, formatLongDay } from "@/lib/dates";
+import { useCalendar, useCareer, useForecasts, useGameLog, useInjuries, useLeague, useShots } from "@/hooks/useNba";
+import { useSettings } from "@/hooks/useSettings";
+import { formatDateTime, formatDay, formatLongDay } from "@/lib/dates";
 import NotFound from "@/pages/NotFound";
-import { availableSeasons, currentSeason, FAMILIES, fmt, hasPossessionData, nbaService, PLAYER_METRICS as M, playerProfile, rankPlayers, showMetric, teamColor, type Career, type Family, type NBAPlayer, type NBATeam, type Num } from "@/services/sports/nbaService";
+import { availableSeasons, chance, currentSeason, FAMILIES, fmt, hasPossessionData, nbaService, PLAYER_METRICS as M, playerProfile, projectedBox, rankPlayers, showMetric, teamColor, type Career, type Family, type NBAPlayer, type NBATeam, type Num } from "@/services/sports/nbaService";
 
 type TabId = "season" | "percentiles" | "shots" | "games" | "career";
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
@@ -69,6 +71,8 @@ export default function NBAPlayerProfile() {
       {!player ? <EmptyState title={`${career.name} did not play in ${season}`}><p>Choose another season above.</p></EmptyState>
         : player.ghostPlayer && <EmptyState icon={CalendarDays} title="No minutes yet this season" className="py-10"><p>On the {team?.name ?? player.teamId} roster. The numbers will appear here after the first game.</p></EmptyState>}
 
+      {current && <NextGame id={id} />}
+
       <Tabs label="Player sections" items={player && !player.ghostPlayer ? TABS : TABS.filter((t) => t.id === "career")} value={tab} onChange={setTab} />
       {player && !player.ghostPlayer && tab === "season" && <SeasonTab player={player} players={data.players} season={season} />}
       {player && !player.ghostPlayer && tab === "percentiles" && <PercentilesTab player={player} season={season} color={SERIES[0]} />}
@@ -90,6 +94,25 @@ const Headline = ({ player, players, season }: { player: NBAPlayer; players: NBA
     ); })}
   </div>
 );
+
+// ── Próximo partido ────────────────────────────────────────────────────────────
+/** Lo que se espera en su próximo partido, si es en los tres próximos días. */
+function NextGame({ id }: { id: string }) {
+  const { data: file } = useForecasts(), { data: calendar } = useCalendar(), { timeZone } = useSettings();
+  const next = useMemo(() => {
+    const f = file?.players && file.next.find((x) => !x.frozen && [...x.home, ...x.away].some((p) => p.id === id)), game = f && calendar?.find((g) => g.id === f.id); if (!f || !game) return null;
+    const side = f.home.some((p) => p.id === id) ? "home" as const : "away" as const, row = projectedBox(f, file.model)[side].find((r) => r.player.id === id)!;
+    return { row, game, rival: side === "home" ? `vs ${game.visitante}` : `at ${game.local}` };
+  }, [file, calendar, id]);
+  if (!next) return null;
+  const { row: { player: p, play, minutes, stats }, game, rival } = next, plays = play > 0.02 && minutes >= 5;
+  return (
+    <Panel title={`Next game: ${rival}`} actions={<Link to={`/nba/games/${game.id}?tab=forecast`} className="text-sm font-bold text-cyan-400 hover:underline">Game forecast</Link>}
+      note={<>{formatDateTime(game.inicio, timeZone)}. {play <= 0.02 ? <>Not expected to play{p.reason ? `: ${p.reason.replace(/^Injury\/Illness - /, "").toLowerCase()}` : ""}.</> : <>{play < 0.9 && p.status && <>Listed as {p.status.toLowerCase()}: {chance(play)} chance to play. </>}{plays ? <>We expect about {minutes.toFixed(0)} minutes{play < 0.9 ? " if available" : ""}. Tap a number to see every possible outcome.</> : <>Very few minutes expected.</>}</>}</>}>
+      {plays && <PlayerOdds stats={stats} lines={p.lines} model={file!.players!} house={file!.bookmaker} initial={null} />}
+    </Panel>
+  );
+}
 
 // ── Temporada ──────────────────────────────────────────────────────────────────
 const ADVANCED: [Family, string[]][] = [["impact", ["bpm", "obpm", "dbpm", "vorp", "per", "ws", "ws48", "netRtg", "onOff"]], ["scoring", ["ts", "rTS", "efg", "usg", "ftaRate", "threeRate", "unassisted"]], ["playmaking", ["astPct", "astTo", "astPts36", "tovPct"]], ["rebounding", ["rebPct", "orebPct", "drebPct"]], ["defense", ["defRating", "stlPct", "blkPct", "dws"]]];

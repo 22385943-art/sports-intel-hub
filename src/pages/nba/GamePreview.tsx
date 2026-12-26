@@ -1,17 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, ClipboardList, EyeOff, LineChart, Percent, Swords, Target, X, type LucideIcon } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import MomentumChart, { gameFlow, periodName, PlayByPlay } from "@/components/MomentumChart";
 import ShotChart from "@/components/ShotChart";
 import { SERIES } from "@/components/nba/charts";
 import { Lab, Numbers, Reasons, WinBar } from "@/components/nba/forecast";
+import { insideRange, PlayedTeam, ProjectedTeam } from "@/components/nba/playerforecast";
 import { Panel, place, PlayerFace, playerUrl, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
-import { useCalendar, useForecasts, useGame, useLeague, useShots, useStandings } from "@/hooks/useNba";
+import { useCalendar, useForecasts, useGame, useLeague, usePlayedLines, useShots, useStandings } from "@/hooks/useNba";
 import { useSettings } from "@/hooks/useSettings";
 import { formatDateTime, formatDay, formatLongDay, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { chance, currentSeason, favorite, fmt, nbaDay, PLAYER_METRICS as P, rankPlayers, showMetric, spreadText, type Forecast, type ForecastFile, type Game, type NBAPlayer, type NBATeam, type Num, type Outlook, type PlayedForecast } from "@/services/sports/nbaService";
+import { chance, currentSeason, favorite, fmt, nbaDay, PLAYER_METRICS as P, projectedBox, rankPlayers, showMetric, spreadText, type Choice, type Forecast, type ForecastFile, type Game, type NBAPlayer, type NBATeam, type Num, type Outlook, type PlayedForecast } from "@/services/sports/nbaService";
 import BoxScore from "./BoxScore";
 
 type TabId = "forecast" | "matchup" | "boxscore" | "flow" | "shots";
@@ -84,16 +85,42 @@ const forecastOf = (file: ForecastFile | undefined, id: string): Said | null => 
 };
 
 function GameForecast({ game: g, file, hidden }: { game: any; file: ForecastFile; hidden: boolean }) {
-  const f = forecastOf(file, g.gameId)!, d = f.detail, home = g.home.abbreviation, away = g.away.abbreviation, o = g.odds, played = f.played, { timeZone } = useSettings();
+  const f = forecastOf(file, g.gameId)!, d = f.detail, home = g.home.abbreviation, away = g.away.abbreviation, o = g.odds, played = f.played, { timeZone } = useSettings(), [choice, setChoice] = useState<Choice>({});
   const line = o && o.spread !== null ? { margin: -o.spread, total: o.total } : null, note = d ? <>{d.frozen ? "Closed at tip-off" : "It changes if the injury report does"}. Last calculated {formatDateTime(d.computed, timeZone)}.</> : played ? (played.live ? "Published before tip-off." : "Computed after the game, using only what was known before it.") : "An early look. The full forecast, with the injury report, opens three days before the game.";
   return (
     <div className="space-y-6">
       <Panel title={played ? "What we said" : "Our forecast"} note={note} actions={<Link to={`/nba/predictions?tab=${played ? "record" : "method"}`} className="text-sm font-bold text-cyan-400 hover:underline">{played ? "Track record" : "How it works"}</Link>}>
         <div className="space-y-6"><WinBar prob={f.prob} home={home} away={away} /><Numbers forecast={f} line={line} provider={o?.provider} home={home} away={away} />{played && !hidden && <Verdict played={played} home={home} away={away} />}</div>
       </Panel>
+      {d && file.players && <ProjectedBox forecast={d} file={file} choice={choice} home={home} away={away} />}
+      {played?.live && !hidden && file.players && <PlayedBox game={g} file={file} />}
       {d && <Panel title="Why" note="Points each reason adds to the expected margin."><Reasons forecast={d} home={home} away={away} /></Panel>}
-      {d && !d.frozen && <Lab forecast={d} model={file.model} home={home} away={away} />}
+      {d && !d.frozen && <Lab forecast={d} model={file.model} home={home} away={away} choice={choice} onChoice={setChoice} />}
     </div>
+  );
+}
+
+const TeamTabs = ({ home, away, value, onChange }: { home: string; away: string; value: "home" | "away"; onChange: (t: "home" | "away") => void }) => <Tabs small label="Team" value={value} onChange={onChange} items={[{ id: "away", label: away }, { id: "home", label: home }]} />;
+/** Acta prevista. Cambia con los interruptores del laboratorio. */
+function ProjectedBox({ forecast: d, file, choice, home, away }: { forecast: Forecast; file: ForecastFile; choice: Choice; home: string; away: string }) {
+  const [team, setTeam] = useState<"home" | "away">("away"), changed = Object.keys(choice).length > 0, box = useMemo(() => projectedBox(d, { sdProb: file.model.sdProb, relief: file.players!.relief }, choice), [d, file, choice]), lines = !changed && [...d.home, ...d.away].some((p) => Object.keys(p.lines).length > 0);
+  return (
+    <Panel title={changed ? "Projected box score, with your changes" : "Projected box score"} actions={<TeamTabs home={home} away={away} value={team} onChange={setTeam} />}
+      note={<>What to expect from each player who takes the court. The points add up to the projected score. Tap a player to see every possible outcome.{lines && <> Small numbers are the {file.bookmaker} lines.</>}</>}>
+      <ProjectedTeam key={team} rows={box[team]} model={file.players!} lines={lines} house={file.bookmaker} label={`Projected box score of ${team === "home" ? home : away}`} />
+    </Panel>
+  );
+}
+/** Lo que se dijo de cada jugador, junto a lo que hizo. Solo si se publicó antes de empezar. */
+function PlayedBox({ game: g, file }: { game: any; file: ForecastFile }) {
+  const [team, setTeam] = useState<"home" | "away">("away"), { data: rows } = usePlayedLines(g.gameId, nbaDay(g.startTime)), names = useMemo(() => new Map<string, string>([...g.home.players, ...g.away.players].map((p: any) => [p.id, p.name])), [g]);
+  if (!rows?.some((r) => r.real)) return null;
+  const [hits, all] = insideRange(rows, file.players!), side = g[team].abbreviation;
+  return (
+    <Panel title="Player by player" actions={<TeamTabs home={g.home.abbreviation} away={g.away.abbreviation} value={team} onChange={setTeam} />}
+      note={<>Big numbers, what happened; small ones, what we expected before tip-off. {hits} of the {all} points, rebounds and assists figures landed inside our 8-in-10 range. Tap a player to see how likely that night was.</>}>
+      <PlayedTeam key={team} rows={rows.filter((r) => r.home === (team === "home"))} name={(id) => names.get(id) ?? "Unknown player"} model={file.players!} house={file.bookmaker} label={`Expected and actual numbers of ${side}`} />
+    </Panel>
   );
 }
 function Verdict({ played: p, home, away }: { played: PlayedForecast; home: string; away: string }) {

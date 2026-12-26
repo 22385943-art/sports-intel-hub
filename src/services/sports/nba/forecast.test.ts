@@ -1,10 +1,13 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { againstTheLine, chance, favorite, normalCdf, projectedScore, readForecasts, scoreboard, shareMinutes, simulate, spreadText, type PlayedForecast } from "./forecast";
+import { repartir } from "../../../../scripts/nba/lib/minutos.mjs";
+import { againstTheLine, BOX_STATS, boxTotals, chance, favorite, normalCdf, outcomes, projectedBox, projectedScore, readForecasts, readPlayedLines, scoreboard, simulate, spreadText, type PlayedForecast } from "./forecast";
 
 /** Lo último que ha publicado el robot. */
 const DIR = "public/data/temporadas", last = readdirSync(DIR).filter((t) => existsSync(`${DIR}/${t}/pronosticos.json`)).sort().pop();
 const file = last ? readForecasts(JSON.parse(readFileSync(`${DIR}/${last}/pronosticos.json`, "utf8"))) : null;
+/** Lo que el robot tiene apuntado de cada jugador, en su archivo de trabajo. */
+const noted = last && existsSync(`datos/${last}/pronosticos-jugadores.json`) ? JSON.parse(readFileSync(`datos/${last}/pronosticos-jugadores.json`, "utf8")) : {};
 const sum = (l: Iterable<number>) => [...l].reduce((a, b) => a + b, 0);
 
 describe.skipIf(!file?.next.length)("pronósticos publicados", () => {
@@ -30,6 +33,31 @@ describe.skipIf(!file?.next.length)("pronósticos publicados", () => {
     for (const p of f.away) expect(after.minutes.get(p.id)).toBe(before.minutes.get(p.id));
     expect(after.margin).toBeLessThan(before.margin);
   });
+
+  it("los puntos de los jugadores suman el marcador previsto, con todos y quitando a uno", () => {
+    for (const f of next) for (const choice of [{}, { [f.home[0].id]: false }]) {
+      const now = simulate(f, model.sdProb, choice), box = projectedBox(f, model, choice);
+      expect(boxTotals(box.home).pts + boxTotals(box.away).pts, f.id).toBeCloseTo(now.total, 6);
+      expect(boxTotals(box.home).pts - boxTotals(box.away).pts, f.id).toBeCloseTo(now.margin, 6);
+      expect(sum(box.home.map((r) => r.play * r.minutes)), f.id).toBeCloseTo(240, 0);
+    }
+  });
+
+  it("los compañeros recogen buena parte de las asistencias de un ausente, y el rival no cambia", () => {
+    const f = next[0], passer = [...f.home].filter((p) => p.play === 1).sort((a, b) => b.minutes * b.per36.ast - a.minutes * a.per36.ast)[0], with_ = { ...model, relief: file!.players!.relief }, all = projectedBox(f, with_), without = projectedBox(f, with_, { [passer.id]: false });
+    const lost = boxTotals(all.home).ast - boxTotals(without.home).ast, own = all.home.find((r) => r.player.id === passer.id)!.stats.ast;
+    expect(lost).toBeGreaterThan(-0.2); expect(lost).toBeLessThan(0.4 * own); expect(boxTotals(without.away).ast).toBeCloseTo(boxTotals(all.away).ast, 6);
+  });
+
+  it("cada jugador sale igual que en lo que apunta el robot", () => {
+    let compared = 0;
+    for (const f of next) {
+      const box = projectedBox(f, model), rows = new Map([...box.home, ...box.away].map((r) => [r.player.id, r]));
+      if (f.frozen) continue;
+      for (const [id, , minutes, , ...stats] of noted[f.id]?.j ?? []) { const r = rows.get(id)!; compared++; expect(Math.abs(r.minutes - minutes), `${f.id} ${r.player.name}`).toBeLessThan(0.1); BOX_STATS.forEach((s, k) => expect(Math.abs(r.stats[s.id] - stats[k]), `${f.id} ${r.player.name} ${s.id}`).toBeLessThan(0.05)); }
+    }
+    if (next.some((f) => !f.frozen && noted[f.id])) expect(compared).toBeGreaterThan(10);
+  });
 });
 
 describe("cuentas de los pronósticos", () => {
@@ -37,10 +65,27 @@ describe("cuentas de los pronósticos", () => {
     for (const [x, p] of [[0, 0.5], [1, 0.841345], [-1, 0.158655], [1.96, 0.975002], [-2.5, 0.00621]]) expect(normalCdf(x)).toBeCloseTo(p, 5);
   });
 
-  it("reparte 240 minutos y nadie pasa de 42", () => {
-    const min = shareMinutes([...Array(8)].map(() => ({ minutes: 28, play: 1 })).concat({ minutes: 20, play: 0 }));
-    expect(sum(min)).toBeCloseTo(240, 6); expect(min[8]).toBe(0);
-    expect(Math.max(...shareMinutes([{ minutes: 40, play: 1 }, { minutes: 10, play: 1 }]))).toBe(42);
+  it("reparte 240 minutos, nadie pasa de 42 y el hueco lo llenan sobre todo los suplentes", () => {
+    const min = repartir([...Array(8)].map(() => ({ minutos: 28, prob: 1 })).concat({ minutos: 20, prob: 0 }));
+    expect(sum(min)).toBeCloseTo(240, 1); expect(min[8]).toBe(0);
+    expect(Math.max(...repartir([{ minutos: 40, prob: 1 }, { minutos: 10, prob: 1 }]))).toBeLessThanOrEqual(42);
+    const usual = [36, 34, 32, 30, 28, 24, 20, 16, 12, 8].map((minutos) => ({ minutos, prob: 1 })), without = repartir(usual.map((p, i) => ({ ...p, prob: i === 1 ? 0 : 1 })));
+    expect(without[0] - 36).toBeLessThan(2); expect(without[7] - 16).toBeGreaterThan(3);
+  });
+
+  it("de la media a todos los resultados posibles", () => {
+    const o = outcomes(20, [3.6, -0.033]);
+    expect(sum(o.chances)).toBeCloseTo(1, 3); expect(sum(o.chances.map((p, n) => p * n))).toBeCloseTo(20, 1);
+    expect(o.atLeast(0)).toBe(1); expect(o.over(19.5)).toBe(o.atLeast(20)); expect(o.over(20)).toBe(o.atLeast(21));
+    expect(o.atLeast(o.low) - o.atLeast(o.high + 1)).toBeGreaterThanOrEqual(0.8);
+    for (let n = 1; n < 50; n++) expect(o.atLeast(n)).toBeLessThanOrEqual(o.atLeast(n - 1));
+  });
+
+  it("lee lo dicho y lo hecho en un partido, y sabe quién no jugó", () => {
+    const stats = BOX_STATS.map((s) => s.id), f = { columnas: ["id", "lado", "minutos", ...stats, "lineas", "minutosReal", ...stats.map((s) => `${s}Real`)], partidos: { 7: [["1", 1, 30.2, 20, 5, 4, 2, 1, 0.5, 2, { pts: [19.5, 0.52] }, 33, 28, 4, 6, 3, 0, 1, 2], ["2", 0, 12, 5, 2, 1, 1, 0.4, 0.2, 0.8, null, null, ...Array(7).fill(null)]] } };
+    const [a, b] = readPlayedLines(f, "7")!;
+    expect(a).toMatchObject({ id: "1", home: true, minutes: 30.2, stats: { pts: 20, tov: 2 }, lines: { pts: { value: 19.5, over: 0.52 } }, real: { minutes: 33, stats: { pts: 28, tpm: 3, tov: 2 } } });
+    expect(b).toMatchObject({ home: false, lines: {}, real: null }); expect(readPlayedLines(f, "8")).toBeNull();
   });
 
   it("el marcador previsto da siempre ganador al favorito", () => {

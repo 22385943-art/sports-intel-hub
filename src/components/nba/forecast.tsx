@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { chance, projectedScore, simulate, spreadText, type Forecast, type ForecastFile, type ForecastPlayer, type Outlook } from "@/services/sports/nbaService";
+import { chance, projectedScore, simulate, spreadText, type Choice, type Forecast, type ForecastFile, type ForecastPlayer, type Outlook } from "@/services/sports/nbaService";
 import { SERIES } from "./charts";
 import { Panel, playerUrl, TeamLogo } from "./common";
 
@@ -45,13 +45,14 @@ export const StatusTag = ({ player: p }: { player: ForecastPlayer }) => p.status
   <span title={p.reason ?? undefined} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-bold text-white/80"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: DOT[p.status] ?? "#fbbf24" }} />{p.status}</span>
 );
 
+interface LabProps extends Teams { forecast: Forecast; model: ForecastFile["model"]; /** Quién juega y quién no, según lo que ha tocado el usuario. */ choice: Choice; onChoice: (f: (c: Choice) => Choice) => void }
 /** Laboratorio: qué pasa con el pronóstico si juega o no cada jugador. */
-export function Lab({ forecast: f, model, home, away }: { forecast: Forecast; model: ForecastFile["model"] } & Teams) {
-  const [choice, setChoice] = useState<Record<string, boolean>>({}), [all, setAll] = useState(false), now = simulate(f, model.sdProb, choice), changed = Object.keys(choice).length > 0;
+export function Lab({ forecast: f, model, home, away, choice, onChoice }: LabProps) {
+  const [all, setAll] = useState(false), now = simulate(f, model.sdProb, choice), changed = Object.keys(choice).length > 0;
   /** Puntos que pierde su equipo si no juega, con el resto como está. */
   const worth = useMemo(() => new Map([...f.home.map((p) => ({ p, side: 1 })), ...f.away.map((p) => ({ p, side: -1 }))].map(({ p, side }) => [p.id, side * (simulate(f, model.sdProb, { ...choice, [p.id]: true }).margin - simulate(f, model.sdProb, { ...choice, [p.id]: false }).margin)])), [f, model, choice]);
   /** Con 90 % o más se da por hecho que juega; entre medias, el interruptor sale a trazos hasta que alguien decide. */
-  const sure = (p: ForecastPlayer) => p.play === 0 || p.play >= 0.9, set = (p: ForecastPlayer, on: boolean) => setChoice((c) => { const n = { ...c }; if (sure(p) && on === p.play >= 0.9) delete n[p.id]; else n[p.id] = on; return n; });
+  const sure = (p: ForecastPlayer) => p.play === 0 || p.play >= 0.9, set = (p: ForecastPlayer, on: boolean) => onChoice((c) => { const n = { ...c }; if (sure(p) && on === p.play >= 0.9) delete n[p.id]; else n[p.id] = on; return n; });
   const side = (team: string, players: ForecastPlayer[], color: string) => {
     const list = players.filter((p) => p.minutes >= 8 || p.id in choice), rows = all ? list : list.slice(0, 9);
     return (
@@ -67,7 +68,7 @@ export function Lab({ forecast: f, model, home, away }: { forecast: Forecast; mo
   };
   const diff = now.margin - f.margin;
   return (
-    <Panel title="What if..." note="Switch any player on or off and the forecast is redone on the spot: teammates take those minutes. Worth is what the team loses, in points, without that player. A dashed switch means it is still in doubt, so it counts by the chance to play." actions={changed ? <button type="button" onClick={() => setChoice({})} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"><RotateCcw className="h-4 w-4" aria-hidden />Reset</button> : undefined}>
+    <Panel title="What if..." note="Switch any player on or off and the forecast is redone on the spot: teammates take those minutes. Worth is what the team loses, in points, without that player. A dashed switch means it is still in doubt, so it counts by the chance to play." actions={changed ? <button type="button" onClick={() => onChoice(() => ({}))} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"><RotateCcw className="h-4 w-4" aria-hidden />Reset</button> : undefined}>
       <div aria-live="polite" className={cn("sticky top-20 z-10 mb-6 rounded-2xl border bg-[#070d1c] p-4 shadow-lg shadow-black/40 md:p-5", changed ? "border-cyan-400/40" : "border-white/[0.08]")}>
         <WinBar prob={now.prob} home={home} away={away} />
         <p className="mt-3 text-sm text-muted-foreground"><span className="font-mono font-bold text-white">{spreadText(now.margin, home, away)}</span> · <span className="font-mono font-bold text-white">{now.total.toFixed(1)}</span> total points{changed && Math.abs(diff) >= 0.05 && <> · {Math.abs(diff).toFixed(1)} points better for {diff > 0 ? home : away} than the forecast</>}</p>

@@ -7,145 +7,145 @@
   {
    "partidos": 0,
    "equipos": 420,
-   "error": 6.69,
+   "error": 6.66,
    "ritmoActual": 9.95,
-   "dentro80": 0.824,
-   "ancho80": 21,
-   "brierPlayoffs": 0.1564,
-   "campeon": 0.219,
-   "campeonGeometrica": 0.147,
-   "finalistas": 0.281,
-   "puestoCampeon": 3.4
+   "dentro80": 0.814,
+   "ancho80": 20.8,
+   "brierPlayoffs": 0.155,
+   "campeon": 0.233,
+   "campeonGeometrica": 0.162,
+   "finalistas": 0.296,
+   "puestoCampeon": 2.9
   },
   {
    "partidos": 10,
    "equipos": 420,
-   "error": 5.41,
+   "error": 5.43,
    "ritmoActual": 8.76,
-   "dentro80": 0.843,
+   "dentro80": 0.838,
    "ancho80": 18.1,
-   "brierPlayoffs": 0.1335,
-   "campeon": 0.272,
-   "campeonGeometrica": 0.205,
-   "finalistas": 0.334,
-   "puestoCampeon": 1.9
+   "brierPlayoffs": 0.1338,
+   "campeon": 0.269,
+   "campeonGeometrica": 0.203,
+   "finalistas": 0.331,
+   "puestoCampeon": 2
   },
   {
    "partidos": 20,
    "equipos": 420,
-   "error": 4.9,
+   "error": 4.83,
    "ritmoActual": 6.47,
-   "dentro80": 0.84,
+   "dentro80": 0.85,
    "ancho80": 15.6,
-   "brierPlayoffs": 0.1211,
-   "campeon": 0.274,
-   "campeonGeometrica": 0.194,
-   "finalistas": 0.306,
-   "puestoCampeon": 2.4
+   "brierPlayoffs": 0.1193,
+   "campeon": 0.27,
+   "campeonGeometrica": 0.196,
+   "finalistas": 0.303,
+   "puestoCampeon": 2.1
   },
   {
    "partidos": 31,
    "equipos": 420,
-   "error": 4.2,
+   "error": 4.15,
    "ritmoActual": 5.05,
-   "dentro80": 0.838,
-   "ancho80": 13,
-   "brierPlayoffs": 0.1064,
+   "dentro80": 0.84,
+   "ancho80": 12.9,
+   "brierPlayoffs": 0.1052,
    "campeon": 0.252,
-   "campeonGeometrica": 0.194,
-   "finalistas": 0.322,
-   "puestoCampeon": 2.1
+   "campeonGeometrica": 0.19,
+   "finalistas": 0.323,
+   "puestoCampeon": 2.4
   },
   {
    "partidos": 41,
    "equipos": 420,
-   "error": 3.49,
+   "error": 3.45,
    "ritmoActual": 3.95,
-   "dentro80": 0.812,
-   "ancho80": 10.6,
-   "brierPlayoffs": 0.0913,
-   "campeon": 0.32,
-   "campeonGeometrica": 0.236,
-   "finalistas": 0.347,
-   "puestoCampeon": 2.1
+   "dentro80": 0.821,
+   "ancho80": 10.5,
+   "brierPlayoffs": 0.0907,
+   "campeon": 0.326,
+   "campeonGeometrica": 0.247,
+   "finalistas": 0.354,
+   "puestoCampeon": 1.9
   },
   {
    "partidos": 55,
    "equipos": 420,
-   "error": 2.33,
+   "error": 2.32,
    "ritmoActual": 2.52,
-   "dentro80": 0.86,
+   "dentro80": 0.852,
    "ancho80": 7.4,
-   "brierPlayoffs": 0.0677,
-   "campeon": 0.312,
-   "campeonGeometrica": 0.208,
-   "finalistas": 0.407,
-   "puestoCampeon": 2.5
+   "brierPlayoffs": 0.067,
+   "campeon": 0.32,
+   "campeonGeometrica": 0.232,
+   "finalistas": 0.411,
+   "puestoCampeon": 2.2
   },
   {
    "partidos": 68,
    "equipos": 420,
-   "error": 1.32,
+   "error": 1.31,
    "ritmoActual": 1.51,
-   "dentro80": 0.914,
+   "dentro80": 0.905,
    "ancho80": 4.4,
-   "brierPlayoffs": 0.0486,
+   "brierPlayoffs": 0.0485,
    "campeon": 0.272,
-   "campeonGeometrica": 0.212,
-   "finalistas": 0.381,
-   "puestoCampeon": 2.4
+   "campeonGeometrica": 0.201,
+   "finalistas": 0.382,
+   "puestoCampeon": 2.6
   }
  ],
  "playoffs": [
   [
-   0.019,
-   0.011,
-   662
+   0.02,
+   0.016,
+   683
   ],
   [
-   0.144,
-   0.141,
-   177
+   0.15,
+   0.177,
+   181
   ],
   [
-   0.247,
-   0.274,
-   168
+   0.248,
+   0.223,
+   148
   ],
   [
-   0.353,
-   0.348,
+   0.349,
+   0.341,
    164
   ],
   [
    0.449,
-   0.4,
-   150
+   0.422,
+   154
   ],
   [
-   0.549,
    0.551,
-   156
+   0.514,
+   146
   ],
   [
-   0.652,
-   0.654,
-   188
+   0.657,
+   0.694,
+   183
   ],
   [
    0.75,
-   0.74,
-   250
+   0.732,
+   235
   ],
   [
-   0.851,
-   0.865,
-   267
+   0.852,
+   0.858,
+   275
   ],
   [
    0.976,
    0.987,
-   758
+   771
   ]
  ]
 }

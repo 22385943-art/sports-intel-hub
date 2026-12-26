@@ -1,29 +1,32 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, CalendarDays, Check, Scale, X } from "lucide-react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { BookOpen, CalendarDays, Check, ChevronDown, Scale, UserRound, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AWAY, Calibration, HOME, Numbers, WinBar } from "@/components/nba/forecast";
+import { Doubt, one, PlayerOdds } from "@/components/nba/playerforecast";
 import { TrendLines } from "@/components/nba/charts";
-import { PageHeader, Panel, Tabs, TeamLogo } from "@/components/nba/common";
+import { PageHeader, Panel, PlayerFace, playerUrl, Tabs, TeamLogo } from "@/components/nba/common";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useCalendar, useForecasts, useGames } from "@/hooks/useNba";
 import { useSettings } from "@/hooks/useSettings";
+import { useWide } from "@/hooks/useWide";
 import { formatDay, formatLongDay, formatTime, timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { againstTheLine, chance, currentSeason, favorite, nbaDay, projectedScore, scoreboard, type Forecast, type ForecastFile, type Game, type PlayedForecast } from "@/services/sports/nbaService";
+import { againstTheLine, BOX_STATS, chance, currentSeason, favorite, nbaDay, nbaService, outcomes, projectedBox, projectedScore, scoreboard, type BoxStat, type Forecast, type ForecastFile, type Game, type PlayedForecast, type PlayerModel, type StatVersus } from "@/services/sports/nbaService";
 
-type TabId = "games" | "record" | "method";
-const TABS = [{ id: "games" as const, label: "Next games", icon: CalendarDays }, { id: "record" as const, label: "Track record", icon: Scale }, { id: "method" as const, label: "How it works", icon: BookOpen }];
+type TabId = "games" | "players" | "record" | "method";
+const TABS = [{ id: "games" as const, label: "Games", icon: CalendarDays }, { id: "players" as const, label: "Players", icon: UserRound }, { id: "record" as const, label: "Track record", icon: Scale }, { id: "method" as const, label: "How it works", icon: BookOpen }];
 const pct = (a: number, b: number, d = 1) => (b ? `${((100 * a) / b).toFixed(d)}%` : "—");
 
 export default function NBAPredictions() {
-  const [params, setParams] = useSearchParams(), { data, isError } = useForecasts(), { data: calendar } = useCalendar(), tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "games";
+  const [params, setParams] = useSearchParams(), { data, isError } = useForecasts(), { data: calendar } = useCalendar(), tabs = TABS.filter((t) => t.id !== "players" || !!data?.players), tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "games";
   if (isError) return <EmptyState title="The forecasts could not be loaded" className="my-16"><p>Check your connection and try again.</p><RetryButton /></EmptyState>;
   if (!data || !calendar) return <PageLoader label="Loading forecasts..." />;
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
-      <PageHeader kicker={`${currentSeason()} season`} title="Game" accent="Predictions">Our own estimate for every game: who wins, by how much and how many points. It learned from {data.model.games.toLocaleString("en-US")} real games and uses the official injury report. Every hit and every miss stays in the track record.</PageHeader>
-      <Tabs label="Predictions sections" items={TABS} value={tab} onChange={(t) => setParams((p) => { if (t === "games") p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />
+      <PageHeader kicker={`${currentSeason()} season`} title="Game" accent="Predictions">Our own estimate for every game: who wins, by how much, how many points and what each player will do. It learned from {data.model.games.toLocaleString("en-US")} real games and uses the official injury report. Every hit and every miss stays in the track record.</PageHeader>
+      <Tabs label="Predictions sections" items={tabs} value={tab} onChange={(t) => setParams((p) => { if (t === "games") p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />
       {tab === "games" && <Next data={data} calendar={calendar} />}
+      {tab === "players" && <PlayerList data={data} model={data.players!} calendar={calendar} />}
       {tab === "record" && <Record data={data} calendar={calendar} />}
       {tab === "method" && <Method data={data} />}
     </div>
@@ -31,18 +34,27 @@ export default function NBAPredictions() {
 }
 
 // ── Próximos partidos ──────────────────────────────────────────────────────────
-function Next({ data, calendar }: { data: ForecastFile; calendar: Game[] }) {
+/** Partidos con pronóstico y el día elegido: al principio, el primero con alguno sin empezar. */
+function useDays(data: ForecastFile, calendar: Game[]) {
   const games = useMemo(() => { const byId = new Map(calendar.map((g) => [g.id, g])); return data.next.map((f) => ({ f, g: byId.get(f.id)! })).filter((x) => x.g); }, [data, calendar]);
   const days = [...new Set(games.map((x) => nbaDay(x.g.inicio)))], today = nbaDay(), [picked, setPicked] = useState<string | null>(null), day = picked && days.includes(picked) ? picked : days.find((d) => games.some((x) => nbaDay(x.g.inicio) === d && !x.f.frozen)) ?? days[0];
-  const { data: live } = useGames(day ?? today), lines = new Map((live ?? []).map((g) => [g.gameId, g]));
-  if (!day) return <EmptyState icon={CalendarDays} title="No games in the next three days"><p>The <Link to="/nba/schedule" className="font-bold text-cyan-400 hover:underline">schedule</Link> has the next ones. Forecasts appear here three days before each game.</p></EmptyState>;
+  return { days, day, today, setPicked, games: games.filter((x) => nbaDay(x.g.inicio) === day) };
+}
+const NoGames = () => <EmptyState icon={CalendarDays} title="No games in the next three days"><p>The <Link to="/nba/schedule" className="font-bold text-cyan-400 hover:underline">schedule</Link> has the next ones. Forecasts appear here three days before each game.</p></EmptyState>;
+const DayBar = ({ days, day, today, updated, onPick }: { days: string[]; day: string; today: string; updated: string; onPick: (d: string) => void }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <Tabs small label="Day" value={day} onChange={onPick} items={days.map((d) => ({ id: d, label: d === today ? "Today" : formatLongDay(d).replace(/, \d{4}$/, "") }))} />
+    <p className="text-xs text-muted-foreground">Updated {timeAgo(updated)}</p>
+  </div>
+);
+
+function Next({ data, calendar }: { data: ForecastFile; calendar: Game[] }) {
+  const { games, days, day, today, setPicked } = useDays(data, calendar), { data: live } = useGames(day ?? today), lines = new Map((live ?? []).map((g) => [g.gameId, g]));
+  if (!day) return <NoGames />;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs small label="Day" value={day} onChange={setPicked} items={days.map((d) => ({ id: d, label: d === today ? "Today" : formatLongDay(d).replace(/, \d{4}$/, "") }))} />
-        <p className="text-xs text-muted-foreground">Updated {timeAgo(data.updated)}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{games.filter((x) => nbaDay(x.g.inicio) === day).map(({ f, g }) => <Card key={f.id} f={f} g={g} live={lines.get(f.id)} />)}</div>
+      <DayBar days={days} day={day} today={today} updated={data.updated} onPick={setPicked} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{games.map(({ f, g }) => <Card key={f.id} f={f} g={g} live={lines.get(f.id)} />)}</div>
     </div>
   );
 }
@@ -57,6 +69,39 @@ function Card({ f, g, live }: { f: Forecast; g: Game; live?: any }) {
       <Numbers forecast={f} home={home} away={away} line={o && o.spread !== null ? { margin: -o.spread, total: o.total } : null} provider={o?.provider} />
       {out.length > 0 && <p className="mt-auto border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-muted-foreground">Injury report: {out.slice(0, 5).map((p, i) => <span key={p.id}>{i > 0 && ", "}<strong className="text-white/85">{p.name}</strong> {p.status!.toLowerCase()}</span>)}{out.length > 5 && ` and ${out.length - 5} more`}</p>}
     </Link>
+  );
+}
+
+// ── Jugadores ──────────────────────────────────────────────────────────────────
+/** Los que más se espera de cada estadística en un día, o los que más nos separan de la casa. */
+function PlayerList({ data, model, calendar }: { data: ForecastFile; model: PlayerModel; calendar: Game[] }) {
+  const { games, days, day, today, setPicked } = useDays(data, calendar), { timeZone } = useSettings(), [stat, setStat] = useState<BoxStat>("pts"), [order, setOrder] = useState<"top" | "gap">("top"), [n, setN] = useState(15), [open, setOpen] = useState<string | null>(null), wide = useWide(), info = BOX_STATS.find((s) => s.id === stat)!, house = data.bookmaker;
+  const all = useMemo(() => games.flatMap(({ f, g }) => { const box = projectedBox(f, data.model); return (["away", "home"] as const).flatMap((side) => box[side].filter((r) => r.play > 0.02 && r.minutes >= 8).map((r) => ({ ...r, g, f, team: side === "home" ? g.local : g.visitante, rival: side === "home" ? `vs ${g.visitante}` : `at ${g.local}` }))); }), [games, data]);
+  const rows = useMemo(() => all.map((r) => { const o = outcomes(r.stats[stat], model.spread[stat]), line = r.player.lines[stat]; return { ...r, o, line, us: line ? o.over(line.value) : null }; }), [all, stat, model]), withLine = rows.filter((r) => r.line), byGap = order === "gap" && withLine.length > 0, gap = (r: (typeof rows)[number]) => Math.abs(r.us! - r.line!.over);
+  const list = byGap ? [...withLine].sort((a, b) => gap(b) - gap(a)) : [...rows].sort((a, b) => b.stats[stat] - a.stats[stat]), a = model.market.apart, whole = (x: number) => `${Math.round(100 * x)}%`;
+  if (!day) return <NoGames />;
+  return (
+    <div className="space-y-5">
+      <DayBar days={days} day={day} today={today} updated={data.updated} onPick={(d) => { setPicked(d); setOpen(null); setN(15); }} />
+      <Panel title={byGap ? `${info.label}: where we disagree with ${house}` : `${info.label}: who we expect the most from`}
+        note={byGap ? a ? <>Read these as questions, not as bets. This season, when our chance and theirs were {Math.round(100 * a.from)} points or more apart, our side came true {whole(a.happened)} of the time: we said {whole(a.ours)} and they said {whole(a.theirs)}. The truth has been closer to them.</> : null : <>What each player would do if available, with the range that holds 8 out of 10 nights. Tap a player to see every possible outcome.{withLine.length > 0 && <> The line is the number set by {house}; next to it, the chance of going over it.</>}</>}
+        actions={withLine.length > 0 ? <Tabs small label="Order" value={byGap ? "gap" : "top"} onChange={(v) => { setOrder(v); setOpen(null); }} items={[{ id: "top", label: "Most expected" }, { id: "gap", label: "Biggest gaps" }]} /> : undefined}>
+        <div className="mb-4"><Tabs small label="Stat" value={stat} onChange={(s) => { setStat(s); setOpen(null); }} items={BOX_STATS.map((s) => ({ id: s.id, label: s.short }))} /></div>
+        <table className="w-full table-fixed text-sm"><caption className="sr-only">{info.label} expected</caption>
+          <thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="w-[52%] pb-2 text-left font-medium sm:w-[42%]">Player</th><th className="hidden pb-2 text-right font-medium sm:table-cell" title="Minutes">MIN</th><th className="pb-2 text-right font-medium">Expected</th><th className="hidden pb-2 text-right font-medium sm:table-cell" title="8 out of 10 nights fall here">Range</th><th className="pb-2 text-right font-medium" title={`Line of ${house}`}>Line</th><th className="hidden pb-2 text-right font-medium sm:table-cell" title="Our chance of going over the line">Ours</th><th className="hidden pb-2 text-right font-medium sm:table-cell" title={`Chance of going over the line according to ${house}, without its cut`}>Theirs</th></tr></thead>
+          <tbody>{list.slice(0, n).map((r, i) => { const key = `${r.f.id}-${r.player.id}`, on = open === key, p = r.player; return (
+            <Fragment key={key}>
+              <tr onClick={() => setOpen(on ? null : key)} className={cn("cursor-pointer border-b border-white/[0.05] transition-colors hover:bg-white/[0.03]", on && "border-transparent")}>
+                <th scope="row" className="py-2.5 pr-1 text-left font-normal"><button type="button" aria-expanded={on} onClick={(e) => { e.stopPropagation(); setOpen(on ? null : key); }} className="flex w-full items-center gap-2.5 text-left"><span className="hidden w-5 shrink-0 text-right font-mono text-xs font-black text-white/50 sm:block">{i + 1}</span><PlayerFace player={{ name: p.name, imageUrl: nbaService.getImageUrl(p.id) }} /><span className="min-w-0 flex-1"><span className="block truncate font-bold text-white" title={p.name}>{p.name}</span><span className="block truncate text-xs text-muted-foreground"><strong className="text-white/75">{r.team}</strong> {r.rival}<span className="hidden sm:inline"> · {r.f.frozen ? "started" : formatTime(r.g.inicio, timeZone)}</span></span><Doubt player={p} play={r.play} /></span><ChevronDown className={cn("hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform sm:block", on && "rotate-180")} aria-hidden /></button></th>
+                <td className="hidden text-right font-mono text-muted-foreground sm:table-cell">{r.minutes.toFixed(0)}</td><td className="text-right font-mono"><span className="block text-base font-black text-white">{one(r.stats[stat])}</span><span className="block text-[11px] text-muted-foreground sm:hidden">{r.o.low} to {r.o.high}</span></td><td className="hidden text-right font-mono text-white/75 sm:table-cell">{r.o.low} to {r.o.high}</td>
+                <td className="text-right font-mono text-white/85">{r.line ? <><span className="block font-bold">{one(r.line.value)}</span><span className="block text-[11px] text-muted-foreground sm:hidden">over {chance(r.us)}</span></> : <span className="text-muted-foreground">—</span>}</td><td className="hidden text-right font-mono font-bold text-white sm:table-cell">{r.line ? chance(r.us) : "—"}</td><td className="hidden text-right font-mono text-white/75 sm:table-cell">{r.line ? chance(r.line.over) : "—"}</td></tr>
+              {on && <tr className="border-b border-white/[0.05]"><td colSpan={wide ? 7 : 3} className="pb-5 pt-1"><div className="rounded-2xl border border-white/[0.07] bg-black/30 p-4"><PlayerOdds key={stat} stats={r.stats} lines={p.lines} model={model} house={house} initial={stat} /><p className="mt-4 flex gap-5 text-sm font-bold"><Link to={playerUrl(p.id)} className="text-cyan-400 hover:underline">Player page</Link><Link to={`/nba/games/${r.f.id}?tab=forecast`} className="text-cyan-400 hover:underline">Game forecast</Link></p></div></td></tr>}
+            </Fragment>
+          ); })}</tbody></table>
+        {n < list.length && <button type="button" onClick={() => setN(n + 15)} className="mt-4 text-sm font-bold text-cyan-400 hover:underline">Show more</button>}
+        {withLine.length === 0 && <p className="mt-4 text-xs text-muted-foreground">{house} has not posted {info.unit} lines for this day yet. They usually appear the day before.</p>}
+      </Panel>
+    </div>
   );
 }
 
@@ -100,12 +145,45 @@ function Record({ data, calendar }: { data: ForecastFile; calendar: Game[] }) {
         </div>
       </Panel>
 
+      {data.players && <PlayerRecord model={data.players} house={house} />}
+
       <Panel title="Is it good enough to bet?" note="No, and we would rather say it ourselves.">
-        <p className="max-w-3xl text-sm leading-relaxed text-white/85">Bookmakers keep a cut, so beating the spread takes {(52.4).toFixed(1)}% of winning bets just to break even. In {e.bets.handicap[1].toLocaleString("en-US")} games of the ten-season test, siding with our model against the closing spread would have won {pct(...e.bets.handicap)}; over/under, {pct(...e.bets.total)}. {bets.spread[1] > 0 && <>In the games above it is {pct(...bets.spread)} and {pct(...bets.total)}.</>} Use it to understand a game, not to bet on it.</p>
+        <p className="max-w-3xl text-sm leading-relaxed text-white/85">Bookmakers keep a cut, so beating the spread takes {(52.4).toFixed(1)}% of winning bets just to break even. In {e.bets.handicap[1].toLocaleString("en-US")} games of the ten-season test, siding with our model against the closing spread would have won {pct(...e.bets.handicap)}; over/under, {pct(...e.bets.total)}. {bets.spread[1] > 0 && <>In the games above it is {pct(...bets.spread)} and {pct(...bets.total)}.</>} {data.players?.market.apart && <>On player lines where our chance and {house}'s were {Math.round(100 * data.players.market.apart.from)} points or more apart, our side came true {(100 * data.players.market.apart.happened).toFixed(1)}% of the time.</>} Use it to understand a game, not to bet on it.</p>
       </Panel>
 
       <Panel title="Latest games" note={settings.hideResults ? undefined : "What we said and what happened."}>{settings.hideResults ? <p className="text-sm text-muted-foreground">Results are hidden in your settings.</p> : <Latest rows={rows.slice(-40).reverse()} byId={byId} house={house} />}</Panel>
     </div>
+  );
+}
+
+/** Estadísticas de cada jugador: frente a la casa y en el examen de temporadas anteriores. */
+function PlayerRecord({ model: m, house }: { model: PlayerModel; house: string }) {
+  const published = Object.keys(m.live.stats).length > 0, [live, setLive] = useState(false), stats = live && published ? m.live.stats : m.market.stats, rows = BOX_STATS.filter((s) => stats[s.id]).map((s) => ({ ...s, v: stats[s.id]! })), green = "text-emerald-400";
+  /** Menos de dos milésimas de Brier entre los dos es un empate. */
+  const list = (f: (v: StatVersus) => boolean) => rows.filter((r) => f(r.v)).map((r) => r.unit).join(", ").replace(/, ([^,]*)$/, " and $1"), gap = (v: StatVersus) => v.brier - v.brierLine, ahead = list((v) => gap(v) <= -0.002), level = list((v) => Math.abs(gap(v)) < 0.002), behind = list((v) => gap(v) >= 0.002);
+  const Duo = ({ a, b, d }: { a: number; b: number; d: number }) => { const w = best(a.toFixed(d), b.toFixed(d), true); return <><td className={cn("text-right", w === "ours" ? green : "text-white")}>{a.toFixed(d)}</td><td className={cn("text-right", w === "theirs" ? green : "text-white/80")}>{b.toFixed(d)}</td></>; };
+  return (
+    <>
+      <Panel title={`Player stats against ${house}`} actions={published ? <Tabs small label="Which games" value={live ? "live" : "all"} onChange={(v) => setLive(v === "live")} items={[{ id: "all", label: "This season" }, { id: "live", label: `Before tip-off (${m.live.games})` }]} /> : undefined}
+        note={live && published ? <>Numbers published before tip-off since {formatDay(m.live.since)}, against the line at that moment.</> : <>Lines of this season that were already fixed before tip-off{m.market.until && <>, up to {formatDay(m.market.until)}</>}. Our side was computed afterwards, using only what was known before each game.</>}>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.35fr_1fr]">
+          <table className="w-full text-sm"><thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="pb-2 text-left font-medium">Stat</th><th className="hidden pb-2 text-right font-medium sm:table-cell">Lines</th><th className="w-[17%] pb-2 pl-2 text-right font-medium" title="Average miss of our number">Our miss</th><th className="w-[17%] pb-2 pl-2 text-right font-medium" title="Average miss of the line">Their miss</th><th className="w-[17%] pb-2 pl-2 text-right font-medium" title="Quality of our percentages; lower is better">Our Brier</th><th className="w-[17%] pb-2 pl-2 text-right font-medium" title="Quality of their percentages; lower is better">Their Brier</th></tr></thead>
+            <tbody className="font-mono font-bold">{rows.map(({ id, label, v }) => <tr key={id} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="py-2 text-left font-sans text-white">{label}</th><td className="hidden text-right font-normal text-white/70 sm:table-cell">{v.lines.toLocaleString("en-US")}</td><Duo a={v.miss} b={v.missLine} d={2} /><Duo a={v.brier} b={v.brierLine} d={3} /></tr>)}</tbody></table>
+          <div className="space-y-3 self-center text-sm leading-relaxed text-white/85">
+            <p>The Brier score measures the percentages: 0.250 is what you get by always saying 50%. {ahead && <>We are ahead on {ahead}. </>}{level && <>We are level on {level}. </>}{behind && <>{house} is better on {behind}.</>}</p>
+            {m.market.apart && <p>When our chance and theirs were {Math.round(100 * m.market.apart.from)} points or more apart ({m.market.apart.lines.toLocaleString("en-US")} lines), we said {Math.round(100 * m.market.apart.ours)}%, they said {Math.round(100 * m.market.apart.theirs)}% and it happened {Math.round(100 * m.market.apart.happened)}% of the time.</p>}
+          </div>
+        </div>
+      </Panel>
+      <Panel title="Player stats, ten seasons tested" note={<>Average miss per game for players with 20 minutes or more, from their tenth game on. {m.exam.performances.toLocaleString("en-US")} performances from {m.exam.from} to {m.exam.to}, each season predicted learning only from the ones before it.</>}>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.25fr_1fr]">
+          <div><table className="w-full text-sm"><thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="pb-2 text-left font-medium">Stat</th><th className="pb-2 text-right font-bold text-white">Us</th><th className="pb-2 text-right font-medium" title="Predicting the player's season average">Season avg.</th><th className="pb-2 text-right font-medium" title="Predicting the average of the last ten games">Last 10</th><th className="hidden pb-2 text-right font-bold text-white sm:table-cell">{currentSeason()}</th><th className="hidden pb-2 text-right font-medium sm:table-cell">Season avg.</th></tr></thead>
+            <tbody className="font-mono font-bold">{BOX_STATS.map(({ id, label }) => { const e = m.exam.miss[id], s = m.season.miss[id], low = Math.min(e.model, e.average, e.ten); return <tr key={id} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="py-2 text-left font-sans text-white">{label}</th>{[e.model, e.average, e.ten].map((x, i) => <td key={i} className={cn("text-right", x === low ? green : "text-white/80")}>{x.toFixed(2)}</td>)}<td className={cn("hidden text-right sm:table-cell", s.model < s.average ? green : "text-white")}>{s.model.toFixed(2)}</td><td className={cn("hidden text-right sm:table-cell", s.average < s.model ? green : "text-white/80")}>{s.average.toFixed(2)}</td></tr>; })}</tbody></table>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">A player's night is very noisy: a scorer of 25 points a game lands anywhere from the teens to the high thirties. That is why the gain over the plain average looks small, and why we always show a range.</p></div>
+          <div><h3 className="mb-3 text-sm font-black text-white">When we say 30%, does it happen 30%?</h3><Calibration rows={m.exam.calibration} from={0} unit="checks" subject="happened" idle="Chances such as “20 points or more” or “8 rebounds or more”, grouped by what we said. Bigger dot, more checks." /></div>
+        </div>
+      </Panel>
+    </>
   );
 }
 
@@ -138,6 +216,7 @@ function Method({ data }: { data: ForecastFile }) {
           <Step n={3} title="What does the injury report say?">We read the league's official report. The chances are measured, not guessed: comparing {data.model.reports} daily reports with the box scores, rotation players listed as questionable played {odds("Questionable")} of the time, and those listed as probable {odds("Probable")}.</Step>
           <Step n={4} title="Where and when?">Home court, altitude, back-to-backs, travel and, late in the season, how teams with nothing left to play for behave.</Step>
           <Step n={5} title="From margin to chance">All of that gives an expected margin. Real games miss it by {data.model.sd.toFixed(0)} points or more one time out of three, so a 5-point favorite still loses about 35% of the time.</Step>
+          {data.players && <Step n={6} title="What will each player do?">Expected minutes times what the player does per minute. This season counts first, recent games a little more, and earlier years keep a hot week from fooling us. Then come the rival, the pace and who is missing: teammates pick up about {Math.round(100 * (data.players.relief.ast ?? 0))}% of an absent player's assists, {Math.round(100 * (data.players.relief.reb ?? 0))}% of the rebounds and {Math.round(100 * (data.players.relief.tpm ?? 0))}% of the threes. Points are different: the team's expected points are shared among its players, so a projected box score always adds up to the projected score. It learned from {data.players.performances.toLocaleString("en-US")} real performances, which also tell how wide the range around each number has to be.</Step>}
         </ol>
       </Panel>
       <div className="space-y-6">

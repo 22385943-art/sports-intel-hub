@@ -10,6 +10,8 @@
 //      acta y que se aprende de su más/menos, descontando a los compañeros y a los rivales.
 //   3. Una fórmula lineal que pesa todo lo anterior, aprendida en prediccion/partidos/aprender.mjs.
 
+import { repartir } from './minutos.mjs';
+
 export const STATS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'orb', 'drb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'];
 const NS = STATS.length, NQ = NS + 1; // las 15 estadísticas y el valor propio
 const DIA = 864e5;
@@ -187,13 +189,11 @@ export function crearMotor(guardado) {
 // ── De lo que se sabe a la fórmula ──────────────────────────────────────────
 
 const lineal = (m, x) => { let t = m.c0; for (let i = 0; i < x.length; i++) t += m.c[i] * x[i]; return t; };
-/** Reparte los 240 minutos de un equipo entre los disponibles. Nadie pasa de 42. */
-export function repartir(crudos) { const t = crudos.reduce((a, b) => a + b, 0) || 1; return crudos.map((m) => Math.min(42, m * 240 / t)); }
 
 /** Minutos esperados de cada jugador y lo que suma cada plantilla, por estadística. */
 export function plantillas(f, pesosMinutos) {
   const pm = f.tipo === 'regular' ? pesosMinutos.regular : pesosMinutos.eliminatorias;
-  f.min = f.j.map((l) => repartir(l.map((p) => p.prob * (p.crudo = entre(lineal(pm, p.x), 1, 40)))));
+  f.min = f.j.map((l) => repartir(l.map((p) => ({ minutos: (p.crudo = entre(lineal(pm, p.x), 1, 40)), prob: p.prob }))));
   f.q = f.j.map((l, z) => { const q = new Float64Array(NQ); l.forEach((p, i) => { const m = f.min[z][i] / 36; for (let s = 0; s < NQ; s++) q[s] += m * p.t[s]; }); return q; });
   return f;
 }
