@@ -134,9 +134,21 @@ test('lo que se espera de cada jugador: suma el marcador, se congela al empezar 
   const jugados = actas.filter((x) => x !== ultimas[1]), c = await pronosticar({ ...entrada, cal: cal.map((x) => (x.id === primero.id ? { ...x, estado: 'final' } : x)), actas: jugados, ahora: Date.parse(primero.inicio) + 4 * 3600_000, registro: b.registro, registroJugadores: b.registroJugadores, anterior: b.web });
   assert.equal(c.web.individuales.directo.partidos, 1); assert.equal(c.web.individuales.directo.estadisticas.pts.lineas, 1);
   const mes = jugadoresPorMes(c.registroJugadores, jugados, idWeb, TEMPORADA)[primero.dia.slice(0, 7)], fila = Object.fromEntries(mes.partidos[primero.id].find((f) => f[0] === id).map((v, i) => [mes.columnas[i], v])); assert.equal(fila.ptsReal, estrella[4]); assert.deepEqual(fila.lineas.pts, [18.5, .52]);
+  // Los demás partidos salen de lo calculado después, marcados como tales, y solo con jugadores de esos dos equipos.
+  const meses = jugadoresPorMes(c.registroJugadores, jugados, idWeb, TEMPORADA, c.retroJ), partidos = Object.assign({}, ...Object.values(meses).map((m) => m.partidos)); assert.equal(Object.keys(partidos).length, jugados.length); assert.deepEqual(Object.values(meses).flatMap((m) => m.antes), [primero.id]);
+  for (const x of jugados.slice(100, 110)) { const suyos = new Set([...x.j, ...x.np].map((y) => idWeb(y[0]))); assert.ok(partidos[x.id].length >= 14 && partidos[x.id].every((f) => suyos.has(f[0]) && f[2] >= 5)); }
 });
 
 test('en esta temporada las estadísticas de jugadores se acercan más que la media de cada uno', () => {
   const { jugadores } = examinar(crearMotor(estado), actas, FIN, sinCampo); assert.ok(jugadores.actuaciones > 1000);
   for (const s of ['pts', 'reb', 'ast']) assert.ok(jugadores.errores[s].modelo < jugadores.errores[s].media, `${s}: ${JSON.stringify(jugadores.errores[s])}`);
+});
+
+test('las medias finales: entre lo que lleva y lo que se espera, con su rango, y los líderes suman 100 %', async () => {
+  const { finales } = await import('../lib/final.mjs'), { leer } = await import('../lib/almacen.mjs'), w = leer(new URL('../lib/pesos-final.json', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1').replaceAll('%20', ' '));
+  const media = [34, 25, 7, 5, 2, 1, .6, 3], caso = (id, x = {}) => ({ id, n: 28, momento: 30, quedan: 52, jugo: 9, media, modelo: media, ...x });
+  const [igual, mejor, baja, tarde] = finales([caso('a'), caso('b', { modelo: media.map((m) => m * 1.2) }), caso('c', { modelo: null, disponible: 0 }), caso('d', { disponible: .5 })], w);
+  assert.ok(Math.abs(igual.media[1] - 25) < 1.5 && igual.bajo[1] < igual.media[1] && igual.alto[1] > igual.media[1]); assert.ok(mejor.media[1] > igual.media[1]);
+  assert.equal(baja.partidos, 28); assert.equal(baja.media[1], 25); assert.ok(tarde.partidos < igual.partidos && tarde.partidos > 28);
+  for (let k = 0; k < 7; k++) { const t = [igual, mejor, baja, tarde].reduce((s, f) => s + f.lider[k], 0); assert.ok(t > .9 && t < 1.001, `${k}: ${t}`); }
 });

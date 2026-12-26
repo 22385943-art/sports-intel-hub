@@ -10,8 +10,11 @@ import { leer } from './almacen.mjs';
 import { pedirJSON } from './red.mjs';
 import { aportes, desglose, pronostico } from './prediccion.mjs';
 import { preparar, simular } from './simulacion.mjs';
+import { finales } from './final.mjs';
+import { hecho, INDIVIDUALES } from './individuales.mjs';
 
 const DIA = 864e5, VECES = 20000, AQUI = import.meta.dirname, redondo = (x, d) => Number(x.toFixed(d)), numeroDia = (dia) => Math.round(Date.parse(dia) / DIA);
+const pesosFinal = leer(path.join(AQUI, 'pesos-final.json'));
 export const SIGLAS = EQUIPOS.map((e) => e.abbr).sort(), INDICE = new Map(SIGLAS.map((s, i) => [s, i]));
 const DIVISIONES = [...new Set(EQUIPOS.map((e) => e.division))], ficha = new Map(EQUIPOS.map((e) => [e.abbr, e]));
 export const encuadre = SIGLAS.map((s) => ({ conf: ficha.get(s).conferencia === 'East' ? 0 : 1, div: DIVISIONES.indexOf(ficha.get(s).division) }));
@@ -93,6 +96,29 @@ export async function proyectar({ T, cal, actas, tabla, motor, pesos, sesgo, eda
   // Las cuotas se mueven a todas horas: por sí solas no justifican una versión nueva.
   const sinHoras = (w) => JSON.stringify({ ...w, actualizado: null, mercado: null });
   return { web: { actualizado: new Date(ahora).toISOString(), ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }) };
+}
+
+/**
+ * Con qué medias acabará cada jugador y quién será el líder de cada estadística. `espera`: lo que el predictor suma de cada uno en
+ * los partidos que quedan ([partidos, minutos, estadísticas...]). Sale quien lleva cinco partidos y ocho minutos de media.
+ */
+export function finalJugadores({ T, actas, plantillas, lesiones, idWeb, nombreWeb, espera, ahora }) {
+  const van = new Map(), hechos = new Map(), hoy = numeroDia(fechaEste(new Date(ahora).toISOString())), K = INDIVIDUALES.length;
+  for (const a of [...actas].sort((x, y) => x.inicio.localeCompare(y.inicio))) if (a.cuenta && a.tipo === 'regular') {
+    for (const e of [a.local, a.visitante]) van.set(e, (van.get(e) ?? 0) + 1);
+    for (const x of a.j) if (x[3] > 0) { const id = idWeb(x[0]), h = hechos.get(id) ?? hechos.set(id, { n: 0, min: 0, s: Array(K).fill(0), jugo: 0 }).get(id); h.n++; h.min += x[3]; hecho(x).forEach((v, k) => { h.s[k] += v; }); if (hoy - numeroDia(a.dia) <= 21) h.jugo++; }
+  }
+  const lesion = new Map(lesiones.filas.map((l) => [idWeb(l.espnId), l])), fin = `${T.fin}-04-12`;
+  const lista = plantillas.flatMap((p, i) => p.jugadores.map((j) => {
+    const id = idWeb(j.espnId), h = hechos.get(id), equipo = EQUIPOS[i].abbr, momento = van.get(equipo) ?? 0, quedan = 82 - momento, e = espera.get(id), l = lesion.get(id);
+    if (!h || h.n < 5 || h.min / h.n < 8 || quedan <= 0) return null;
+    const baja = l?.estado === 'Out', modelo = e && e[0] > 0 ? e.slice(1).map((x) => x / e[0]) : null;
+    return { id, nombre: nombreWeb(j.espnId, j.nombre), equipo, n: h.n, momento, quedan, jugo: baja ? 8 : h.jugo, media: [h.min, ...h.s].map((x) => x / h.n), modelo, ...(baja ? { disponible: modelo ? Math.min(1, e[0] / quedan) : l.vuelta && l.vuelta < fin ? 1 : 0 } : {}) };
+  })).filter(Boolean);
+  const filas = finales(lista, pesosFinal, { semilla: T.fin }), una = (x) => x.map((v) => redondo(v, 1));
+  const web = { temporada: T.nombre, columnas: ['id', 'nombre', 'equipo', 'partidos', 'partidosFinal', 'media', 'final', 'bajo', 'alto', 'lider'], estadisticas: ['min', ...INDIVIDUALES], jugadores: filas.sort((a, b) => b.media[1] - a.media[1]).map((f) => [f.id, f.nombre, f.equipo, f.n, Math.round(f.partidos), una(f.hoy), una(f.media), una(f.bajo), una(f.alto), f.lider.map((x) => redondo(x, 3))]), examen: pesosFinal.examen };
+  const mal = web.jugadores.filter((f) => f[4] < f[3] || f[4] > 82 || f[6].some((x, k) => !(x >= 0) || x < f[7][k] - .11 || x > f[8][k] + .11)); if (mal.length) throw new Error(`Finales de jugadores incoherentes: ${mal.slice(0, 3).map((f) => f[1]).join(', ')}`);
+  return web;
 }
 
 /** Lo que tiene que cumplirse siempre: un campeón, dos finalistas, 16 en playoffs, tantas victorias como partidos... */

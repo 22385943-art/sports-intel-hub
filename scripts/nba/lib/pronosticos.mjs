@@ -75,33 +75,36 @@ function lejana(lesion, visto, dia) {
  */
 export function examinar(motor, actas, fin, { neutral, idWeb, edad }) {
   const ind = crearIndividuales(pesosJugadores.media), marcha = new Map(), errores = INDIVIDUALES.map(() => [0, 0]); let actuaciones = 0;
-  const b = [...pesos.sesgo.inicial], G = enOrden(actas.map((a) => desdeActa(a, fin, { neutral: neutral.get(a.id), id: idWeb }))), retro = new Map(); let cola = [], dia = 0;
+  const b = [...pesos.sesgo.inicial], G = enOrden(actas.map((a) => desdeActa(a, fin, { neutral: neutral.get(a.id), id: idWeb }))), retro = new Map(), retroJ = {}; let cola = [], dia = 0;
   const cerrarDia = () => { for (const [casa, dm, dt] of cola) { if (casa) b[0] += pesos.sesgo.ritmo[0] * (dm - b[0]); b[1] += pesos.sesgo.ritmo[1] * (dt - b[1]); } cola = []; };
   for (const g of G) {
     if (g.dia !== dia) { cerrarDia(); dia = g.dia; }
     const f = motor.previa(g, disponibles(g), edad), p = pronostico(f, pesos, b), casa = g.neutral ? 0 : 1, lineas = esperado(f, tasas(ind.previa(f, g, motor.liga), p, pesosJugadores), p), jugo = new Map(g.j.filter((x) => x[3] > 0).map((x) => [x[0], x]));
     f.j.forEach((l, z) => l.forEach(({ id }, i) => { const m = marcha.get(id), x = jugo.get(id); if (!x || g.tipo !== 'regular' || !(m?.n >= 10 && m.min / m.n >= 20)) return; actuaciones++; hecho(x).forEach((y, k) => { errores[k][0] += Math.abs(lineas[z][i][k] - y); errores[k][1] += Math.abs(m.s[k] / m.n - y); }); }));
     for (const [id, x] of jugo) { const m = marcha.get(id) ?? marcha.set(id, { n: 0, min: 0, s: Array(INDIVIDUALES.length).fill(0) }).get(id); m.n++; m.min += x[3]; hecho(x).forEach((y, k) => { m.s[k] += y; }); }
-    ind.tras(g, f);
+    retroJ[g.id] = filasDe(f, lineas, null); ind.tras(g, f);
     cola.push([casa, g.pL - g.pV - (p.margen - casa * b[0]), g.pL + g.pV - (p.total - b[1])]); motor.tras(g, f.q);
     retro.set(g.id, { prob: redondo(p.prob, 4), margen: redondo(p.margen, 1), total: redondo(p.total, 1) });
   }
   cerrarDia();
-  return { retro, sesgo: b, ind, jugadores: { actuaciones, errores: Object.fromEntries(INDIVIDUALES.map((s, k) => [s, { modelo: redondo(errores[k][0] / (actuaciones || 1), 3), media: redondo(errores[k][1] / (actuaciones || 1), 3) }])) } };
+  return { retro, retroJ, sesgo: b, ind, jugadores: { actuaciones, errores: Object.fromEntries(INDIVIDUALES.map((s, k) => [s, { modelo: redondo(errores[k][0] / (actuaciones || 1), 3), media: redondo(errores[k][1] / (actuaciones || 1), 3) }])) } };
 }
 /** Estadísticas esperadas de cada jugador, sin saber si juega: ya cuentan su probabilidad. Los puntos suman los del equipo. */
-function esperado(f, por36, q) {
+export function esperado(f, por36, q) {
   const puntos = puntosPrevistos(q);
   return f.min.map((min, z) => { const pts = repartirPuntos(min, por36[z].map((x) => x[0]), puntos[z]); return min.map((m, i) => por36[z][i].map((x, k) => (k ? m * x / 36 : pts[i]))); });
 }
 
-/** Partidos ya jugados con lo que se dijo de cada jugador antes de empezar y lo que hizo, por meses: {'2026-12': archivo}. */
-export function jugadoresPorMes(registro, actas, idWeb, temporada) {
+/**
+ * Partidos ya jugados con lo que se esperaba de cada jugador y lo que hizo, por meses: {'2026-12': archivo}. `antes` son los que
+ * se publicaron antes de empezar; los demás salen de `retro`, calculados después con lo que se sabía ese día.
+ */
+export function jugadoresPorMes(registro, actas, idWeb, temporada, retro = {}) {
   const meses = {}, columnas = ['id', 'lado', 'minutos', ...INDIVIDUALES, 'lineas', 'minutosReal', ...INDIVIDUALES.map((s) => `${s}Real`)];
   for (const a of [...actas].sort((x, y) => x.id.localeCompare(y.id))) {
-    const r = registro[a.id]; if (!r || r.calculado >= new Date(a.inicio).toISOString()) continue;
-    const jugo = new Map(a.j.filter((x) => x[3] > 0).map((x) => [idWeb(x[0]), x]));
-    (meses[a.dia.slice(0, 7)] ??= { temporada, columnas, partidos: {} }).partidos[a.id] = r.j.map(([id, z, min, , ...v]) => { const x = jugo.get(id); return [id, z, min, ...v, ...(x ? [redondo(x[3], 1), ...hecho(x)] : Array(1 + INDIVIDUALES.length).fill(null))]; });
+    const r = registro[a.id], antes = !!r && r.calculado < new Date(a.inicio).toISOString(), filas = antes ? r.j : retro[a.id]; if (!filas) continue;
+    const jugo = new Map(a.j.filter((x) => x[3] > 0).map((x) => [idWeb(x[0]), x])), mes = meses[a.dia.slice(0, 7)] ??= { temporada, columnas, antes: [], partidos: {} }; if (antes) mes.antes.push(a.id);
+    mes.partidos[a.id] = filas.map(([id, z, min, , ...v]) => { const x = jugo.get(id); return [id, z, min, ...v, ...(x ? [redondo(x[3], 1), ...hecho(x)] : Array(1 + INDIVIDUALES.length).fill(null))]; });
   }
   return meses;
 }
@@ -134,7 +137,7 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
   const registro = { ...previos }, registroJ = { ...previosJ }, hoy = new Date(ahora).toISOString();
   const jugadores = new Map(EQUIPOS.map((e, i) => [e.abbr, plantillas[i].jugadores.map((j) => ({ ...j, id: idWeb(j.espnId), nombre: nombreWeb(j.espnId, j.nombre) }))]));
   const edades = new Map([...jugadores.values()].flat().map((j) => [j.id, j.edad])), edad = (id) => edades.get(id);
-  const neutral = new Map(cal.map((p) => [p.id, p.neutral])), motor = motorInicial(T.fin, idWeb), { retro, sesgo, ind, jugadores: temporada } = examinar(motor, actas, T.fin, { neutral, idWeb, edad });
+  const neutral = new Map(cal.map((p) => [p.id, p.neutral])), motor = motorInicial(T.fin, idWeb), { retro, retroJ, sesgo, ind, jugadores: temporada } = examinar(motor, actas, T.fin, { neutral, idWeb, edad });
 
   // Quién ha estado con el equipo en sus cinco últimos partidos, haya jugado o no.
   const vistos = new Map(EQUIPOS.map((e) => [e.abbr, new Set()])), ultimas = [...actas].sort((a, b) => b.inicio.localeCompare(a.inicio));
@@ -145,7 +148,9 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
 
   const pendientes = cal.filter((p) => p.estado === 'pendiente' || p.estado === 'en juego').sort((a, b) => a.inicio.localeCompare(b.inicio));
   const parte = pendientes.some((p) => Date.parse(p.inicio) - ahora < 36 * HORA) ? await pedirParte(ahora) : null;
-  const proximos = [], resto = [], futuro = [];
+  const proximos = [], resto = [], futuro = [], espera = new Map();
+  /** Suma lo que se espera de cada uno en los partidos de temporada regular que quedan: [partidos, minutos, estadísticas...]. */
+  const sumar = (p, f, e) => { if (p.tipo === 'regular' && p.cuenta) f.j.forEach((l, z) => l.forEach((j, i) => { if (!(j.prob > .02)) return; const s = espera.get(j.id) ?? espera.set(j.id, Array(2 + INDIVIDUALES.length).fill(0)).get(j.id); s[0] += j.prob; s[1] += f.min[z][i]; e[z][i].forEach((x, k) => { s[2 + k] += x; }); })); };
   /** Lo publicado la última vez, si el archivo tiene las mismas columnas que ahora. */
   const publicado = new Map(anterior?.columnasJugador?.join() === COLUMNAS_JUGADOR.join() ? anterior.proximos.map((x) => [x.id, x]) : []);
   for (const p of pendientes) {
@@ -154,7 +159,7 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
       // Lejos: con lo que se sabe hoy, las diferencias entre equipos encogen y la incertidumbre crece con los días.
       const dias = g.dia - hoyDia, f = motor.previa(g, [p.visitante, p.local].map((eq) => plantelEn(eq, p.dia)), edad, hoyDia), q = pronostico(f, pesos, sesgo), { cancha } = desglose(f, pesos, sesgo, q);
       const margen = p.tipo === 'regular' ? cancha + recorte(dias) * (q.margen - cancha) : q.margen, prob = campana(margen / Math.sqrt(pesos.margen.desvioProb ** 2 + 2 * DERIVA.dia * dias));
-      resto.push([p.id, redondo(prob, 4), redondo(margen, 1), redondo(q.total, 1)]); motor.programar(g, prob); if (p.tipo === 'regular' && p.cuenta) futuro.push({ L: p.local, V: p.visitante, margen, dias }); continue;
+      resto.push([p.id, redondo(prob, 4), redondo(margen, 1), redondo(q.total, 1)]); sumar(p, f, esperado(f, tasas(ind.previa(f, g, motor.liga), q, pesosJugadores), q)); motor.programar(g, prob); if (p.tipo === 'regular' && p.cuenta) futuro.push({ L: p.local, V: p.visitante, margen, dias }); continue;
     }
     const filas = parte?.filas.filter((f) => f.dia === p.dia && f.local === p.local && f.visitante === p.visitante) ?? [];
     const plantel = [p.visitante, p.local].map((eq) => {
@@ -162,7 +167,7 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
       return jugadores.get(eq).map((j) => ({ ...j, ...disponibilidad(j, { equipo: eq, dia: p.dia, faltanHoras, parte: suyo, lesion: lesion.get(j.id), visto: visto(eq, j.id) }) }));
     });
     const f = motor.previa(g, plantel, edad), q = pronostico(f, pesos, sesgo), por36 = tasas(ind.previa(f, g, motor.liga), q, pesosJugadores), n = { prob: redondo(q.prob, 4), margen: redondo(q.margen, 1), total: redondo(q.total, 1) };
-    const congelado = faltanHoras <= 0, previo = registro[p.id];
+    const congelado = faltanHoras <= 0, previo = registro[p.id]; sumar(p, f, esperado(f, por36, q));
     // Solo cambia la hora del pronóstico si cambian sus números.
     if (!congelado && (!previo || ['prob', 'margen', 'total'].some((k) => previo[k] !== n[k]))) registro[p.id] = { calculado: hoy, ...n };
     const antes = congelado && publicado.get(p.id);
@@ -198,7 +203,7 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
   if (fallos.length) throw new Error(`Pronósticos incoherentes, no se publican: ${fallos.slice(0, 5).join('; ')}`);
   // Sin novedades no hay nada que publicar: así el historial no se llena de versiones iguales.
   const sinHoras = (w) => JSON.stringify({ ...w, actualizado: null, proximos: w.proximos.map(({ parte: _, ...p }) => p) });
-  return { motor, sesgo, edad, futuro, plantelEn, registro, registroJugadores: registroJ, web: { actualizado: hoy, ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }), parte };
+  return { motor, sesgo, edad, futuro, plantelEn, espera, retroJ, registro, registroJugadores: registroJ, web: { actualizado: hoy, ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }), parte };
 }
 
 /** Comprobaciones antes de publicar: valores posibles, coherentes entre sí y ningún pronóstico hecho con el partido empezado. */
@@ -224,9 +229,11 @@ async function lineasPorJugador(id, pedir, idWeb) {
   const l = await pedir(id).catch(() => null); if (!l?.length) return null;
   const o = {}; for (const [atleta, s, linea, prob] of l) (o[idWeb(atleta)] ??= {})[s] = [linea, prob]; return o;
 }
+/** Una fila por jugador que pisaría la pista cinco minutos o más: [id, lado, minutos, probabilidad, estadísticas..., líneas]. */
+const filasDe = (f, esperado, lineas) => f.min.flatMap((min, z) => min.map((m, i) => { const { id, prob } = f.j[z][i]; return prob > .02 && m / prob >= 5 ? [id, z, redondo(m / prob, 1), prob, ...esperado[z][i].map((x) => redondo(x / prob, 2)), lineas?.[id] ?? null] : null; })).filter(Boolean).sort((a, b) => a[1] - b[1] || b[2] - a[2]);
 /** Apunta lo que se espera de cada jugador si juega. La hora solo cambia si cambia algún número. */
 function apuntar(previo, hoy, f, esperado, lineas) {
-  const j = f.min.flatMap((min, z) => min.map((m, i) => { const { id, prob } = f.j[z][i]; return prob > .02 && m / prob >= 5 ? [id, z, redondo(m / prob, 1), prob, ...esperado[z][i].map((x) => redondo(x / prob, 2)), lineas?.[id] ?? null] : null; })).filter(Boolean).sort((a, b) => a[1] - b[1] || b[2] - a[2]);
+  const j = filasDe(f, esperado, lineas);
   return previo && JSON.stringify(previo.j) === JSON.stringify(j) ? previo : { calculado: hoy, j };
 }
 /** Minutos que jugaría si está disponible, antes de repartir los 240 del equipo. */

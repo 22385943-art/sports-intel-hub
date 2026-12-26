@@ -27,6 +27,11 @@ export const useForecasts = () => useQuery({ queryKey: ["nba", "forecasts"], que
 /** Lo que se dijo de cada jugador antes de un partido ya jugado. */
 export const usePlayedLines = (gameId: string, day: string, enabled = true) => useQuery({ queryKey: ["nba", "played-lines", gameId], queryFn: () => nbaService.getPlayedLines(gameId, day), staleTime: Infinity, enabled });
 
+/** Lo mismo para todos los partidos de un día (AAAA-MM-DD): se descarga su mes entero una vez. */
+export const usePlayedDay = (day?: string) => useQuery({ queryKey: ["nba", "played-month", day?.slice(0, 7)], queryFn: () => nbaService.getPlayedMonth(day!.slice(0, 7)), staleTime: Infinity, enabled: !!day });
+/** Con qué medias acabará cada jugador. */
+export const useSeasonStats = (enabled = true) => useQuery({ queryKey: ["nba", "season-stats"], queryFn: nbaService.getSeasonStats, staleTime: 600_000, enabled });
+
 /** Proyección de la temporada y su evolución. Se rehace con cada tanda de partidos y con cada cambio en las bajas. */
 export const useProjection = (enabled = true) => useQuery({ queryKey: ["nba", "projection"], queryFn: nbaService.getProjection, staleTime: 600_000, enabled });
 export const useProjectionHistory = () => useQuery({ queryKey: ["nba", "projection-history"], queryFn: nbaService.getProjectionHistory, staleTime: 600_000 });

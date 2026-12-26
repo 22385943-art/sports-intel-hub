@@ -3,6 +3,7 @@
  * temporada suelta se usa el mismo simulador que el robot: mismas reglas y mismas probabilidades.
  */
 import { azar, jugar, preparar, sortear, type Temporada } from "../../../../scripts/nba/lib/simulacion.mjs";
+import type { BoxStat } from "./forecast";
 import type { Num } from "./types";
 
 export interface TeamOutlook {
@@ -15,6 +16,19 @@ export interface TeamOutlook {
   /** Lo que dan las casas de apuestas, sin su comisión. */ market: { title: Num; conference: Num };
 }
 export interface ProjectionExam { temporadas: number; desde: string; hasta: string; veces: number; playoffs: [number, number, number][]; momentos: { partidos: number; equipos: number; error: number; ritmoActual: number; dentro80: number; ancho80: number; brierPlayoffs: number; campeon: number; puestoCampeon: number }[] }
+/** Un jugador al final de la temporada: medias de hoy y previstas, con el rango que contiene 8 de cada 10 casos, y probabilidad de acabar líder. */
+export interface SeasonLine { id: string; name: string; team: string; games: number; finalGames: number; now: Record<Average, number>; end: Record<Average, number>; low: Record<Average, number>; high: Record<Average, number>; leader: Record<BoxStat, number> }
+type Average = BoxStat | "min";
+interface ExamLine { /** Error medio nuestro. */ error: number; /** Error de dejar la media de hoy. */ average: number; inside: number }
+export interface SeasonStatsFile { updated: string; players: SeasonLine[]; exam: { from: string; to: string; cases: number; at30: Record<Average, ExamLine>; games: { error: number; pace: number } } }
+export function readSeasonStats(f: any): SeasonStatsFile {
+  const named = (keys: string[], v: number[]) => Object.fromEntries(keys.map((k, i) => [k, v[i]])) as any, all = f.estadisticas as string[], own = all.slice(1), e = f.examen, m = e.momentos.find((x: any) => x.partidos === 30);
+  return {
+    updated: f.actualizado,
+    players: f.jugadores.map(([id, name, team, games, finalGames, now, end, low, high, leader]: any[]) => ({ id, name, team, games, finalGames, now: named(all, now), end: named(all, end), low: named(all, low), high: named(all, high), leader: named(own, leader) })),
+    exam: { from: e.desde, to: e.hasta, cases: e.momentos.reduce((t: number, x: any) => t + x.casos, 0), at30: Object.fromEntries(all.map((k) => [k, { error: m[k].error, average: m[k].media, inside: m[k].dentro }])) as any, games: { error: e.presencia.error, pace: e.presencia.ritmo } },
+  };
+}
 export interface Projection { updated: string; day: string; season: string; runs: number; gamesLeft: number; teams: TeamOutlook[]; market: { bookmaker: string; date: string } | null; exam: ProjectionExam; setup: Temporada; order: string[] }
 /** Un punto por semana (los anteriores al robot, calculados después con lo que se sabía) y el último día. */
 export interface ProjectionHistory { days: { day: string; later: boolean }[]; teams: Record<string, { wins: number[]; playoffs: number[]; title: number[] }> }

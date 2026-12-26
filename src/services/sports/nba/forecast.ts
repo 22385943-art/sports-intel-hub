@@ -131,10 +131,14 @@ export function outcomes(mean: number, spread: [number, number]): Outcomes {
 
 /** Lo que se dijo de un jugador antes de empezar un partido y lo que hizo (`real` es nulo si no jugó). */
 export interface PlayedLine { id: string; home: boolean; minutes: number; stats: Record<BoxStat, number>; lines: StatLines; real: { minutes: number; stats: Record<BoxStat, number> } | null }
+export interface PlayedGame { /** Publicado antes de empezar; si no, calculado después con lo que se sabía ese día. */ live: boolean; rows: PlayedLine[] }
 /** Los de un partido ya jugado, del archivo de su mes. */
-export function readPlayedLines(f: any, gameId: string): PlayedLine[] | null {
+/** Todos los partidos de un mes. */
+export const readPlayedMonth = (f: any): Map<string, PlayedGame> => new Map(Object.keys(f.partidos).map((id) => [id, readPlayedLines(f, id)!]));
+export function readPlayedLines(f: any, gameId: string): PlayedGame | null {
   const at: Record<string, number> = Object.fromEntries(f.columnas.map((c: string, i: number) => [c, i])), stats = (r: any[], end = "") => Object.fromEntries(STATS.map((k) => [k, r[at[k + end]]])) as Record<BoxStat, number>;
-  return f.partidos[gameId]?.map((r: any[]): PlayedLine => ({ id: r[at.id], home: !!r[at.lado], minutes: r[at.minutos], stats: stats(r), lines: readLines(r[at.lineas]), real: r[at.minutosReal] === null ? null : { minutes: r[at.minutosReal], stats: stats(r, "Real") } })) ?? null;
+  const rows = f.partidos[gameId]?.map((r: any[]): PlayedLine => ({ id: r[at.id], home: !!r[at.lado], minutes: r[at.minutos], stats: stats(r), lines: readLines(r[at.lineas]), real: r[at.minutosReal] === null ? null : { minutes: r[at.minutosReal], stats: stats(r, "Real") } }));
+  return rows ? { live: f.antes.includes(gameId), rows } : null;
 }
 
 /** Marcador previsto: el total repartido según el margen. El favorito siempre queda por delante. */

@@ -1,7 +1,7 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
 import { readCurves, readFuture, type Curves, type FutureFile } from "./development";
-import { readForecasts, readPlayedLines, type ForecastFile, type PlayedLine } from "./forecast";
-import { readHistory, readProjection, type Projection, type ProjectionHistory } from "./projections";
+import { readForecasts, readPlayedLines, readPlayedMonth, type ForecastFile, type PlayedGame } from "./forecast";
+import { readHistory, readProjection, type Projection, type ProjectionHistory, readSeasonStats, type SeasonStatsFile } from "./projections";
 import type { GameIndex } from "./games";
 import type { AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
@@ -95,8 +95,12 @@ async function loadFresh(file: string): Promise<any> {
   return r.json();
 }
 export const loadForecasts = async (): Promise<ForecastFile> => readForecasts(await loadFresh("pronosticos"));
-/** Lo que se dijo de cada jugador antes de un partido ya jugado (`day`: AAAA-MM-DD). `null` si no se publicó a tiempo. */
-export const loadPlayedLines = async (gameId: string, day: string): Promise<PlayedLine[] | null> => { const f = await loadFile(`${currentSeason()}/pronosticos-jugadores/${day.slice(0, 7)}.json`).catch(() => null); return f && readPlayedLines(f, gameId); };
+/** Lo que se dijo de cada jugador antes de un partido ya jugado (`day`: AAAA-MM-DD). `null` si no está. */
+export const loadPlayedLines = async (gameId: string, day: string): Promise<PlayedGame | null> => { const f = await loadFile(`${currentSeason()}/pronosticos-jugadores/${day.slice(0, 7)}.json`).catch(() => null); return f && readPlayedLines(f, gameId); };
+/** Lo mismo, para todos los partidos de un mes. */
+export const loadPlayedMonth = async (month: string): Promise<Map<string, PlayedGame>> => { const f = await loadFile(`${currentSeason()}/pronosticos-jugadores/${month}.json`).catch(() => null); return f ? readPlayedMonth(f) : new Map(); };
+/** Medias con las que acabará cada jugador. */
+export const loadSeasonStats = async (): Promise<SeasonStatsFile> => readSeasonStats(await loadFresh("proyecciones-jugadores"));
 export const loadProjection = async (): Promise<Projection> => readProjection(await loadFresh("proyecciones"));
 export const loadProjectionHistory = async (): Promise<ProjectionHistory> => readHistory(await loadFresh("proyecciones-historia"));
 /** Historia de toda la liga para buscar jugadores parecidos (0,35 MB): solo se descarga al abrir una curva de desarrollo. */

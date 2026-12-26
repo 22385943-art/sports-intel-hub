@@ -3,12 +3,13 @@ import { CalendarDays, CalendarX2, Check, ChevronLeft, ChevronRight, MapPin, Tv,
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader, TeamLogo } from "@/components/nba/common";
 import { WinBar } from "@/components/nba/forecast";
+import { TopExpected } from "@/components/nba/topexpected";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useCalendar, useForecasts, useGames } from "@/hooks/useNba";
 import { useSettings } from "@/hooks/useSettings";
 import { addDays, formatDay, formatLongDay, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { chance, currentSeason, favorite, getSeasonStatus, nbaDay, type Outlook } from "@/services/sports/nbaService";
+import { chance, currentSeason, favorite, getSeasonStatus, nbaDay, type ForecastFile, type Outlook } from "@/services/sports/nbaService";
 
 const weekday = (day: string) => formatLongDay(day).slice(0, 3);
 const button = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 text-white transition-colors hover:bg-white/[0.06] disabled:opacity-30 disabled:hover:bg-transparent";
@@ -52,7 +53,7 @@ export default function NBASchedule() {
             {after ? <p>Next games: <button type="button" onClick={() => go(after)} className="font-bold text-cyan-400 hover:underline">{formatLongDay(after)}</button>.</p>
               : next?.inicio ? <p>The {next.temporada} season starts on {formatLongDay(next.inicio)}.</p> : before && <p>Last games: <button type="button" onClick={() => go(before)} className="font-bold text-cyan-400 hover:underline">{formatLongDay(before)}</button>.</p>}
           </EmptyState>
-        ) : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.gameId} game={g} said={said.get(g.gameId)} />)}</div>}
+        ) : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{games.map((g) => <GameCard key={g.gameId} game={g} said={said.get(g.gameId)} file={forecasts} />)}</div>}
     </div>
   );
 }
@@ -65,8 +66,8 @@ function Said({ game: g, said }: { game: any; said: Outlook }) {
   return <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{g.status === "final" && (right ? <Check className="h-4 w-4 text-emerald-400" aria-label="Right" /> : <X className="h-4 w-4 text-rose-400" aria-label="Wrong" />)}Our pick: <strong className="text-white">{g[f.side]} {chance(f.prob)}</strong></p>;
 }
 
-function GameCard({ game: g, said }: { game: any; said?: Outlook }) {
-  const { settings, timeZone } = useSettings(), started = g.status === "live" || g.status === "final", open = started && !settings.hideResults;
+function GameCard({ game: g, said, file }: { game: any; said?: Outlook; file?: ForecastFile }) {
+  const detail = g.status === "upcoming" ? file?.next.find((f) => f.id === g.gameId) : undefined, { settings, timeZone } = useSettings(), started = g.status === "live" || g.status === "final", open = started && !settings.hideResults;
   const label = g.status === "upcoming" ? formatTime(g.startTime, timeZone) : g.status === "postponed" ? "Postponed" : g.status === "live" ? (open ? g.quarter : "Live") : open ? g.quarter.replace("FINAL", "Final") : "Final";
   const side = (k: "away" | "home") => {
     const won = g[`${k}Score`] > g[k === "home" ? "awayScore" : "homeScore"], best = open ? g[`${k}Best`] : null;
@@ -87,6 +88,7 @@ function GameCard({ game: g, said }: { game: any; said?: Outlook }) {
       </div>
       <div className="space-y-3">{side("away")}{side("home")}</div>
       {said && g.status === "upcoming" && <div title="Our forecast"><WinBar small prob={said.prob} home={g.home} away={g.away} /></div>}
+      {detail && <TopExpected forecast={detail} file={file!} home={g.home} away={g.away} count={2} />}
       {said && open && <Said game={g} said={said} />}
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{[g.arena, g.city].filter(Boolean).join(", ") || "Arena to be announced"}</span></span>

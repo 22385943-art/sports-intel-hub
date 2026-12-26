@@ -283,6 +283,8 @@ class NBAService {
   getForecasts = () => data.loadForecasts();
   /** Lo que se dijo de cada jugador antes de un partido ya jugado y lo que hizo. */
   getPlayedLines = (gameId: string, day: string) => data.loadPlayedLines(gameId, day);
+  getPlayedMonth = (month: string) => data.loadPlayedMonth(month);
+  getSeasonStats = () => data.loadSeasonStats();
   /** Proyección de la temporada: victorias, puestos, eliminatorias y sorteo, tras simular lo que queda. */
   getProjection = () => data.loadProjection();
   /** Cómo ha ido cambiando esa proyección desde el primer día. */

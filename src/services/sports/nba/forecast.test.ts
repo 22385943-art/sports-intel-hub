@@ -82,8 +82,8 @@ describe("cuentas de los pronósticos", () => {
   });
 
   it("lee lo dicho y lo hecho en un partido, y sabe quién no jugó", () => {
-    const stats = BOX_STATS.map((s) => s.id), f = { columnas: ["id", "lado", "minutos", ...stats, "lineas", "minutosReal", ...stats.map((s) => `${s}Real`)], partidos: { 7: [["1", 1, 30.2, 20, 5, 4, 2, 1, 0.5, 2, { pts: [19.5, 0.52] }, 33, 28, 4, 6, 3, 0, 1, 2], ["2", 0, 12, 5, 2, 1, 1, 0.4, 0.2, 0.8, null, null, ...Array(7).fill(null)]] } };
-    const [a, b] = readPlayedLines(f, "7")!;
+    const stats = BOX_STATS.map((s) => s.id), f = { columnas: ["id", "lado", "minutos", ...stats, "lineas", "minutosReal", ...stats.map((s) => `${s}Real`)], antes: ["7"], partidos: { 7: [["1", 1, 30.2, 20, 5, 4, 2, 1, 0.5, 2, { pts: [19.5, 0.52] }, 33, 28, 4, 6, 3, 0, 1, 2], ["2", 0, 12, 5, 2, 1, 1, 0.4, 0.2, 0.8, null, null, ...Array(7).fill(null)]] } };
+    const { live, rows: [a, b] } = readPlayedLines(f, "7")!; expect(live).toBe(true);
     expect(a).toMatchObject({ id: "1", home: true, minutes: 30.2, stats: { pts: 20, tov: 2 }, lines: { pts: { value: 19.5, over: 0.52 } }, real: { minutes: 33, stats: { pts: 28, tpm: 3, tov: 2 } } });
     expect(b).toMatchObject({ home: false, lines: {}, real: null }); expect(readPlayedLines(f, "8")).toBeNull();
   });

@@ -1,8 +1,10 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { BookOpen, CalendarDays, Check, ChevronDown, Scale, UserRound, X } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronDown, History, Scale, UserRound, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AWAY, Calibration, HOME, Numbers, WinBar } from "@/components/nba/forecast";
 import { Doubt, one, PlayerOdds } from "@/components/nba/playerforecast";
+import { PastDays } from "@/components/nba/pastdays";
+import { TopExpected } from "@/components/nba/topexpected";
 import { TrendLines } from "@/components/nba/charts";
 import { PageHeader, Panel, PlayerFace, playerUrl, Tabs, TeamLogo } from "@/components/nba/common";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
@@ -13,8 +15,8 @@ import { formatDay, formatLongDay, formatTime, timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { againstTheLine, BOX_STATS, chance, currentSeason, favorite, nbaDay, nbaService, outcomes, projectedBox, projectedScore, scoreboard, type BoxStat, type Forecast, type ForecastFile, type Game, type PlayedForecast, type PlayerModel, type StatVersus } from "@/services/sports/nbaService";
 
-type TabId = "games" | "players" | "record" | "method";
-const TABS = [{ id: "games" as const, label: "Games", icon: CalendarDays }, { id: "players" as const, label: "Players", icon: UserRound }, { id: "record" as const, label: "Track record", icon: Scale }, { id: "method" as const, label: "How it works", icon: BookOpen }];
+type TabId = "games" | "players" | "past" | "record" | "method";
+const TABS = [{ id: "games" as const, label: "Games", icon: CalendarDays }, { id: "players" as const, label: "Players", icon: UserRound }, { id: "past" as const, label: "Past days", icon: History }, { id: "record" as const, label: "Track record", icon: Scale }, { id: "method" as const, label: "How it works", icon: BookOpen }];
 const pct = (a: number, b: number, d = 1) => (b ? `${((100 * a) / b).toFixed(d)}%` : "—");
 
 export default function NBAPredictions() {
@@ -24,9 +26,10 @@ export default function NBAPredictions() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <PageHeader kicker={`${currentSeason()} season`} title="Game" accent="Predictions">Our own estimate for every game: who wins, by how much, how many points and what each player will do. It learned from {data.model.games.toLocaleString("en-US")} real games and uses the official injury report. Every hit and every miss stays in the track record.</PageHeader>
-      <Tabs label="Predictions sections" items={tabs} value={tab} onChange={(t) => setParams((p) => { if (t === "games") p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />
+      <Tabs label="Predictions sections" items={tabs} value={tab} onChange={(t) => setParams((p) => { if (t === "games") p.delete("tab"); else p.set("tab", t); p.delete("day"); return p; }, { replace: true })} />
       {tab === "games" && <Next data={data} calendar={calendar} />}
       {tab === "players" && <PlayerList data={data} model={data.players!} calendar={calendar} />}
+      {tab === "past" && <PastDays data={data} calendar={calendar} />}
       {tab === "record" && <Record data={data} calendar={calendar} />}
       {tab === "method" && <Method data={data} />}
     </div>
@@ -54,12 +57,12 @@ function Next({ data, calendar }: { data: ForecastFile; calendar: Game[] }) {
   return (
     <div className="space-y-5">
       <DayBar days={days} day={day} today={today} updated={data.updated} onPick={setPicked} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{games.map(({ f, g }) => <Card key={f.id} f={f} g={g} live={lines.get(f.id)} />)}</div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{games.map(({ f, g }) => <Card key={f.id} f={f} g={g} live={lines.get(f.id)} data={data} />)}</div>
     </div>
   );
 }
 
-function Card({ f, g, live }: { f: Forecast; g: Game; live?: any }) {
+function Card({ f, g, live, data }: { f: Forecast; g: Game; live?: any; data: ForecastFile }) {
   const { timeZone } = useSettings(), home = g.local, away = g.visitante, o = live?.odds, out = [...f.away, ...f.home].filter((p) => p.status && p.play < 0.9 && p.minutes >= 20);
   const started = f.frozen || (live && live.status !== "upcoming");
   return (
@@ -67,6 +70,7 @@ function Card({ f, g, live }: { f: Forecast; g: Game; live?: any }) {
       <div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2.5 font-black text-white"><TeamLogo team={away} />{away}<span className="font-medium text-muted-foreground">at</span><TeamLogo team={home} />{home}</span><span className="font-mono text-xs font-bold text-muted-foreground">{started ? "Started · forecast closed" : formatTime(g.inicio, timeZone)}</span></div>
       <WinBar prob={f.prob} home={home} away={away} />
       <Numbers forecast={f} home={home} away={away} line={o && o.spread !== null ? { margin: -o.spread, total: o.total } : null} provider={o?.provider} />
+      <TopExpected forecast={f} file={data} home={home} away={away} />
       {out.length > 0 && <p className="mt-auto border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-muted-foreground">Injury report: {out.slice(0, 5).map((p, i) => <span key={p.id}>{i > 0 && ", "}<strong className="text-white/85">{p.name}</strong> {p.status!.toLowerCase()}</span>)}{out.length > 5 && ` and ${out.length - 5} more`}</p>}
     </Link>
   );

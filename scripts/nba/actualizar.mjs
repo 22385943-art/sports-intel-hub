@@ -16,7 +16,7 @@ import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
 import { jugadoresPorMes, pesos, pronosticar } from './lib/pronosticos.mjs';
-import { proyectar, SIGLAS } from './lib/proyecciones.mjs';
+import { finalJugadores, proyectar, SIGLAS } from './lib/proyecciones.mjs';
 import { desarrollo } from './lib/desarrollo.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
@@ -57,10 +57,10 @@ const ids = cargar(), idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`, rutaP
 async function publicarPronosticos(nombreWeb, tabla) {
   const rutaRegistro = path.join(dirTrabajo, 'pronosticos.json'), rutaJugadores = path.join(dirTrabajo, 'pronosticos-jugadores.json'), rutaWeb = path.join(dirPublico, 'pronosticos.json'), porPartido = (o) => JSON.stringify(o).replace(/},"/g, '},\n"');
   try {
-    const p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), registroJugadores: leer(rutaJugadores, {}), anterior: leer(rutaWeb) });
-    if (p.cambiado) {
+    const primeraVez = !fs.existsSync(path.join(dirPublico, 'pronosticos-jugadores')), p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), registroJugadores: leer(rutaJugadores, {}), anterior: leer(rutaWeb) });
+    if (p.cambiado || primeraVez) {
       escribir(rutaRegistro, porPartido(p.registro)); escribir(rutaJugadores, porPartido(p.registroJugadores)); escribir(rutaWeb, p.web);
-      for (const [mes, datos] of Object.entries(jugadoresPorMes(p.registroJugadores, actas, idWeb, T.nombre))) escribir(path.join(dirPublico, 'pronosticos-jugadores', `${mes}.json`), datos);
+      for (const [mes, datos] of Object.entries(jugadoresPorMes(p.registroJugadores, actas, idWeb, T.nombre, p.retroJ))) escribir(path.join(dirPublico, 'pronosticos-jugadores', `${mes}.json`), datos);
     }
     console.log(`Pronósticos: ${p.web.proximos.length} partidos con detalle, ${p.cambiado ? 'publicados' : 'sin cambios'} (parte de lesiones: ${p.parte ? `NBA, ${p.parte.emitido}` : 'ESPN'})`);
     const rutaProyeccion = path.join(dirPublico, 'proyecciones.json'), rutaHistoria = path.join(dirPublico, 'proyecciones-historia.json');
@@ -71,6 +71,8 @@ async function publicarPronosticos(nombreWeb, tabla) {
       h.puntos = [...h.puntos.filter((x) => x[0] !== y.web.dia), [y.web.dia, 0, k('victorias'), k('playoffs'), k('titulo')]].sort((a, b) => a[0].localeCompare(b[0]));
       escribir(rutaProyeccion, y.web); escribir(rutaHistoria, h);
     }
+    // Con qué medias acabará cada jugador. Durante las eliminatorias ya no queda nada que proyectar y se deja lo último.
+    if (T.fase === 2) { const ruta = path.join(dirPublico, 'proyecciones-jugadores.json'), f = finalJugadores({ T, actas, plantillas, lesiones: parte, idWeb, nombreWeb, espera: p.espera, ahora: Date.now() }), previo = leer(ruta), sinHora = (w) => JSON.stringify({ ...w, actualizado: null }); if (!previo || sinHora(previo) !== sinHora({ actualizado: null, ...f })) escribir(ruta, { actualizado: new Date().toISOString(), ...f }); }
     console.log(`Proyección de la temporada: ${y.cambiado ? 'publicada' : 'sin cambios'} (${y.web.partidosPorJugar} partidos por jugar)`);
   } catch (e) {
     console.error(`Pronósticos no actualizados: ${e.stack}`);
