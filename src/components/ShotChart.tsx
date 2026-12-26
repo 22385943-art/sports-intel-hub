@@ -5,11 +5,11 @@ import type { Shot, ZoneTotals } from "@/services/sports/nbaService";
 
 const MADE = "#fb923c", MISS = "#64748b";
 /** De peor a mejor que la liga: azul, gris, naranja. La misma escala que las barras de percentil. */
-const heat = (diff: number) => (diff >= 0.06 ? "#f97316" : diff >= 0.02 ? "#fb9a5b" : diff > -0.02 ? "#94a3b8" : diff > -0.06 ? "#6aabf1" : "#338ced");
+export const heat = (diff: number) => (diff >= 0.06 ? "#f97316" : diff >= 0.02 ? "#fb9a5b" : diff > -0.02 ? "#94a3b8" : diff > -0.06 ? "#6aabf1" : "#338ced");
 const pct = (m: number, a: number) => (a ? `${((100 * m) / a).toFixed(1)}%` : "—");
 
 interface ZoneRow { id: ShotZone; name: string; made: number; attempts: number; league: number; value: number }
-const zoneRows = (shots: Shot[], league: ZoneTotals): ZoneRow[] => {
+export const zoneRows = (shots: Shot[], league: ZoneTotals): ZoneRow[] => {
   const by = new Map<ShotZone, [number, number]>();
   for (const s of shots) { const z = shotZone(s.x, s.y, s.value); if (!z) continue; const r = by.get(z) ?? [0, 0]; by.set(z, [r[0] + Number(s.made), r[1] + 1]); }
   return SHOT_ZONES.filter((z) => by.has(z.id) && league[z.id]).map((z) => { const [made, attempts] = by.get(z.id)!, [lm, la] = league[z.id]; return { id: z.id, name: z.name, made, attempts, league: lm / la, value: /three/.test(z.name) ? 3 : 2 }; });
@@ -23,11 +23,28 @@ const Court = ({ hoop }: { hoop: number }) => (
   </g>
 );
 
+/** La media pista con los tiros: por zonas, comparadas con la liga, o uno a uno. */
+export function ShotMap({ shots, league, mode = "zones" }: { shots: Shot[]; league: ZoneTotals; mode?: "zones" | "shots" }) {
+  const rows = useMemo(() => zoneRows(shots, league), [shots, league]), max = Math.max(...rows.map((r) => r.attempts)), byId = new Map(rows.map((r) => [r.id, r])), made = shots.filter((s) => s.made).length;
+  return (
+    <svg viewBox="-252 -322 504 372" className="h-auto w-full" role="img" aria-label={`Shot chart: ${made} of ${shots.length} shots made`}>
+      {/* El aro abajo y la derecha del que ataca a la izquierda de la imagen, como en los mapas de la NBA. */}
+      <g transform="scale(-1,-1)">
+        {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return <path key={z.id} d={z.path} fill={r ? heat(r.made / r.attempts - r.league) : "#64748b"} fillOpacity={r ? 0.18 + 0.67 * Math.sqrt(r.attempts / max) : 0.04} stroke="#050914" strokeWidth={2}><title>{r ? `${z.name}: ${r.made} of ${r.attempts} (${pct(r.made, r.attempts)}). League: ${pct(r.league, 1)}` : `${z.name}: no attempts`}</title></path>; })}
+        {/* Las coordenadas vienen en pies enteros: un pequeño desplazamiento fijo evita que unos tiros tapen a otros. */}
+        {mode === "shots" && shots.map((s, i) => { const x = s.x + ((i * 37) % 9) - 4, y = s.y + ((i * 53) % 9) - 4; return y > 320 ? null : s.made ? <circle key={i} cx={x} cy={y} r={4} fill={MADE} fillOpacity={0.8} /> : <path key={i} d={`M${x - 3} ${y - 3}l6 6m0 -6l-6 6`} stroke={MISS} strokeWidth={1.8} strokeOpacity={0.75} />; })}
+        <Court hoop={mode === "zones" ? 0.3 : 1} />
+      </g>
+      {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return r && <g key={z.id} className="pointer-events-none" textAnchor="middle" stroke="#050914" strokeWidth={3} paintOrder="stroke" transform={/corner/.test(z.id) ? `translate(${-z.cx * 0.985} ${-z.cy})` : `translate(${-z.cx} ${-z.cy})`}><text fill="#fff" fontSize={15} fontWeight={800}>{Math.round((100 * r.made) / r.attempts)}%</text><text y={14} fill="#e2e8f0" fontSize={11} fontWeight={600}>{r.made}/{r.attempts}</text></g>; })}
+    </svg>
+  );
+}
+
 /** Mapa de tiro de una temporada o de un partido, visto desde detrás del aro: por zonas (comparadas con la media real de la liga en cada una) o tiro a tiro. */
 export default function ShotChart({ shots, league, who = "This player", start = "zones", empty = "No field goal attempts this season." }: { shots: Shot[]; league: ZoneTotals; who?: string; /** Vista inicial: por zonas o tiro a tiro. */ start?: "zones" | "shots"; empty?: string }) {
   const [mode, setMode] = useState(start), rows = useMemo(() => zoneRows(shots, league), [shots, league]);
   if (!shots.length) return <p className="py-16 text-center text-sm text-muted-foreground">{empty}</p>;
-  const total = rows.reduce((t, r) => ({ a: t.a + r.attempts, pts: t.pts + r.made * r.value, avg: t.avg + r.attempts * r.league * r.value }), { a: 0, pts: 0, avg: 0 }), max = Math.max(...rows.map((r) => r.attempts)), byId = new Map(rows.map((r) => [r.id, r])), made = shots.filter((s) => s.made).length;
+  const total = rows.reduce((t, r) => ({ a: t.a + r.attempts, pts: t.pts + r.made * r.value, avg: t.avg + r.attempts * r.league * r.value }), { a: 0, pts: 0, avg: 0 });
   const actual = total.pts / total.a, expected = total.avg / total.a;
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -37,16 +54,7 @@ export default function ShotChart({ shots, league, who = "This player", start = 
           {mode === "zones" ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground">Below league{[-0.1, -0.04, 0, 0.04, 0.1].map((d) => <span key={d} className="h-3 w-3 rounded-sm" style={{ backgroundColor: heat(d) }} />)}Above</p>
             : <p className="flex items-center gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MADE }} />Made</span><span className="flex items-center gap-1.5"><span className="font-black" style={{ color: MISS }}>×</span>Missed</span></p>}
         </div>
-        <svg viewBox="-252 -322 504 372" className="h-auto w-full" role="img" aria-label={`Shot chart: ${made} of ${shots.length} shots made`}>
-          {/* El aro abajo y la derecha del que ataca a la izquierda de la imagen, como en los mapas de la NBA. */}
-          <g transform="scale(-1,-1)">
-            {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return <path key={z.id} d={z.path} fill={r ? heat(r.made / r.attempts - r.league) : "#64748b"} fillOpacity={r ? 0.18 + 0.67 * Math.sqrt(r.attempts / max) : 0.04} stroke="#050914" strokeWidth={2}><title>{r ? `${z.name}: ${r.made} of ${r.attempts} (${pct(r.made, r.attempts)}). League: ${pct(r.league, 1)}` : `${z.name}: no attempts`}</title></path>; })}
-            {/* Las coordenadas vienen en pies enteros: un pequeño desplazamiento fijo evita que unos tiros tapen a otros. */}
-            {mode === "shots" && shots.map((s, i) => { const x = s.x + ((i * 37) % 9) - 4, y = s.y + ((i * 53) % 9) - 4; return y > 320 ? null : s.made ? <circle key={i} cx={x} cy={y} r={4} fill={MADE} fillOpacity={0.8} /> : <path key={i} d={`M${x - 3} ${y - 3}l6 6m0 -6l-6 6`} stroke={MISS} strokeWidth={1.8} strokeOpacity={0.75} />; })}
-            <Court hoop={mode === "zones" ? 0.3 : 1} />
-          </g>
-          {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return r && <g key={z.id} className="pointer-events-none" textAnchor="middle" stroke="#050914" strokeWidth={3} paintOrder="stroke" transform={/corner/.test(z.id) ? `translate(${-z.cx * 0.985} ${-z.cy})` : `translate(${-z.cx} ${-z.cy})`}><text fill="#fff" fontSize={15} fontWeight={800}>{Math.round((100 * r.made) / r.attempts)}%</text><text y={14} fill="#e2e8f0" fontSize={11} fontWeight={600}>{r.made}/{r.attempts}</text></g>; })}
-        </svg>
+        <ShotMap shots={shots} league={league} mode={mode} />
       </div>
       <div>
         <dl className="mb-5 grid grid-cols-2 gap-3">

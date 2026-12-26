@@ -96,13 +96,13 @@ export const teamUrl = (abbr: string, season = currentSeason()) => withSeason(`/
 export const rankingUrl = (type: "player" | "team", metric: string, season = currentSeason()) => withSeason(`/nba/rankings?type=${type}&metric=${metric}`, season);
 
 /** Un grupo que ha compartido pista: quiénes son y qué hizo el equipo con ellos. En el móvil, las cifras van debajo. */
-export const LineupRow = ({ lineup: l, season = currentSeason(), rank, showTeam }: { lineup: Lineup; season?: string; rank?: number; showTeam?: boolean }) => (
-  <li className="flex flex-col gap-3 border-b border-white/[0.06] py-4 last:border-0 lg:flex-row lg:items-center lg:gap-6">
+export const LineupRow = ({ lineup: l, season = currentSeason(), rank, showTeam, more }: { lineup: Lineup; season?: string; rank?: number; showTeam?: boolean; /** Con tiro, asistencias, rebote, pérdidas y ritmo. */ more?: boolean }) => (
+  <li className={cn("flex flex-col gap-3 border-b border-white/[0.06] py-4 last:border-0", !more && "lg:flex-row lg:items-center lg:gap-6")}>
     <div className="flex min-w-0 flex-1 items-center gap-3">
       {rank && <span className="w-5 shrink-0 text-right font-mono text-xs font-black text-white/50">{rank}</span>}{showTeam && <Link to={teamUrl(l.team, season)} title={l.team}><TeamLogo team={l.team} className="h-8 w-8" /></Link>}
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">{l.players.map((p) => <Link key={p.id} to={playerUrl(p.id, season)} title={p.name} className="flex items-center gap-1.5 text-[13px] font-bold text-white hover:text-cyan-300"><PlayerFace player={{ name: p.name, imageUrl: nbaService.getImageUrl(p.id) }} className="h-7 w-7" />{p.name.split(" ").slice(1).join(" ") || p.name}</Link>)}</span>
     </div>
-    <dl className="grid shrink-0 grid-cols-6 gap-2 text-right lg:w-[400px]">{([["MIN", String(l.min)], ["GP", String(l.gp)], ["ORTG", fmt(l.offRtg)], ["DRTG", fmt(l.defRtg)], ["NET", fmt(l.netRtg, 1, true)], ["+/−", fmt(l.plusMinus, 0, true)]] as const).map(([k, v]) => <div key={k}><dt className="text-[11px] text-muted-foreground">{k}</dt><dd className={cn("font-mono text-[13px] sm:text-sm", k === "NET" ? cn("font-black", (l.netRtg ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400") : "text-white/85")}>{v}</dd></div>)}</dl>
+    <dl className={cn("grid shrink-0 grid-cols-6 gap-2 text-right", more ? "gap-y-3 sm:grid-cols-12" : l.gp === null ? "grid-cols-5 lg:w-[340px]" : "lg:w-[400px]")}>{([["MIN", String(l.min)], ...(l.gp === null ? [] : [["GP", String(l.gp)]]), ["ORTG", fmt(l.offRtg)], ["DRTG", fmt(l.defRtg)], ["NET", fmt(l.netRtg, 1, true)], ["+/−", fmt(l.plusMinus, 0, true)], ...(more ? [["POSS", String(l.possessions)], ["TS%", fmt(l.tsPct)], ["AST%", fmt(l.astPct)], ["REB%", fmt(l.rebPct)], ["TOV%", fmt(l.tovPct)], ["PACE", fmt(l.pace)]] : [])] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-[11px] text-muted-foreground">{k}</dt><dd className={cn("font-mono text-[13px] sm:text-sm", k === "NET" ? cn("font-black", (l.netRtg ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400") : "text-white/85")}>{v}</dd></div>)}</dl>
   </li>
 );
 

@@ -41,7 +41,9 @@ export function RadarPlot({ axes, series, max = 420, legend = series.length > 1 
   const shown = axes.filter((a) => a.values.every((v) => v !== null && v !== undefined)), missing = axes.filter((a) => !shown.includes(a));
   if (shown.length < 3) return <p ref={ref as any} className="py-10 text-center text-sm text-muted-foreground">Not enough data to draw this profile.</p>;
   if (!width) return <div ref={ref} className="w-full" style={{ height: max }} />;
-  const size = Math.min(width, max), pad = size < 340 ? 58 : 74, R = size / 2 - pad, c = size / 2, angle = (i: number) => (2 * Math.PI * i) / shown.length - Math.PI / 2;
+  // El margen depende del rótulo más largo, para que no se corte en el móvil.
+  const size = Math.min(width, max), font = size < 340 ? 10.5 : 12, split = (label: string) => { const words = label.split(" "), half = Math.ceil(words.length / 2); return label.length > 11 && words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [label]; };
+  const longest = Math.max(...shown.flatMap((a) => split(a.label).map((l) => l.length))) * font * 0.6, pad = Math.max(size < 340 ? 54 : 70, (longest + 16 - 0.065 * size) / 0.87), R = size / 2 - pad, c = size / 2, angle = (i: number) => (2 * Math.PI * i) / shown.length - Math.PI / 2;
   const at = (i: number, v: number): [number, number] => [c + R * (v / 100) * Math.cos(angle(i)), c + R * (v / 100) * Math.sin(angle(i))];
   const ring = (v: number) => shown.map((_, i) => at(i, v).join(",")).join(" ");
   return (
@@ -53,13 +55,13 @@ export function RadarPlot({ axes, series, max = 420, legend = series.length > 1 
           {series.map((s, k) => <polygon key={s.name} points={shown.map((a, i) => at(i, a.values[k]!).join(",")).join(" ")} fill={s.color} fillOpacity={series.length > 2 ? 0.06 : 0.16} stroke={s.color} strokeWidth={2} strokeLinejoin="round" />)}
           {series.map((s, k) => shown.map((a, i) => { const [x, y] = at(i, a.values[k]!); return <circle key={`${k}-${i}`} cx={x} cy={y} r={active === i ? 5 : 3.5} fill={s.color} stroke="#050914" strokeWidth={1.5} />; }))}
           {shown.map((a, i) => {
-            const cos = Math.cos(angle(i)), sin = Math.sin(angle(i)), x = c + (R + 14) * cos, y = c + (R + 14) * sin, words = a.label.split(" "), half = Math.ceil(words.length / 2), lines = a.label.length > 11 && words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [a.label];
-            return <text key={a.label} x={x} y={y + (sin > 0.5 ? 8 : sin < -0.5 ? -(lines.length - 1) * 12 : 0)} fill={active === i ? TEXT : AXIS} fontSize={size < 340 ? 10.5 : 12} fontWeight={700} textAnchor={cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle"} dominantBaseline="middle">{lines.map((l, k) => <tspan key={l} x={x} dy={k ? 13 : 0}>{l}</tspan>)}</text>;
+            const cos = Math.cos(angle(i)), sin = Math.sin(angle(i)), x = c + (R + 14) * cos, y = c + (R + 14) * sin, lines = split(a.label);
+            return <text key={a.label} x={x} y={y + (sin > 0.5 ? 8 : sin < -0.5 ? -(lines.length - 1) * 12 : 0)} fill={active === i ? TEXT : AXIS} fontSize={font} fontWeight={700} textAnchor={cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle"} dominantBaseline="middle">{lines.map((l, k) => <tspan key={l} x={x} dy={k ? 13 : 0}>{l}</tspan>)}</text>;
           })}
           {shown.map((a, i) => { const s = Math.PI / shown.length, p = (d: number) => [c + (R + pad * 0.9) * Math.cos(angle(i) + d), c + (R + pad * 0.9) * Math.sin(angle(i) + d)].join(","); return <polygon key={a.label} points={`${c},${c} ${p(-s)} ${p(0)} ${p(s)}`} fill="transparent" tabIndex={0} aria-label={a.label} className="outline-none" onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onClick={() => setActive(i)} />; })}
         </svg>
         {active !== null && shown[active] && (() => { const a = shown[active], [x, y] = at(active, 100); return (
-          <Tip x={x} y={y} width={size}><p className="mb-1 font-bold text-white">{a.label}</p>{series.map((s, k) => <TipRow key={s.name} color={s.color} name={`${a.text ? `${a.text[k]} · ` : ""}${s.name}`} value={ordinal(a.values[k]!)} />)}</Tip>
+          <Tip x={x} y={y} width={size}><p className="mb-1 font-bold text-white">{a.label}</p>{series.map((s, k) => <TipRow key={s.name} color={s.color} name={`${a.text ? `${a.text[k]} · ` : ""}${s.name}`} value={percentileText(a.values[k]!)} />)}</Tip>
         ); })()}
       </div>
       {legend && <Legend series={series} className="mt-2 justify-center" />}
@@ -71,7 +73,7 @@ export function RadarPlot({ axes, series, max = 420, legend = series.length > 1 
 // ── Puntos por fila ────────────────────────────────────────────────────────────
 export interface DotRow { label: string; hint?: string; values: Num[]; text: string[] }
 /** Una fila por métrica y un punto por jugador, de peor (izquierda) a mejor (derecha), en percentiles. */
-export const DotProfile = ({ rows, series }: { rows: DotRow[]; series: Series[] }) => (
+export const DotProfile = ({ rows, series, ends = ["Worst", "Best"] }: { rows: DotRow[]; series: Series[]; /** Qué significan la izquierda y la derecha. */ ends?: [string, string] }) => (
   <div>
     <Legend series={series} className="mb-5" />
     <div className="space-y-1">
@@ -83,14 +85,14 @@ export const DotProfile = ({ rows, series }: { rows: DotRow[]; series: Series[] 
             {r.values.map((v, k) => v !== null && (
               <span key={series[k].name} tabIndex={0} role="img" aria-label={`${series[k].name}: ${r.text[k]}, percentile ${v}`} className="peer/dot group/dot absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center outline-none hover:z-10 focus:z-10" style={{ left: `${v}%` }}>
                 <span className="h-3.5 w-3.5 rounded-full border-2 border-[#050914] transition-transform group-hover/dot:scale-125 group-focus/dot:scale-125" style={{ backgroundColor: series[k].color }} />
-                <span className="pointer-events-none absolute bottom-full hidden w-max rounded-lg border border-white/15 bg-[#0b1220] px-2.5 py-1.5 text-xs shadow-xl group-hover/dot:block group-focus/dot:block"><strong className="font-mono text-white">{r.text[k]}</strong> <span className="text-muted-foreground">{series[k].name} · {ordinal(v)} percentile</span></span>
+                <span className="pointer-events-none absolute bottom-full hidden w-max rounded-lg border border-white/15 bg-[#0b1220] px-2.5 py-1.5 text-xs shadow-xl group-hover/dot:block group-focus/dot:block"><strong className="font-mono text-white">{r.text[k]}</strong> <span className="text-muted-foreground">{series[k].name} · {percentileText(v)} percentile</span></span>
               </span>
             ))}
           </span>
         </div>
       ))}
     </div>
-    <p className="mt-2 flex justify-between pl-[126px] text-xs text-muted-foreground sm:pl-[186px]"><span>Worst</span><span>Average</span><span>Best</span></p>
+    <p className="mt-2 flex justify-between pl-[126px] text-xs text-muted-foreground sm:pl-[186px]"><span>{ends[0]}</span><span>Average</span><span>{ends[1]}</span></p>
   </div>
 );
 
@@ -183,8 +185,10 @@ export const PercentileRow = ({ label, value, percentile, hint }: { label: strin
     <span className="text-right font-mono text-sm font-black text-white">{value}</span>
     <span className="col-span-2 flex items-center gap-3">
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">{percentile !== null && percentile !== undefined && <span className="block h-full rounded-full" style={{ width: `${Math.max(2, percentile)}%`, backgroundColor: percentileColor(percentile) }} />}</span>
-      <span className="w-10 text-right font-mono text-xs font-bold text-muted-foreground">{percentile === null || percentile === undefined ? "—" : ordinal(percentile)}</span>
+      <span className="w-10 text-right font-mono text-xs font-bold text-muted-foreground">{percentile === null || percentile === undefined ? "—" : percentileText(percentile)}</span>
     </span>
   </div>
 );
 export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
+/** Un percentil escrito: nadie está por encima de todos, así que va del 1 al 99. */
+export const percentileText = (p: number) => ordinal(Math.min(99, Math.max(1, Math.round(p))));

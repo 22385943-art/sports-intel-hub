@@ -48,7 +48,7 @@ function toRating(p: any): PlayerRating {
 }
 
 /** Un grupo de jugadores que ha compartido pista y lo que hizo el equipo en esos minutos. */
-export interface Lineup { id: string; team: string; players: { id: string; name: string }[]; min: number; gp: number; possessions: number; offRtg: Num; defRtg: Num; netRtg: Num; plusMinus: Num; tsPct: Num; astPct: Num; rebPct: Num; tovPct: Num; pace: Num }
+export interface Lineup { id: string; team: string; players: { id: string; name: string }[]; min: number; /** Solo se conoce en los quintetos. */ gp: Num; possessions: number; offRtg: Num; defRtg: Num; netRtg: Num; plusMinus: Num; tsPct: Num; astPct: Num; rebPct: Num; tovPct: Num; pace: Num }
 
 class NBAService {
   sport = "nba" as const;
