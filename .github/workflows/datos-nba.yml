@@ -21,7 +21,7 @@ on:
     paths:
       - 'scripts/nba/**'
       - '!scripts/nba/historico/**'
-      - '.github/workflows/nba-pipeline.yml'
+      - '.github/workflows/datos-nba.yml'
 
 concurrency:
   group: datos-nba-${{ github.ref_name }}
