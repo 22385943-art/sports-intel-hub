@@ -17,6 +17,7 @@ import { construir } from './lib/temporada.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
 import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
+import { construirIndices } from './historico/indices.mjs';
 
 const HORAS = 3600_000;
 const ahora = new Date().toISOString();
@@ -42,6 +43,9 @@ if (previo.temporada === T.nombre && previo.partidos === validas.length && Date.
   console.log(`Sin partidos nuevos desde ${previo.actualizado}: no hay nada que publicar`);
   process.exit(0);
 }
+
+// Al empezar una temporada, la anterior pasa a las carreras de los jugadores y a los récords.
+if (previo.temporada && previo.temporada !== T.nombre) construirIndices(T.fin - 1);
 
 // 2. Clasificación, plantillas y lesiones ─────────────────────────────────────────
 const [tabla, plantillas, parte] = await Promise.all([clasificacion(T.fin), enParalelo(EQUIPOS, plantilla, 5), lesiones()]);

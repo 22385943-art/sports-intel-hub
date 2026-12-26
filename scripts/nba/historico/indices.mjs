@@ -1,0 +1,87 @@
+/**
+ * Índices de las temporadas terminadas, a partir de los archivos ya publicados:
+ *   public/data/temporadas/carreras/<0-9>.json   temporada a temporada de cada jugador (repartido por la última cifra de su identificador)
+ *   public/data/temporadas/records.json          mejores temporadas y carreras de cada métrica avanzada desde 1996-97, y la cifra normal en cada nivel de jugador
+ *   datos/nombres-historicos.json                para reconocer a quien está en plantilla y todavía no ha debutado esta temporada
+ * El robot los rehace solo al empezar una temporada nueva. A mano: node scripts/nba/historico/indices.mjs [último año, p. ej. 2026]
+ */
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PUBLICO, TRABAJO, escribir, leer } from '../lib/almacen.mjs';
+import { nombreTemporada } from '../lib/espn.mjs';
+import { normalizar } from '../lib/identidades.mjs';
+import { desdeColumnas } from '../lib/valorar.mjs';
+
+const COLUMNAS = ['temporada', 'equipo', 'edad', 'gp', 'gs', 'mpg', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'topg', 'fgPct', 'threePct', 'ftPct', 'ts', 'usg', 'per', 'bpm', 'obpm', 'dbpm', 'ws', 'vorp', 'ovr', 'premios'];
+
+// ── Récords ────────────────────────────────────────────────────────────────────
+// Mínimos de una temporada (para 82 partidos): los mismos que usa la web en src/services/sports/nba/metrics.ts.
+const minutos = (j, parte) => j.stats.min >= 1500 * parte, canastas = (j, parte) => j.totals.fgm >= 300 * parte;
+// Mínimos de una carrera: 15.000 minutos (Basketball-Reference) o 2.000 canastas (NBA).
+const conMinutos = (c, k) => (c.pesos[k] ?? 0) >= 15000, conCanastas = (c) => c.fgm >= 2000;
+const media = (k) => (c) => (c.pesos[k] ? c.sumas[k] / c.pesos[k] : null);
+const METRICAS = {
+  si: { decimales: 0, vale: minutos, carrera: media('si'), valeCarrera: conMinutos },
+  bpm: { vale: minutos, carrera: media('bpm'), valeCarrera: conMinutos },
+  per: { vale: minutos, carrera: media('per'), valeCarrera: conMinutos },
+  vorp: { carrera: (c) => c.vorp },
+  ws: { carrera: (c) => c.ws },
+  ws48: { decimales: 3, vale: minutos, carrera: (c) => (48 * c.ws) / c.min, valeCarrera: conMinutos },
+  netRtg: { vale: minutos, carrera: media('netRtg'), valeCarrera: conMinutos },
+  onOff: { vale: minutos, carrera: media('onOff'), valeCarrera: conMinutos },
+  usg: { vale: minutos, carrera: media('usg'), valeCarrera: conMinutos },
+  astPct: { vale: minutos, carrera: media('astPct'), valeCarrera: conMinutos },
+  ts: { vale: canastas, carrera: (c) => (100 * c.pts) / (2 * (c.fga + 0.44 * c.fta)), valeCarrera: conCanastas },
+  efg: { vale: canastas, carrera: (c) => (100 * (c.fgm + 0.5 * c.tpm)) / c.fga, valeCarrera: conCanastas },
+};
+// Qué cifra es normal en cada nivel: la mediana de todas las temporadas de ese tipo de jugador.
+const NIVELES = { rotacion: (j, parte) => j.stats.mpg >= 15 && j.stats.gp >= 33 * parte, allStar: (j) => /(^|, )AS(,|$)/.test(j.awards ?? ''), allNba: (j) => /(^|, )NBA\d/.test(j.awards ?? ''), mvp: (j) => /(^|, )MVP-1(,|$)/.test(j.awards ?? '') };
+const mediana = (l) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+const redondo = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
+
+/** Rehace los índices con todas las temporadas publicadas de 1996-97 hasta la que acaba en el año `ultima`. */
+export function construirIndices(ultima) {
+  const partes = Array.from({ length: 10 }, () => ({})), nombres = {}, marcas = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, []])), carreras = new Map();
+  const niveles = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, Object.fromEntries(Object.keys(NIVELES).map((n) => [n, []]))]));
+  let filas = 0;
+  for (let fin = 1997; fin <= ultima; fin++) {
+    const t = nombreTemporada(fin), d = leer(path.join(PUBLICO, t, 'jugadores.json'));
+    if (!d) throw new Error(`Falta la temporada ${t}: ejecuta antes construir.mjs`);
+    const jugados = new Map(desdeColumnas(leer(path.join(PUBLICO, t, 'equipos.json'))).map((e) => [e.abbreviation, e.gp]));
+    for (const j of desdeColumnas(d)) {
+      const s = j.stats, a = j.adv, c = (partes[Number(j.id.at(-1))][j.id] ??= { nombre: j.name, filas: [] });
+      c.nombre = j.name; filas++;
+      c.filas.push([t, j.teams.join('/'), j.age, s.gp, s.gs, s.mpg, s.ppg, s.rpg, s.apg, s.spg, s.bpg, s.topg, s.fgPct, s.threePct, s.ftPct, a.ts, a.usg, a.per, a.bpm, a.obpm, a.dbpm, a.ws, a.vorp, j.rating.ovr, j.awards]);
+      const h = (nombres[normalizar(j.name)] ??= []), ya = h.find((x) => x.id === j.id);
+      if (ya) ya.hasta = fin; else h.push({ id: j.id, desde: fin, hasta: fin });
+
+      const parte = Math.min(1, (jugados.get(j.teamId) ?? 82) / 82);
+      const k = carreras.get(j.id) ?? carreras.set(j.id, { id: j.id, min: 0, fgm: 0, fga: 0, tpm: 0, fta: 0, pts: 0, ws: 0, vorp: 0, sumas: {}, pesos: {}, primera: {}, ultima: {} }).get(j.id);
+      k.nombre = j.name; k.min += s.min; k.ws += a.ws ?? 0; k.vorp += a.vorp ?? 0;
+      for (const c of ['fgm', 'fga', 'tpm', 'fta', 'pts']) k[c] += j.totals[c];
+      for (const [m, { vale }] of Object.entries(METRICAS)) {
+        if (a[m] === null || a[m] === undefined) continue;
+        k.sumas[m] = (k.sumas[m] ?? 0) + a[m] * s.min; k.pesos[m] = (k.pesos[m] ?? 0) + s.min;
+        k.primera[m] ??= t; k.ultima[m] = t;
+        for (const [n, es] of Object.entries(NIVELES)) if (es(j, parte)) niveles[m][n].push(a[m]);
+        if (!vale || vale(j, parte)) marcas[m].push([j.id, j.name, t, j.teams.join('/'), a[m]]);
+      }
+    }
+  }
+  partes.forEach((jugadores, i) => escribir(path.join(PUBLICO, 'carreras', `${i}.json`), { columnas: COLUMNAS, jugadores }));
+  escribir(path.join(TRABAJO, 'nombres-historicos.json'), nombres);
+  const deCarrera = (k, { carrera, valeCarrera, decimales }) => [...carreras.values()].filter((c) => c.pesos[k] && (!valeCarrera || valeCarrera(c, k))).map((c) => [c.id, c.nombre, c.primera[k], c.ultima[k], carrera(c)])
+    .filter((f) => Number.isFinite(f[4])).sort((a, b) => b[4] - a[4]).slice(0, 10).map((f) => [...f.slice(0, 4), redondo(f[4], decimales)]);
+  escribir(path.join(PUBLICO, 'records.json'), {
+    desde: nombreTemporada(1997), hasta: nombreTemporada(ultima),
+    temporadas: Object.fromEntries(Object.entries(marcas).map(([k, l]) => [k, l.sort((a, b) => b[4] - a[4]).slice(0, 10)])),
+    carreras: Object.fromEntries(Object.entries(METRICAS).map(([k, m]) => [k, deCarrera(k, m)])),
+    niveles: Object.fromEntries(Object.entries(niveles).map(([k, n]) => [k, Object.fromEntries(Object.entries(n).map(([x, l]) => [x, redondo(mediana(l), METRICAS[k].decimales)]))])),
+  });
+  return { jugadores: carreras.size, filas };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const { jugadores, filas } = construirIndices(Number(process.argv[2] ?? 2026));
+  console.log(`${jugadores} jugadores, ${filas} temporadas de jugador`);
+}
