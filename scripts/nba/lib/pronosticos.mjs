@@ -12,6 +12,7 @@ import { normalizar } from './identidades.mjs';
 import { TRABAJO, escribir, leer, leerLineas } from './almacen.mjs';
 import { aportes, campana, crearMotor, desdeActa, desglose, disponibles, pronostico, STATS } from './prediccion.mjs';
 import { ultimoParte } from './parte.mjs';
+import { DERIVA, recorte } from './simulacion.mjs';
 
 const AQUI = import.meta.dirname, HORA = 3600_000, DIA = 24 * HORA;
 export const pesos = leer(path.join(AQUI, 'pesos-partidos.json')), medido = leer(path.join(AQUI, 'disponibilidad.json'));
@@ -46,6 +47,18 @@ function disponibilidad(j, { equipo, dia, faltanHoras, parte, lesion, visto }) {
     return lesion.vuelta && lesion.vuelta <= dia ? segun('Questionable', motivo, 'ESPN') : { prob: 0, estado: 'Out', motivo, fuente: 'ESPN' }; // ESPN estima cuándo vuelve
   }
   return visto ? { prob: 1, estado: null } : { prob: .1, estado: 'Out', motivo: 'Not with the team lately', fuente: null }; // en la G League o sin sitio en el equipo
+}
+
+/**
+ * Quién se espera que esté a más de tres días vista. Un lesionado cuenta desde la fecha en que se le espera, con menos
+ * seguridad los primeros días. A los demás no se les descuenta nada: las bajas que surgirán afectan a todos por igual y
+ * ya están en la incertidumbre de cada equipo.
+ */
+function lejana(lesion, visto, dia) {
+  if (!lesion) return { prob: visto ? 1 : .1, pleno: true };
+  const desde = lesion.vuelta ? numeroDia(dia) - numeroDia(lesion.vuelta) : -1;
+  if (desde < 0) return { prob: 0 };
+  return lesion.estado !== 'Out' ? { prob: 1, pleno: true } : desde < 10 ? { prob: .6 } : { prob: .9, pleno: true };
 }
 
 /** Pasa las actas de la temporada por el motor y apunta qué habría dicho antes de cada una. */
@@ -84,40 +97,43 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
   const vistos = new Map(EQUIPOS.map((e) => [e.abbr, new Set()])), ultimas = [...actas].sort((a, b) => b.inicio.localeCompare(a.inicio));
   for (const e of EQUIPOS) for (const a of ultimas.filter((x) => x.local === e.abbr || x.visitante === e.abbr).slice(0, 5)) for (const [id, eq] of [...a.j, ...a.np]) if (eq === e.abbr) vistos.get(e.abbr).add(idWeb(id));
   const enActivo = new Set(ultimas.filter((a) => ahora - Date.parse(a.inicio) < 15 * DIA).flatMap((a) => a.j.map((x) => idWeb(x[0]))));
-  const lesion = new Map(lesiones.filas.map((l) => [idWeb(l.espnId), l]));
+  const lesion = new Map(lesiones.filas.map((l) => [idWeb(l.espnId), l])), visto = (eq, id) => vistos.get(eq).has(id) || enActivo.has(id), hoyDia = numeroDia(fechaEste(hoy));
+  const plantelEn = (eq, dia) => jugadores.get(eq).map((j) => ({ id: j.id, ...lejana(lesion.get(j.id), visto(eq, j.id), dia) }));
 
   const pendientes = cal.filter((p) => p.estado === 'pendiente' || p.estado === 'en juego').sort((a, b) => a.inicio.localeCompare(b.inicio));
   const parte = pendientes.some((p) => Date.parse(p.inicio) - ahora < 36 * HORA) ? await pedirParte(ahora) : null;
-  const proximos = [], resto = [];
+  const proximos = [], resto = [], futuro = [];
   for (const p of pendientes) {
     const faltanHoras = (Date.parse(p.inicio) - ahora) / HORA, g = { fin: T.fin, dia: numeroDia(p.dia), L: p.local, V: p.visitante, neutral: !!p.neutral, tipo: p.tipo };
+    if (faltanHoras >= DETALLE * 24) {
+      // Lejos: con lo que se sabe hoy, las diferencias entre equipos encogen y la incertidumbre crece con los días.
+      const dias = g.dia - hoyDia, f = motor.previa(g, [p.visitante, p.local].map((eq) => plantelEn(eq, p.dia)), edad, hoyDia), q = pronostico(f, pesos, sesgo), { cancha } = desglose(f, pesos, sesgo, q);
+      const margen = p.tipo === 'regular' ? cancha + recorte(dias) * (q.margen - cancha) : q.margen, prob = campana(margen / Math.sqrt(pesos.margen.desvioProb ** 2 + 2 * DERIVA.dia * dias));
+      resto.push([p.id, redondo(prob, 4), redondo(margen, 1), redondo(q.total, 1)]); motor.programar(g, prob); if (p.tipo === 'regular' && p.cuenta) futuro.push({ L: p.local, V: p.visitante, margen, dias }); continue;
+    }
     const filas = parte?.filas.filter((f) => f.dia === p.dia && f.local === p.local && f.visitante === p.visitante) ?? [];
     const plantel = [p.visitante, p.local].map((eq) => {
       const entregado = filas.length && !parte.sinEntregar.some((s) => s.dia === p.dia && s.equipo === eq), suyo = entregado ? new Map(filas.filter((f) => f.equipo === eq).map((f) => [normalizar(f.jugador.split(', ').reverse().join(' ')), f])) : null;
-      return jugadores.get(eq).map((j) => ({ ...j, ...disponibilidad(j, { equipo: eq, dia: p.dia, faltanHoras, parte: suyo, lesion: lesion.get(j.id), visto: vistos.get(eq).has(j.id) || enActivo.has(j.id) }) }));
+      return jugadores.get(eq).map((j) => ({ ...j, ...disponibilidad(j, { equipo: eq, dia: p.dia, faltanHoras, parte: suyo, lesion: lesion.get(j.id), visto: visto(eq, j.id) }) }));
     });
     const f = motor.previa(g, plantel, edad), q = pronostico(f, pesos, sesgo), n = { prob: redondo(q.prob, 4), margen: redondo(q.margen, 1), total: redondo(q.total, 1) };
-    if (faltanHoras > 0) {
-      const previo = registro[p.id];
-      // Solo cambia la hora del pronóstico si cambian sus números.
-      if (faltanHoras < DETALLE * 24 && (!previo || ['prob', 'margen', 'total'].some((k) => previo[k] !== n[k]))) registro[p.id] = { calculado: hoy, ...n };
+    const congelado = faltanHoras <= 0, previo = registro[p.id];
+    // Solo cambia la hora del pronóstico si cambian sus números.
+    if (!congelado && (!previo || ['prob', 'margen', 'total'].some((k) => previo[k] !== n[k]))) registro[p.id] = { calculado: hoy, ...n };
+    const antes = congelado && anterior?.proximos.find((x) => x.id === p.id);
+    if (antes) proximos.push({ ...antes, congelado: true });
+    else if (!congelado) {
+      // El efecto de las bajas es la diferencia con el mismo partido y las dos plantillas sanas.
+      const sanos = plantel.map((l) => l.map((j) => ({ ...j, prob: j.fuente ? 1 : j.prob }))), fs = motor.previa(g, sanos, edad), qs = pronostico(fs, pesos, sesgo), d = desglose(fs, pesos, sesgo, qs), v = aportes(f, pesos);
+      const suma = f.j.map((l, z) => l.reduce((t, _, i) => [t[0] + f.min[z][i] * v[z][i].margen, t[1] + f.min[z][i] * v[z][i].total], [0, 0]));
+      const lado = (z) => plantel[z].map((j, i) => ({ j, i, m: crudo(f.j[z][i]) })).sort((a, b) => b.m - a.m).map(({ j, i, m }) => [j.id, j.nombre, j.posicion, redondo(m, 2), j.prob, j.estado, j.motivo ?? null, redondo(v[z][i].margen, 5), redondo(v[z][i].total, 5), ...POR_36.map((k) => redondo(k(f.j[z][i].t), 2))]);
+      proximos.push({
+        id: p.id, calculado: registro[p.id].calculado, ...n, parte: filas.length ? parte.emitido : null,
+        porque: { calidad: redondo(d.calidad, 1), cancha: redondo(d.cancha, 1), descanso: redondo(d.descanso, 1), bajas: redondo(q.margen - qs.margen, 1) },
+        base: [redondo(q.margen - suma[1][0] + suma[0][0], 4), redondo(q.total - suma[0][1] - suma[1][1], 4)], ritmo: redondo(f.ritmo, 1), local: lado(1), visitante: lado(0),
+      });
     }
-    if (faltanHoras < DETALLE * 24) {
-      const congelado = faltanHoras <= 0, dicho = registro[p.id], antes = congelado && anterior?.proximos.find((x) => x.id === p.id);
-      if (antes) proximos.push({ ...antes, congelado: true });
-      else if (!congelado) {
-        // El efecto de las bajas es la diferencia con el mismo partido y las dos plantillas sanas.
-        const sanos = plantel.map((l) => l.map((j) => ({ ...j, prob: j.fuente ? 1 : j.prob }))), fs = motor.previa(g, sanos, edad), qs = pronostico(fs, pesos, sesgo), d = desglose(fs, pesos, sesgo, qs), v = aportes(f, pesos);
-        const suma = f.j.map((l, z) => l.reduce((t, _, i) => [t[0] + f.min[z][i] * v[z][i].margen, t[1] + f.min[z][i] * v[z][i].total], [0, 0]));
-        const lado = (z) => plantel[z].map((j, i) => ({ j, i, m: crudo(f.j[z][i]) })).sort((a, b) => b.m - a.m).map(({ j, i, m }) => [j.id, j.nombre, j.posicion, redondo(m, 2), j.prob, j.estado, j.motivo ?? null, redondo(v[z][i].margen, 5), redondo(v[z][i].total, 5), ...POR_36.map((k) => redondo(k(f.j[z][i].t), 2))]);
-        proximos.push({
-          id: p.id, calculado: dicho.calculado, ...n, parte: filas.length ? parte.emitido : null,
-          porque: { calidad: redondo(d.calidad, 1), cancha: redondo(d.cancha, 1), descanso: redondo(d.descanso, 1), bajas: redondo(q.margen - qs.margen, 1) },
-          base: [redondo(q.margen - suma[1][0] + suma[0][0], 4), redondo(q.total - suma[0][1] - suma[1][1], 4)], ritmo: redondo(f.ritmo, 1), local: lado(1), visitante: lado(0),
-        });
-      }
-    } else resto.push([p.id, n.prob, n.margen, n.total]);
-    motor.programar(g, q.prob);
+    motor.programar(g, q.prob); if (p.tipo === 'regular' && p.cuenta) futuro.push({ L: p.local, V: p.visitante, margen: q.margen, dias: Math.max(0, g.dia - hoyDia) });
   }
 
   // Marcador: lo que se dijo antes de cada partido, lo que decía el mercado al cierre y lo que pasó.
@@ -134,7 +150,7 @@ export async function pronosticar({ T, cal, actas, plantillas, lesiones, idWeb, 
   if (fallos.length) throw new Error(`Pronósticos incoherentes, no se publican: ${fallos.slice(0, 5).join('; ')}`);
   // Sin novedades no hay nada que publicar: así el historial no se llena de versiones iguales.
   const sinHoras = (w) => JSON.stringify({ ...w, actualizado: null, proximos: w.proximos.map(({ parte: _, ...p }) => p) });
-  return { motor, sesgo, registro, web: { actualizado: hoy, ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }), parte };
+  return { motor, sesgo, edad, futuro, plantelEn, registro, web: { actualizado: hoy, ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }), parte };
 }
 
 /** Comprobaciones antes de publicar: valores posibles, coherentes entre sí y ningún pronóstico hecho con el partido empezado. */

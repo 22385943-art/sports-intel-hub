@@ -15,7 +15,8 @@ import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
 import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
-import { pronosticar } from './lib/pronosticos.mjs';
+import { pesos, pronosticar } from './lib/pronosticos.mjs';
+import { proyectar, SIGLAS } from './lib/proyecciones.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
 import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
@@ -51,13 +52,22 @@ const [plantillas, parte] = await Promise.all([enParalelo(EQUIPOS, plantilla, 5)
 const fichas = new Map(plantillas.flatMap((p) => p.jugadores).map((j) => [j.espnId, j]));
 const ids = cargar(), idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`, rutaPos = path.join(dirTrabajo, 'pbpstats.json');
 
-/** Pronósticos: si algo falla se quedan los anteriores, el resto de los datos se publica igual y la ejecución acaba en rojo para avisar. */
-async function publicarPronosticos(nombreWeb) {
+/** Pronósticos y proyección de la temporada: si algo falla se quedan los anteriores, el resto de los datos se publica igual y la ejecución acaba en rojo para avisar. */
+async function publicarPronosticos(nombreWeb, tabla) {
   const rutaRegistro = path.join(dirTrabajo, 'pronosticos.json'), rutaWeb = path.join(dirPublico, 'pronosticos.json');
   try {
     const p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), anterior: leer(rutaWeb) });
     if (p.cambiado) { escribir(rutaRegistro, JSON.stringify(p.registro).replace(/},"/g, '},\n"')); escribir(rutaWeb, p.web); }
     console.log(`Pronósticos: ${p.web.proximos.length} partidos con detalle, ${p.cambiado ? 'publicados' : 'sin cambios'} (parte de lesiones: ${p.parte ? `NBA, ${p.parte.emitido}` : 'ESPN'})`);
+    const rutaProyeccion = path.join(dirPublico, 'proyecciones.json'), rutaHistoria = path.join(dirPublico, 'proyecciones-historia.json');
+    const y = await proyectar({ T, cal, actas, tabla, pesos, motor: p.motor, sesgo: p.sesgo, edad: p.edad, futuro: p.futuro, plantelEn: p.plantelEn, ahora: Date.now(), anterior: leer(rutaProyeccion) });
+    if (y.cambiado) {
+      // Un punto por día para ver cómo se mueven las opciones de cada equipo.
+      const k = (c) => y.web.filas.map((f) => f[y.web.columnas.indexOf(c)]), h = leer(rutaHistoria, { equipos: SIGLAS, columnas: ['dia', 'despues', 'victorias', 'playoffs', 'titulo'], puntos: [] });
+      h.puntos = [...h.puntos.filter((x) => x[0] !== y.web.dia), [y.web.dia, 0, k('victorias'), k('playoffs'), k('titulo')]].sort((a, b) => a[0].localeCompare(b[0]));
+      escribir(rutaProyeccion, y.web); escribir(rutaHistoria, h);
+    }
+    console.log(`Proyección de la temporada: ${y.cambiado ? 'publicada' : 'sin cambios'} (${y.web.partidosPorJugar} partidos por jugar)`);
   } catch (e) {
     console.error(`Pronósticos no actualizados: ${e.stack}`);
     if (process.env.RUNNER_TEMP) fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'fallo-pronosticos'), e.message); else process.exitCode = 1;
@@ -68,7 +78,7 @@ const nombresNba = (pos) => new Map((pos?.jugadores ?? []).map((j) => [j.id, j.n
 if (sinNovedades) {
   console.log(`Sin partidos nuevos desde ${previo.actualizado}`);
   const nba = nombresNba(leer(rutaPos));
-  await publicarPronosticos((espnId, otro) => nba.get(ids.get(espnId)) ?? nombres[espnId] ?? otro);
+  await publicarPronosticos((espnId, otro) => nba.get(ids.get(espnId)) ?? nombres[espnId] ?? otro, leer(path.join(dirPublico, 'clasificacion.json'))?.filas);
   process.exit();
 }
 const tabla = await clasificacion(T.fin);
@@ -161,4 +171,4 @@ escribir(rutaEstado, {
 console.log(`\nPublicado ${T.nombre}: ${R.jugadores.length} jugadores, ${R.equipos.length} equipos, ${validas.length} partidos (último: ${ultimoPartido})`);
 
 // 9. Pronósticos ─────────────────────────────────────────────────────────────────────
-await publicarPronosticos(nombreWeb);
+await publicarPronosticos(nombreWeb, tabla);

@@ -6,6 +6,7 @@ carpeta no hace falta para que la web funcione: sirve para repetir el aprendizaj
 | Carpeta | Qué hace |
 |---|---|
 | `partidos/` | Ganador, margen y total de puntos de cada partido |
+| `temporada/` | Simulación de la temporada entera: puestos, eliminatorias, título y sorteo del draft |
 | `premios/` | Carrera por los premios individuales |
 | `prototipo/` | Primeras pruebas de viabilidad (diciembre de 2026). Se conservan como referencia; nada las usa |
 | `datos/` | Material pesado o de terceros. No se sube a GitHub |
@@ -54,6 +55,38 @@ funcionando: al empezar cada temporada arrastra él solo la fuerza de equipos y 
 
 El robot escribe `datos/<temporada>/pronosticos.json` (lo último que se dijo de cada partido antes de empezar; no se toca
 después) y `public/data/temporadas/<temporada>/pronosticos.json` (lo que lee la web).
+
+## Temporada
+
+El robot juega 20.000 veces todo lo que queda, con los pronósticos de cada partido, los desempates de la NBA, el play-in,
+las eliminatorias y el sorteo. El simulador es `scripts/nba/lib/simulacion.mjs` y lo comparten el robot y la web.
+
+**La clave es admitir lo que no se sabe.** Un pronóstico para abril no vale lo mismo que uno para mañana: hay lesiones,
+traspasos y equipos que cambian. En cada simulación cada equipo recibe un desvío propio que crece con los días. Su tamaño
+no está puesto a ojo: sale de congelar los pronósticos en siete momentos de 14 temporadas pasadas y medir cuánto fallaron.
+
+**Examen** (2011-12 a 2025-26, sin 2019-20, que se paró en marzo):
+
+| Partidos jugados | Error medio, en victorias | Si cada equipo siguiera igual | Balances dentro del rango del 80 % | Probabilidad que se daba al campeón |
+|---|---|---|---|---|
+| 0 | 6,7 | 9,9 | 82 % | 22 % |
+| 10 | 5,4 | 8,8 | 84 % | 27 % |
+| 31 | 4,2 | 5,0 | 84 % | 25 % |
+| 55 | 2,3 | 2,5 | 86 % | 31 % |
+
+Los ajustes del simulador (`DERIVA`, `RECORTE` y `PLAYOFFS`) se midieron con estas mismas temporadas, así que en una nueva
+cabe esperar un fallo algo mayor. Con 14 campeones, la probabilidad de título es la parte menos segura.
+
+```sh
+node prediccion/temporada/examinar.mjs --guardar   # mide los ajustes y repite el examen
+node prediccion/temporada/rellenar.mjs             # evolución de la temporada en curso, semana a semana, desde el primer día
+```
+
+**Cada verano** hay que añadir una línea en `scripts/nba/lib/sorteo-limites.json`: las franquicias que no pueden elegir
+primeras (eligieron primeras el año anterior) o entre las cinco primeras (lo hicieron los dos años anteriores).
+
+El robot escribe `public/data/temporadas/<temporada>/proyecciones.json` y añade un punto al día en `proyecciones-historia.json`.
+Los puntos marcados con un 1 se calcularon después, con lo que se sabía cada día.
 
 ## Premios
 

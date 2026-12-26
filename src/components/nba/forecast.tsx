@@ -78,20 +78,21 @@ export function Lab({ forecast: f, model, home, away }: { forecast: Forecast; mo
   );
 }
 
-/** Lo que se cumple de lo que dice el modelo: cada punto es un grupo de partidos con una probabilidad parecida. */
-export function Calibration({ rows }: { rows: [number, number, number][] }) {
-  const [on, setOn] = useState<number | null>(null), W = 360, H = 300, m = { l: 56, r: 14, t: 12, b: 42 }, X = (v: number) => m.l + ((W - m.l - m.r) * (v - 0.5)) / 0.5, Y = (v: number) => H - m.b - ((H - m.t - m.b) * (v - 0.5)) / 0.5, big = Math.max(...rows.map((r) => r[2]));
-  const text = (r: [number, number, number]): ReactNode => <><strong className="font-mono text-white">{(100 * r[1]).toFixed(1)}%</strong> won when we said <strong className="font-mono text-white">{(100 * r[0]).toFixed(1)}%</strong> ({r[2].toLocaleString("en-US")} games)</>;
+interface CalibrationProps { rows: [number, number, number][]; /** Desde qué probabilidad se dibuja. */ from?: number; unit?: string; subject?: string; /** Texto cuando no se señala ningún punto. */ idle?: string }
+/** Lo que se cumple de lo que dice el modelo: cada punto es un grupo de casos con una probabilidad parecida. */
+export function Calibration({ rows, from = 0.5, unit = "games", subject = "won", idle = "Each dot is a group of games where the favorite had a similar chance. Bigger dot, more games." }: CalibrationProps) {
+  const [on, setOn] = useState<number | null>(null), W = 360, H = 300, m = { l: 56, r: 14, t: 12, b: 42 }, X = (v: number) => m.l + ((W - m.l - m.r) * (v - from)) / (1 - from), Y = (v: number) => H - m.b - ((H - m.t - m.b) * (v - from)) / (1 - from), big = Math.max(...rows.map((r) => r[2]));
+  const text = (r: [number, number, number]): ReactNode => <><strong className="font-mono text-white">{(100 * r[1]).toFixed(1)}%</strong> {subject} when we said <strong className="font-mono text-white">{(100 * r[0]).toFixed(1)}%</strong> ({r[2].toLocaleString("en-US")} {unit})</>;
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[460px]" role="img" aria-label={`Calibration: ${rows.map((r) => `said ${(100 * r[0]).toFixed(0)}%, happened ${(100 * r[1]).toFixed(0)}%`).join("; ")}`} onMouseLeave={() => setOn(null)}>
-        {[0.5, 0.6, 0.7, 0.8, 0.9, 1].map((v) => <g key={v}><line x1={X(v)} x2={X(v)} y1={m.t} y2={H - m.b} stroke="rgba(255,255,255,0.08)" /><line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="rgba(255,255,255,0.08)" /><text x={X(v)} y={H - m.b + 16} fill="#8a97ab" fontSize={11} textAnchor="middle">{100 * v}%</text><text x={m.l - 7} y={Y(v) + 4} fill="#8a97ab" fontSize={11} textAnchor="end">{100 * v}%</text></g>)}
-        <line x1={X(0.5)} y1={Y(0.5)} x2={X(1)} y2={Y(1)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={X(0.965)} y={Y(0.985)} fill="#8a97ab" fontSize={11} textAnchor="end">Perfect</text>
+        {[0, 1, 2, 3, 4, 5].map((i) => Number((from + ((1 - from) * i) / 5).toFixed(2))).map((v) => <g key={v}><line x1={X(v)} x2={X(v)} y1={m.t} y2={H - m.b} stroke="rgba(255,255,255,0.08)" /><line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="rgba(255,255,255,0.08)" /><text x={X(v)} y={H - m.b + 16} fill="#8a97ab" fontSize={11} textAnchor="middle">{Math.round(100 * v)}%</text><text x={m.l - 7} y={Y(v) + 4} fill="#8a97ab" fontSize={11} textAnchor="end">{Math.round(100 * v)}%</text></g>)}
+        <line x1={X(from)} y1={Y(from)} x2={X(1)} y2={Y(1)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={X(1 - 0.07 * (1 - from))} y={Y(1 - 0.03 * (1 - from))} fill="#8a97ab" fontSize={11} textAnchor="end">Perfect</text>
         {rows.map((r, i) => <circle key={i} cx={X(r[0])} cy={Y(r[1])} r={4 + 6 * Math.sqrt(r[2] / big)} fill={HOME} fillOpacity={on === null || on === i ? 0.95 : 0.4} stroke="#050914" strokeWidth={2} />)}
         {rows.map((r, i) => <circle key={`h${i}`} cx={X(r[0])} cy={Y(r[1])} r={16} fill="transparent" tabIndex={0} aria-label={`Said ${(100 * r[0]).toFixed(1)}%, happened ${(100 * r[1]).toFixed(1)}%`} className="outline-none" onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)} onBlur={() => setOn(null)} onClick={() => setOn(i)} />)}
         <text x={(m.l + W - m.r) / 2} y={H - 6} fill="#f1f5f9" fontSize={12} fontWeight={700} textAnchor="middle">What we said</text><text transform={`translate(11 ${(m.t + H - m.b) / 2}) rotate(-90)`} fill="#f1f5f9" fontSize={12} fontWeight={700} textAnchor="middle">What happened</text>
       </svg>
-      <figcaption className="mt-2 min-h-[40px] text-sm text-muted-foreground">{on === null ? "Each dot is a group of games where the favorite had a similar chance. Bigger dot, more games." : text(rows[on])}</figcaption>
+      <figcaption className="mt-2 min-h-[40px] text-sm text-muted-foreground">{on === null ? idle : text(rows[on])}</figcaption>
     </figure>
   );
 }

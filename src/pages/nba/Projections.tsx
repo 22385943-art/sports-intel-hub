@@ -1,523 +1,173 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Trophy, ShieldAlert, Star, TrendingUp, Zap, Target, Flame, 
-  Crown, Activity, Loader2, ChevronRight, Calculator, AlertCircle, X, Maximize2
-} from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { BookOpen, ChevronDown, Dices, LayoutGrid, Ticket, Trophy } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { SERIES, TrendLines } from "@/components/nba/charts";
+import { PageHeader, Panel, place, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
+import { Calibration } from "@/components/nba/forecast";
+import { Bracket, SeedGrid, WinRange, WinsHistogram } from "@/components/nba/season";
+import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
+import { useLeague, useProjection, useProjectionHistory } from "@/hooks/useNba";
+import { useSettings } from "@/hooks/useSettings";
+import { formatDateTime, formatDay, timeAgo } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { currentSeason, fmt, likely, seasonPlayer, type NBATeam, type PlayedSeason, type Projection, type TeamOutlook } from "@/services/sports/nbaService";
 
-// ─── CONFIGURACIÓN VISUAL ──────────────────────────────────────────────────
-const AWARD_CONFIG: Record<string, any> = {
-  mvp:    { label: "Most Valuable Player", abbr: "MVP", accent: "#22d3ee", icon: Crown },
-  dpoy:   { label: "Defensive Player of the Year", abbr: "DPOY", accent: "#f43f5e", icon: ShieldAlert },
-  roy:    { label: "Rookie of the Year", abbr: "ROY", accent: "#a78bfa", icon: Star, emptyNote: "The 2026 Draft Class is not yet available in the prediction pipeline." },
-  mip:    { label: "Most Improved Player", abbr: "MIP", accent: "#34d399", icon: TrendingUp },
-  sixmoy: { label: "Sixth Man of the Year", abbr: "6MOY", accent: "#fb923c", icon: Zap },
-  coty:   { label: "Coach of the Year", abbr: "COTY", accent: "#facc15", icon: Target },
-  cpoy:   { label: "Clutch Player of the Year", abbr: "CPOY", accent: "#e879f9", icon: Flame },
-};
+type TabId = "title" | "seeds" | "play" | "lottery" | "method";
+const TABS = [{ id: "title" as const, label: "Title race", icon: Trophy }, { id: "seeds" as const, label: "Seeds", icon: LayoutGrid }, { id: "play" as const, label: "Play it out", icon: Dices }, { id: "lottery" as const, label: "Draft lottery", icon: Ticket }, { id: "method" as const, label: "How it works", icon: BookOpen }];
 
-const TEAM_COLORS: Record<string, string> = {
-  "ATL": "#E03A3E", "BOS": "#007A33", "BKN": "#FFFFFF", "CHA": "#00788C", 
-  "CHI": "#CE1141", "CLE": "#860038", "DAL": "#00A3E0", 
-  "DEN": "#FEC524", "DET": "#C8102E", "GSW": "#1D428A", "HOU": "#CE1141", 
-  "IND": "#FDBB30", "LAC": "#C8102E", "LAL": "#FDB927", "MEM": "#7399C6", 
-  "MIA": "#98002E", "MIL": "#00471B", "MIN": "#78BE20", 
-  "NOP": "#85714D", "NYK": "#F58426", "OKC": "#007AC1", "ORL": "#0077C0", 
-  "PHI": "#006BB6", "PHX": "#E56020", "POR": "#E03A3E", "SAC": "#5A2D81", 
-  "SAS": "#C4CED4", "TOR": "#CE1141", "UTA": "#F9A01B", "WAS": "#E31837"  
-};
+/** Futuro de la temporada en curso, tras jugar miles de veces lo que queda. */
+export default function NBAProjections() {
+  const [params, setParams] = useSearchParams(), { data, isError } = useProjection(), tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? "title";
+  if (isError) return <EmptyState title="The projections could not be loaded" className="my-16"><p>Check your connection and try again.</p><RetryButton /></EmptyState>;
+  if (!data) return <PageLoader label="Loading projections..." />;
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+      <PageHeader kicker={`${currentSeason()} season`} title="Season" accent="Projections" actions={<p className="text-xs text-muted-foreground">Updated {timeAgo(data.updated)}</p>}>
+        {data.gamesLeft > 0 ? <>We play the {data.gamesLeft} games left {data.runs.toLocaleString("en-US")} times, then the play-in and the playoffs, starting from today's standings. A 30% chance means it happened in 30 out of 100 of those seasons.</> : <>The regular season is over. We play the rest of the postseason {data.runs.toLocaleString("en-US")} times, starting from where each series stands today.</>}
+      </PageHeader>
+      <Tabs label="Projection sections" items={TABS} value={tab} onChange={(t) => setParams((p) => { if (t === "title") p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />
+      {tab === "title" && <TitleRace data={data} />}
+      {tab === "seeds" && <Panel title="Where each team can finish" note="Out of 100 simulated seasons, how many times each team ends in each seed. Tie-breakers follow the NBA rules."><div className="grid grid-cols-1 gap-8 xl:grid-cols-2">{(["East", "West"] as const).map((c) => <section key={c}><h3 className="mb-3 font-black text-white">{c}</h3><SeedGrid name={c} teams={data.teams.filter((t) => t.conference === c)} /></section>)}</div></Panel>}
+      {tab === "play" && <PlayItOut data={data} />}
+      {tab === "lottery" && <Lottery data={data} />}
+      {tab === "method" && <Method data={data} />}
+    </div>
+  );
+}
 
-const teamColor = (id: string) => TEAM_COLORS[id] ?? "#64748b";
+// ── Carrera por el título ──────────────────────────────────────────────────────
+const CONFERENCES: { id: "all" | "East" | "West"; label: string }[] = [{ id: "all", label: "NBA" }, { id: "East", label: "East" }, { id: "West", label: "West" }];
+function TitleRace({ data }: { data: Projection }) {
+  const [conf, setConf] = useState<"all" | "East" | "West">("all"), [open, setOpen] = useState<string | null>(null), house = data.market?.bookmaker, rows = useMemo(() => data.teams.filter((t) => conf === "all" || t.conference === conf).sort((a, b) => b.title - a.title || b.playoffs - a.playoffs || b.projected - a.projected), [data, conf]);
+  const from = Math.min(...data.teams.map((t) => t.low)) - 2, to = Math.max(...data.teams.map((t) => t.high)) + 2, best = Math.max(...data.teams.map((t) => t.title));
+  return (
+    <>
+      <Panel title="Every team's chances" note={<>Wins are the average of all simulations; the bar covers 8 out of 10. {house && <>{house} is what its title odds imply once its cut is taken out ({formatDay(data.market!.date.slice(0, 10))}).</>} Tap a team for the details.</>} actions={<Tabs small label="Conference" value={conf} onChange={(v) => setConf(v)} items={CONFERENCES} />}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="w-7 pb-2 text-left font-medium">#</th><th className="pb-2 text-left font-medium">Team</th><th className="pb-2 text-right font-medium">Wins</th><th className="hidden w-[26%] pb-2 pl-5 text-left font-medium md:table-cell">Likely range</th><th className="pb-2 text-right font-medium">Playoffs</th><th className="hidden pb-2 text-right font-medium sm:table-cell">Finals</th><th className="pb-2 text-right font-medium md:w-[16%] md:pl-6">Title</th>{house && <th className="hidden pb-2 text-right font-medium sm:table-cell">{house}</th>}<th className="hidden w-8 sm:table-cell" /></tr></thead>
+          <tbody>{rows.map((t, i) => { const on = open === t.team; return (
+            <Fragment key={t.team}>
+              <tr onClick={() => setOpen(on ? null : t.team)} className={cn("cursor-pointer border-b border-white/[0.05] transition-colors hover:bg-white/[0.03]", on && "border-transparent bg-white/[0.04]")}>
+                <td className="py-2.5 font-mono text-xs font-black text-white/50">{i + 1}</td>
+                <th scope="row" className="text-left"><button type="button" aria-expanded={on} className="flex items-center gap-2.5 text-left font-black text-white"><TeamLogo team={t.team} /><span>{t.team}<span className="block font-mono text-[11px] font-normal text-muted-foreground sm:ml-2 sm:inline">{t.wins}-{t.losses}</span></span></button></th>
+                <td className="text-right font-mono font-black text-white">{t.projected.toFixed(0)}<span className="block text-[11px] font-normal text-muted-foreground md:hidden">{t.low}–{t.high}</span></td>
+                <td className="hidden pl-5 md:table-cell"><span className="flex items-center gap-3"><span className="flex-1"><WinRange team={t} from={from} to={to} /></span><span className="w-12 text-right font-mono text-xs text-muted-foreground">{t.low}–{t.high}</span></span></td>
+                <td className="text-right font-mono text-white/90">{likely(t.playoffs)}</td><td className="hidden text-right font-mono text-white/90 sm:table-cell">{likely(t.finals)}</td>
+                <td className="text-right font-mono font-black text-white md:pl-6"><span className="flex items-center justify-end gap-2.5"><span className="hidden h-2 flex-1 justify-end overflow-hidden rounded-full md:flex"><span className="rounded-full" style={{ width: `${(100 * t.title) / best}%`, backgroundColor: SERIES[0] }} /></span>{likely(t.title)}</span></td>
+                {house && <td className="hidden text-right font-mono text-white/70 sm:table-cell">{likely(t.market.title)}</td>}<td className="hidden text-right sm:table-cell"><ChevronDown className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform", on && "rotate-180")} aria-hidden /></td>
+              </tr>
+              {on && <tr className="border-b border-white/[0.05] bg-white/[0.04]"><td colSpan={9} className="px-3 pb-6 pt-3 sm:px-9"><Detail team={t} house={house} /></td></tr>}
+            </Fragment>
+          ); })}</tbody>
+        </table>
+      </Panel>
+      {house && <Disagreements data={data} house={house} />}
+      <Evolution data={data} />
+    </>
+  );
+}
 
-const hexToRgba = (hex: string, alpha: number) => {
-    const cleanHex = hex.replace('#', '');
-    const r = parseInt(cleanHex.length === 3 ? cleanHex.slice(0, 1).repeat(2) : cleanHex.slice(0, 2), 16);
-    const g = parseInt(cleanHex.length === 3 ? cleanHex.slice(1, 2).repeat(2) : cleanHex.slice(2, 4), 16);
-    const b = parseInt(cleanHex.length === 3 ? cleanHex.slice(2, 3).repeat(2) : cleanHex.slice(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+function Detail({ team: t, house }: { team: TeamOutlook; house?: string }) {
+  const rows: [string, number, number | null][] = [["Reach the playoffs", t.playoffs, null], ["Reach the second round", t.second, null], ["Reach the conference finals", t.confFinals, null], ["Reach the NBA Finals", t.finals, t.market.conference], ["Win the title", t.title, t.market.title]];
+  return (
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div><h3 className="mb-3 font-black text-white">Final record</h3><WinsHistogram team={t} /></div>
+      <div><h3 className="mb-3 font-black text-white">How far they go</h3>
+        <ul className="space-y-2.5">{rows.map(([label, p, market]) => <li key={label}><p className="mb-1 flex justify-between gap-3 text-[13px]"><span className="text-white/90">{label}</span><span className="whitespace-nowrap font-mono font-black text-white">{likely(p)}{house && market !== null && <span className="ml-2 font-normal text-muted-foreground">{house} {likely(market)}</span>}</span></p><span className="block h-1.5 rounded-full bg-white/[0.07]"><span className="block h-full rounded-full" style={{ width: `${100 * p}%`, backgroundColor: SERIES[0] }} /></span></li>)}</ul>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Top six {likely(t.top6)} · play-in {likely(t.playin)} · win the division {likely(t.division)} · best record {likely(t.bestRecord)}. Playoff strength: <strong className="font-mono text-white">{fmt(t.strength, 1, true)}</strong> points against an average team on a neutral court. <Link to={teamUrl(t.team)} className="font-bold text-cyan-400 hover:underline">Team page</Link></p></div>
+    </div>
+  );
+}
 
-// ─── UTILS Y FORMATEADORES ─────────────────────────────────────────────────
-const fmt     = (n: any) => (typeof n === "number" ? n.toFixed(1) : "—");
-const fmtProb = (n: any) => (typeof n === "number" ? n.toFixed(1) + "%" : "—");
-
-const getAmericanOdds = (prob: number) => {
-  if (!prob || prob <= 0) return "—";
-  if (prob >= 99.9) return "Locked";
-  if (prob >= 50) return "-" + Math.round((prob / (100 - prob)) * 100);
-  return "+" + Math.round(((100 - prob) / prob) * 100);
-};
-
-const formatStatName = (key: string) => {
-  const dictionary: Record<string, string> = {
-    bpmProj: "Projected BPM", ppgProj: "Projected PPG", avgSeed: "Avg Seed",
-    dbpmProj: "Projected DBPM", bpgProj: "Blocks Per Game", bpmMomentum: "Δ BPM", 
-    ppgMomentum: "Δ PPG", mpgProj: "Projected MPG", usgProj: "Offensive USG (%)",
-    lastSeasonWins: "Wins (26-27)", projectedWins: "Proj. Wins (26-27)",
-    wsProj: "Win Shares"
+/** Dónde más nos separamos de las casas de apuestas, con el dato que lo explica. */
+function Disagreements({ data, house }: { data: Projection; house: string }) {
+  const { data: league } = useLeague(), rows = data.teams.filter((t) => t.market.title !== null).map((t) => ({ t, gap: t.title - t.market.title! })).filter((x) => Math.abs(x.gap) >= 0.03).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 4);
+  if (!rows.length || !league) return null;
+  const net = [...league.teams].sort((a, b) => (b.adv.adjNet ?? 0) - (a.adv.adjNet ?? 0)), strong = [...data.teams].sort((a, b) => b.strength - a.strength), rank = (n: number) => (n === 1 ? "best" : `${place(n)}-best`);
+  // Dos datos: lo que el equipo ha hecho hasta hoy y lo que esperamos de su plantilla en eliminatorias.
+  const why = (t: TeamOutlook) => {
+    const i = net.findIndex((x) => x.abbreviation === t.team) + 1, e = net[i - 1] as NBATeam | undefined; if (!e || e.adv.adjNet === null) return null;
+    const s = strong.indexOf(t) + 1, value = `${fmt(t.strength, 1, true)} points against an average team`, less = t.title < t.market.title! && s > i;
+    return <>{t.wins}-{t.losses}{e.adv.adjNet < 0 ? ", but outscored" : ` with the ${rank(i)} net rating`}: {fmt(e.adv.adjNet, 1, true)} points per 100 possessions once the schedule is taken into account. {less ? <>The roster we expect in the playoffs looks weaker than that, only the {rank(s)}: {value}.</> : <>The roster we expect in the playoffs is the {rank(s)}: {value}.</>}</>;
   };
-  return dictionary[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-};
-
-function statLabel(awardKey: string, stats: any = {}) {
-  switch (awardKey) {
-    case "mvp":    return `BPM ${fmt(stats.bpmProj)} · ${fmt(stats.ppgProj)} PPG · Seed ${fmt(stats.avgSeed)}`;
-    case "dpoy":   return `DBPM ${fmt(stats.dbpmProj)} · ${fmt(stats.bpgProj)} BPG`;
-    case "mip":    return `ΔBPM +${fmt(stats.bpmMomentum)} · ΔPPG +${fmt(stats.ppgMomentum)}`;
-    case "sixmoy": return `${fmt(stats.mpgProj)} MPG · ${fmt(stats.usgProj)}% USG`;
-    case "coty":   return `${stats.lastSeasonWins}W → ${fmt(stats.projectedWins)}W proj`;
-    case "cpoy":   return `USG ${fmt(stats.usgProj)}% · BPM ${fmt(stats.bpmProj)}`;
-    default:       return null;
-  }
+  return (
+    <Panel title={`Where we disagree with ${house}`} note="Our numbers come only from what happens on the court. Bookmakers also weigh reputation, news and where the money goes. When the gap is large, one of the two is wrong, and it may well be us.">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">{rows.map(({ t }) => <li key={t.team} className="rounded-2xl border border-white/[0.06] bg-black/30 p-4"><p className="flex items-center gap-2.5 font-black text-white"><TeamLogo team={t.team} />{t.team}<span className="ml-auto font-mono text-sm">{likely(t.title)}<span className="ml-2 font-normal text-muted-foreground">{house} {likely(t.market.title)}</span></span></p><p className="mt-2 text-sm leading-relaxed text-white/75">{why(t)}</p></li>)}</ul>
+    </Panel>
+  );
 }
 
-// ─── SUBCOMPONENTES UI ─────────────────────────────────────────────────────
-
-function CandidateModal({ candidate, config, onClose }: any) {
-  if (!candidate) return null;
-  const tc = teamColor(candidate.teamId);
-
+type Metric = "title" | "playoffs" | "wins";
+const METRICS: { id: Metric; label: string }[] = [{ id: "title", label: "Title" }, { id: "playoffs", label: "Playoffs" }, { id: "wins", label: "Wins" }];
+function Evolution({ data }: { data: Projection }) {
+  const { data: history } = useProjectionHistory(), [metric, setMetric] = useState<Metric>("title"), [picked, setPicked] = useState<(string | null)[] | null>(null);
+  const slots = picked ?? [...data.teams].sort((a, b) => b.title - a.title).slice(0, 5).map((t) => t.team), live = history?.days.find((d) => !d.later)?.day;
+  if (!history || history.days.length < 2) return null;
+  const shown = slots.map((team, i) => ({ team, color: SERIES[i] })).filter((s): s is { team: string; color: string } => !!s.team && !!history.teams[s.team]), free = slots.indexOf(null) >= 0 ? slots.indexOf(null) : slots.length;
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6" onClick={onClose}>
-      <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity" />
-      
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="relative w-full max-w-2xl bg-[#0a0f18] border border-white/10 rounded-3xl shadow-[0_0_100px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="absolute top-0 left-0 w-full h-1" style={{ background: `linear-gradient(90deg, ${config.accent}, ${tc})` }} />
-        <div className="absolute -top-32 -right-32 w-64 h-64 rounded-full blur-[100px] opacity-20 pointer-events-none" style={{ background: config.accent }} />
+    <Panel title="How the race has moved" note={`One point per week since opening night.${live && history.days[0].later ? ` Points before ${formatDay(live)} were computed afterwards, using only what was known each day.` : ""}`} actions={<Tabs small label="What to show" value={metric} onChange={(v) => setMetric(v)} items={METRICS} />}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">{shown.map((s) => <button key={s.team} type="button" onClick={() => setPicked(slots.map((t) => (t === s.team ? null : t)))} aria-label={`Remove ${s.team}`} className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/[0.06]"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />{s.team} <span aria-hidden className="text-muted-foreground">×</span></button>)}
+        {free < SERIES.length && <select aria-label="Add a team" value="" onChange={(e) => { const n = [...slots]; n[free] = e.target.value; setPicked(n); }} className="rounded-full border border-white/10 bg-[#0b1220] px-3 py-1.5 text-xs font-bold text-white"><option value="">Add a team</option>{[...data.order].filter((t) => !slots.includes(t)).map((t) => <option key={t}>{t}</option>)}</select>}</div>
+      {shown.length ? <TrendLines labels={history.days.map((d) => formatDay(d.day))} series={shown.map((s) => ({ name: s.team, color: s.color, values: history.teams[s.team][metric].map((v) => (metric === "wins" ? v : 100 * v)) }))} format={(v) => (metric === "wins" ? v.toFixed(1) : `${v.toFixed(0)}%`)} from={metric === "wins" ? undefined : 0} height={280} /> : <p className="py-10 text-center text-sm text-muted-foreground">Add a team to see its path.</p>}
+    </Panel>
+  );
+}
 
-        <div className="p-6 md:p-8 flex justify-between items-start border-b border-white/5 relative z-10">
-          <div className="flex gap-5 items-center">
-            <Avatar className="w-20 h-20 md:w-24 md:h-24 border-2 shadow-2xl bg-[#030712]" style={{ borderColor: `${tc}50` }}>
-                <AvatarImage src={candidate.imageUrl || "https://cdn.nba.com/headshots/nba/latest/260x190/fallback.png"} className="object-cover" />
-                <AvatarFallback className="text-xl font-black bg-[#030712] text-white/50">{candidate.name.substring(0,2)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <Badge className="mb-2 bg-white/5 border border-white/10 text-white/70 font-black text-[9px] uppercase tracking-widest px-3 py-1" style={{ color: tc }}>
-                {candidate.teamId}
-              </Badge>
-              <h2 className="text-2xl md:text-3xl font-black text-white leading-none tracking-tight">{candidate.name}</h2>
-              <div className="flex items-center gap-2 mt-2">
-                <config.icon className="w-3.5 h-3.5" style={{ color: config.accent }} />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{config.label} Candidate</span>
-              </div>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-6 md:p-8 bg-white/[0.02] relative z-10">
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div className="bg-[#111] border border-white/5 rounded-2xl p-5 shadow-inner relative overflow-hidden group">
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500" style={{ backgroundColor: config.accent }} />
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Win Probability</div>
-                <div className="text-3xl font-black font-mono tracking-tighter" style={{ color: config.accent, textShadow: `0 0 20px ${hexToRgba(config.accent, 0.4)}` }}>
-                    {fmtProb(candidate.prob)}
-                </div>
-            </div>
-            <div className="bg-[#111] border border-white/5 rounded-2xl p-5 shadow-inner">
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Implied Odds</div>
-                <div className="text-3xl font-black font-mono tracking-tighter text-white">
-                    {getAmericanOdds(candidate.prob)}
-                </div>
-            </div>
-          </div>
-
-          <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-slate-500" /> Simulated Projection Breakdown
-          </h3>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {candidate.keyStats && Object.entries(candidate.keyStats).map(([key, value]) => (
-              <div key={key} className="bg-black/40 p-4 rounded-xl border border-white/5 hover:border-white/10 transition-colors">
-                <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1 line-clamp-1">
-                  {formatStatName(key)}
-                </div>
-                <div className="text-lg font-mono text-white font-black">
-                  {fmt(value)}
-                </div>
-              </div>
-            ))}
-            {(!candidate.keyStats || Object.keys(candidate.keyStats).length === 0) && (
-              <div className="col-span-full p-6 text-center border border-dashed border-white/10 rounded-xl bg-black/20">
-                  <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Advanced metrics pending engine synchronization.</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </motion.div>
+// ── Jugar una temporada ────────────────────────────────────────────────────────
+function PlayItOut({ data }: { data: Projection }) {
+  const play = useMemo(() => seasonPlayer(data), [data]), [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9)), [titles, setTitles] = useState<Record<string, number>>({}), [season, setSeason] = useState<PlayedSeason | null>(null);
+  const run = (n: number) => { const t = { ...titles }; let x: PlayedSeason | null = null; for (let i = 0; i < n; i++) { x = play(seed + i); t[x.champion] = (t[x.champion] ?? 0) + 1; } setSeed(seed + n); setTitles(t); setSeason(x); };
+  const total = Object.values(titles).reduce((a, b) => a + b, 0), tally = Object.entries(titles).sort((a, b) => b[1] - a[1]), now = new Map(data.teams.map((t) => [t.team, t]));
+  return (
+    <div className="space-y-6">
+      <Panel title="One of the many seasons that could happen" note="Same rules and same chances as our projections. Every click plays each remaining game, the play-in, the playoffs and the draft lottery.">
+        <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => run(1)} className="inline-flex items-center gap-2.5 rounded-2xl bg-cyan-400 px-6 py-3 font-black text-black transition-colors hover:bg-cyan-300"><Dices className="h-5 w-5" aria-hidden />{season ? "Play another season" : "Play the season"}</button><button type="button" onClick={() => run(100)} className="rounded-2xl border border-white/10 px-5 py-3 font-bold text-white transition-colors hover:bg-white/[0.06]">Play 100</button>{total > 0 && <p className="text-sm text-muted-foreground">{total} played</p>}</div>
+        {total > 0 && <ul aria-label="Champions so far" className="mt-5 flex flex-wrap gap-x-5 gap-y-2.5">{tally.slice(0, 10).map(([t, n]) => <li key={t} className="flex items-center gap-2 text-sm font-black text-white"><TeamLogo team={t} className="h-6 w-6" />{t}<span className="font-mono">{n}</span>{total >= 20 && <span className="font-mono text-xs font-normal text-muted-foreground">{Math.round((100 * n) / total)}%</span>}</li>)}</ul>}
+      </Panel>
+      {season && <>
+        <Panel title={<span className="flex items-center gap-3"><TeamLogo team={season.champion} className="h-9 w-9" />{season.champion} win the title</span>} note={now.get(season.champion)!.title < 0.05 ? `A long shot: it happens in ${likely(now.get(season.champion)!.title)} of the simulations.` : `It happens in ${likely(now.get(season.champion)!.title)} of the simulations.`}><Bracket season={season} /></Panel>
+        <Panel title="Final standings of this season" note="In brackets, the record today."><div className="grid grid-cols-1 gap-8 md:grid-cols-2">{season.standings.map((l, c) => <section key={c}><h3 className="mb-2 font-black text-white">{c ? "West" : "East"}</h3><ol>{l.map((t, i) => <li key={t.team} className={cn("flex items-center gap-3 border-b border-white/[0.05] py-1.5 text-sm", i === 5 && "border-white/30", i === 9 && "border-white/30")}><span className="w-5 text-right font-mono text-xs text-muted-foreground">{i + 1}</span><TeamLogo team={t.team} className="h-6 w-6" /><Link to={teamUrl(t.team)} className="font-bold text-white hover:text-cyan-300">{t.team}</Link><span className="ml-auto font-mono font-black text-white">{t.wins}-{t.losses}</span><span className="w-16 text-right font-mono text-xs text-muted-foreground">({now.get(t.team)!.wins}-{now.get(t.team)!.losses})</span></li>)}</ol></section>)}</div>
+          {season.draft.length > 0 && <div className="mt-6 border-t border-white/[0.06] pt-5"><h3 className="mb-3 font-black text-white">Draft lottery</h3><ol className="flex flex-wrap gap-2.5">{season.draft.slice(0, 5).map((t, i) => <li key={t} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-sm font-black text-white"><span className="font-mono text-xs text-muted-foreground">#{i + 1}</span><TeamLogo team={t} className="h-6 w-6" />{t}</li>)}</ol><p className="mt-2 text-xs text-muted-foreground">Each pick is shown with its original team; it may belong to another one through trades.</p></div>}</Panel>
+      </>}
     </div>
   );
 }
 
-function ProbBar({ prob, accent, max = 100 }: any) {
-  const pct = Math.min((prob / max) * 100, 100);
+// ── Sorteo ─────────────────────────────────────────────────────────────────────
+function Lottery({ data }: { data: Projection }) {
+  const rows = data.teams.filter((t) => t.topFivePick >= 0.005 || t.playoffs < 0.5).sort((a, b) => b.topFivePick - a.topFivePick || a.projected - b.projected), top = rows[0].topFivePick || 1, limits = data.setup.sorteo, names = (l?: number[]) => (l ?? []).map((i) => data.order[i]);
   return (
-    <div className="relative h-1.5 w-full rounded-full bg-[#111] overflow-hidden mt-3 border border-white/5">
-      <div
-        className="absolute inset-y-0 left-0 rounded-full transition-all duration-1000 shadow-[0_0_10px_currentColor]"
-        style={{ width: `${pct}%`, backgroundColor: accent, color: accent }}
-      />
-    </div>
+    <Panel title={`${Number(data.season.slice(0, 4)) + 1} draft lottery`} note={<>Chances counting everything that can still happen. For the odds if the season ended today, see the <Link to="/nba/standings?view=lottery" className="font-bold text-cyan-400 hover:underline">standings</Link>.</>}>
+      <table className="w-full text-sm"><thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="pb-2 text-left font-medium">Team</th><th className="pb-2 text-right font-medium">Wins</th><th className="hidden pb-2 text-right font-medium sm:table-cell">Miss the playoffs</th><th className="pb-2 text-right font-medium">First pick</th><th className="w-[36%] pb-2 text-right font-medium">Top five</th></tr></thead>
+        <tbody>{rows.map((t) => <tr key={t.team} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="py-2 text-left"><Link to={teamUrl(t.team)} className="flex items-center gap-2.5 font-black text-white hover:text-cyan-300"><TeamLogo team={t.team} />{t.team}<span className="hidden font-mono text-[11px] font-normal text-muted-foreground sm:inline">{t.wins}-{t.losses}</span></Link></th><td className="text-right font-mono text-white/90">{t.projected.toFixed(0)}</td><td className="hidden text-right font-mono text-white/90 sm:table-cell">{likely(1 - t.playoffs)}</td><td className="text-right font-mono text-white/90">{t.firstPick ? likely(t.firstPick) : "0%"}</td>
+          <td className="pl-4 text-right font-mono font-black text-white"><span className="flex items-center justify-end gap-2.5"><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.05]"><span className="block h-full rounded-full" style={{ width: `${(100 * t.topFivePick) / top}%`, backgroundColor: SERIES[0] }} /></span><span className="w-11">{t.topFivePick ? likely(t.topFivePick) : "0%"}</span></span></td></tr>)}</tbody></table>
+      <p className="mt-4 max-w-3xl text-xs leading-relaxed text-muted-foreground">New rules: 16 teams, 37 balls, and the three worst records get fewer balls than the seven above them. {names(limits?.sinPrimero).length > 0 && <>{names(limits?.sinPrimero).join(", ")} cannot pick first this year</>}{names(limits?.sinCinco).length > 0 && <> and {names(limits?.sinCinco).join(", ")} cannot pick in the top five, because of where they picked in recent drafts</>}. Odds go with the original team; a pick may belong to another one through trades.</p>
+    </Panel>
   );
 }
 
-function EmptyAwardCard({ config }: any) {
+// ── Cómo funciona ──────────────────────────────────────────────────────────────
+const Step = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => <li className="flex gap-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cyan-400/40 font-mono text-sm font-black text-cyan-300">{n}</span><div><h3 className="font-black text-white">{title}</h3><p className="mt-1 text-sm leading-relaxed text-white/75">{children}</p></div></li>;
+function Method({ data }: { data: Projection }) {
+  const e = data.exam, { timeZone } = useSettings(), now = data.teams.reduce((s, t) => s + t.wins + t.losses, 0) / 30, closest = [...e.momentos].sort((a, b) => Math.abs(a.partidos - now) - Math.abs(b.partidos - now))[0];
   return (
-    <div className="flex flex-col gap-3 rounded-[2rem] border border-white/[0.05] bg-[#0a0f18]/50 p-6 backdrop-blur-xl shadow-2xl h-full justify-between">
-      <AwardHeader config={config} />
-      <div className="flex flex-col items-center justify-center gap-4 py-12 text-center flex-1">
-        <config.icon className="h-16 w-16 opacity-10" style={{ color: config.accent }} />
-        <p className="text-xs text-slate-500 font-bold uppercase tracking-widest max-w-[220px] leading-relaxed">
-          {config.emptyNote || "Insufficient data to generate a reliable neural prediction."}
-        </p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <Panel title="From today to June">
+          <ol className="space-y-6">
+            <Step n={1} title="Every remaining game gets a forecast">It is the same model as in <Link to="/nba/predictions?tab=method" className="font-bold text-cyan-400 hover:underline">game predictions</Link>: team strength, who is on the roster, home court, rest and travel. Injured players come back on the date the injury report expects them.</Step>
+            <Step n={2} title="We admit what we do not know">Injuries, trades and form change teams. In each simulated season every team gets its own surprise, small tomorrow and larger in April. Its size is measured: we checked how far forecasts made months ahead missed in past seasons.</Step>
+            <Step n={3} title="We play it all">Schedule, tie-breakers, play-in, best-of-seven series with home court, and the draft lottery, {data.runs.toLocaleString("en-US")} times.</Step>
+            <Step n={4} title="We count">If a team wins the title in 3,000 of 20,000 seasons, its chance is 15%. The percentages add up: one champion, two finalists, sixteen playoff teams.</Step>
+          </ol>
+        </Panel>
+        <Panel title="When we say 70%, does it happen 70%?" note={`Chance of making the playoffs, in ${e.temporadas} past seasons.`}><Calibration rows={e.playoffs} from={0} unit="cases" subject="made the playoffs" idle="Each dot groups teams that had a similar chance. Bigger dot, more cases." /></Panel>
       </div>
-    </div>
-  );
-}
-
-function AwardHeader({ config }: any) {
-  return (
-    <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-4">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 shadow-inner">
-            <config.icon className="w-5 h-5" style={{ color: config.accent }} />
-        </div>
-        <div>
-          <div className="text-[11px] font-black uppercase tracking-[0.25em] text-white/80">
-            {config.abbr}
-          </div>
-          <div className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
-            {config.label}
-          </div>
-        </div>
-      </div>
-      <Badge className="text-[8px] font-black uppercase tracking-widest px-2.5 py-1 border shadow-sm" style={{ color: config.accent, borderColor: `${config.accent}30`, backgroundColor: `${config.accent}10` }}>
-        2026–27
-      </Badge>
-    </div>
-  );
-}
-
-function FavoriteBlock({ candidate, config, awardKey, onClick }: any) {
-  const tc = teamColor(candidate.teamId);
-  const subStat = statLabel(awardKey, candidate.keyStats);
-
-  return (
-    <div
-      onClick={() => onClick(candidate, config)}
-      className="relative rounded-[1.5rem] overflow-hidden p-5 cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl group border"
-      style={{ backgroundColor: `${config.accent}08`, borderColor: `${config.accent}30` }}
-    >
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 pointer-events-none" style={{ background: config.accent }} />
-      <div className="absolute -right-10 -top-10 w-32 h-32 blur-[60px] pointer-events-none opacity-40" style={{ background: config.accent }} />
-      
-      <div className="absolute top-4 right-4 flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-black shadow-[0_0_15px_currentColor] z-10" style={{ backgroundColor: config.accent, color: "#000" }}>
-        1
-      </div>
-
-      <div className="flex items-center gap-4 mb-4 relative z-10">
-        <Avatar className="h-16 w-16 border-2 shadow-xl bg-[#030712] transition-transform duration-500 group-hover:scale-105" style={{ borderColor: `${tc}60` }}>
-            <AvatarImage src={candidate.imageUrl || "https://cdn.nba.com/headshots/nba/latest/260x190/fallback.png"} className="object-cover" />
-            <AvatarFallback className="text-xs font-black text-slate-500">{candidate.name.substring(0,2)}</AvatarFallback>
-        </Avatar>
-
-        <div className="min-w-0 flex-1">
-          <Badge className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 border mb-1.5" style={{ backgroundColor: `${tc}15`, color: tc, borderColor: `${tc}30` }}>
-            {candidate.teamId}
-          </Badge>
-          <div className="text-base font-black text-white tracking-tight leading-tight truncate pr-6 group-hover:text-cyan-100 transition-colors">
-            {candidate.name}
-          </div>
-          {subStat && (
-            <div className="text-[10px] text-slate-400 font-mono mt-1 leading-snug truncate">
-              {subStat}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-end justify-between relative z-10 bg-black/20 p-3 rounded-xl border border-white/5">
-        <div>
-          <div className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-500">
-            Win Probability
-          </div>
-          <div className="text-2xl font-black font-mono tracking-tighter leading-none mt-1" style={{ color: config.accent, textShadow: `0 0 15px ${hexToRgba(config.accent, 0.4)}` }}>
-            {fmtProb(candidate.prob)}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-500">
-            Implied odds
-          </div>
-          <div className="text-sm font-black font-mono text-white mt-1">
-            {getAmericanOdds(candidate.prob)}
-          </div>
-        </div>
-      </div>
-
-      <ProbBar prob={candidate.prob} accent={config.accent} max={100} />
-    </div>
-  );
-}
-
-function ChaseList({ candidates, config, onPlayerClick }: any) {
-  const chasers = candidates.slice(1, 4);
-  if (!chasers.length) return null;
-  const topChaser = Math.max(...chasers.map((c: any) => c.prob));
-
-  return (
-    <div className="flex flex-col gap-1 mt-2">
-      <div className="text-[9px] font-black uppercase tracking-[0.25em] text-slate-500 px-2 py-1 mb-1">
-        Contenders
-      </div>
-      {chasers.map((c: any, i: number) => (
-        <div 
-          key={c.id || i} 
-          onClick={() => onPlayerClick(c, config)}
-          className="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer hover:bg-white/[0.03] border border-transparent hover:border-white/5 transition-all group"
-        >
-          <div className="text-[10px] font-black font-mono text-slate-600 w-4 text-center group-hover:text-slate-400 transition-colors">
-            {i + 2}
-          </div>
-          <Avatar className="h-10 w-10 border border-white/10 bg-[#030712] shadow-md group-hover:border-white/30 transition-colors">
-             <AvatarImage src={c.imageUrl || "https://cdn.nba.com/headshots/nba/latest/260x190/fallback.png"} className="object-cover" />
-             <AvatarFallback className="text-[9px] font-black">{c.name.substring(0,2)}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-slate-300 truncate leading-none pr-2 group-hover:text-white transition-colors">
-                {c.name}
-              </span>
-              <span className="text-[10px] font-black font-mono shrink-0" style={{ color: config.accent }}>
-                {fmtProb(c.prob)}
-              </span>
-            </div>
-            <div className="h-1 rounded-full bg-[#111] overflow-hidden border border-white/5">
-              <div
-                className="h-full rounded-full transition-all duration-1000 shadow-[0_0_8px_currentColor]"
-                style={{
-                  width: `${topChaser > 0 ? (c.prob / topChaser) * 100 : 0}%`,
-                  backgroundColor: config.accent, color: config.accent
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AwardCard({ awardKey, candidates, onCandidateClick }: any) {
-  const config = AWARD_CONFIG[awardKey];
-  if (!config) return null;
-
-  if (!candidates || candidates.length === 0 || candidates[0].prob === 0) {
-    return <EmptyAwardCard config={config} />;
-  }
-
-  const [favorite, ...rest] = candidates;
-
-  return (
-    <div className="flex flex-col gap-2 rounded-[2rem] border border-white/[0.05] bg-[#0a0f18]/80 backdrop-blur-2xl p-6 shadow-2xl hover:border-white/[0.08] transition-colors duration-500 relative overflow-hidden">
-      <div className="absolute inset-0 shadow-[inset_0_1px_1px_rgba(255,255,255,0.03)] pointer-events-none rounded-[2rem]" />
-      <AwardHeader config={config} />
-      <FavoriteBlock candidate={favorite} config={config} awardKey={awardKey} onClick={onCandidateClick} />
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-white/5 to-transparent my-2" />
-      <ChaseList candidates={candidates} config={config} onPlayerClick={onCandidateClick} />
-    </div>
-  );
-}
-
-// ─── MAIN COMPONENT ────────────────────────────────────────────────────────
-export default function AwardsDashboard() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState("ALL");
-  
-  const [selectedCandidate, setSelectedCandidate] = useState(null);
-  const [selectedConfig, setSelectedConfig] = useState(null);
-
-  useEffect(() => {
-    fetch('/data/nba_standings_projected.json')
-      .then(res => res.json())
-      .then(json => {
-        setData(json.awards);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error("Error loading predictions:", err);
-        setLoading(false);
-      });
-  }, []);
-
-  const openCandidateModal = (candidate: any, config: any) => {
-    setSelectedCandidate(candidate);
-    setSelectedConfig(config);
-  };
-
-  const closeCandidateModal = () => {
-    setSelectedCandidate(null);
-    setSelectedConfig(null);
-  };
-
-  const FILTERS = ["ALL", "MVP", "DPOY", "ROY", "MIP", "6MOY", "COTY", "CPOY"];
-
-  if (loading) {
-    return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center gap-6 animate-in fade-in duration-1000">
-        <div className="relative">
-            <div className="absolute inset-0 bg-cyan-500/20 blur-2xl rounded-full animate-pulse" />
-            <Loader2 className="h-14 w-14 animate-spin text-cyan-400 relative z-10" />
-        </div>
-        <p className="text-[10px] font-black tracking-[0.4em] uppercase text-cyan-400/80 animate-pulse font-mono text-center">
-            Initializing Vegas Quant Engine<br/>
-            <span className="text-[8px] text-cyan-500/50">Running 10,000 Monte Carlo Simulations</span>
-        </p>
-      </div>
-    );
-  }
-
-  if (!data) return <div className="min-h-screen flex items-center justify-center text-white/50 font-bold tracking-widest uppercase text-sm">Failed to sync with Prediction Oracle.</div>;
-
-  const visibleKeys = activeFilter === "ALL" 
-    ? Object.keys(AWARD_CONFIG) 
-    : [activeFilter.toLowerCase()];
-
-  const mvpFav = data.mvp && data.mvp.length > 0 ? data.mvp[0] : null;
-
-  return (
-    <div className="min-h-screen text-foreground pb-24 relative overflow-hidden">
-      
-      <AnimatePresence>
-        {selectedCandidate && selectedConfig && (
-          <CandidateModal 
-            candidate={selectedCandidate} 
-            config={selectedConfig} 
-            onClose={closeCandidateModal} 
-          />
-        )}
-      </AnimatePresence>
-
-      <div className="max-w-[1600px] mx-auto space-y-10 px-4">
-        
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }} className="flex flex-col gap-8 relative z-10">
-          <div className="text-center pt-8">
-            <Badge className="bg-white/[0.02] border-white/[0.08] text-slate-400 font-black text-[9px] uppercase tracking-[0.3em] px-6 py-2 mb-5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.05)] backdrop-blur-xl">
-              Sports Intel Hub · Prediction Engine
-            </Badge>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter uppercase italic text-foreground drop-shadow-2xl">
-              Futures <span className="text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 to-purple-400">Oracle</span>
-            </h1>
-            <p className="mt-4 text-sm text-slate-400 max-w-xl mx-auto font-medium">
-              Powered by advanced Win Probability Added (WPR) models, running 10,000 Monte Carlo simulations alongside historical voter psychology algorithms.
-            </p>
-          </div>
-
-          {mvpFav && (
-            <div className="max-w-xl mx-auto w-full">
-              <div 
-                onClick={() => openCandidateModal(mvpFav, AWARD_CONFIG.mvp)}
-                className="flex items-center gap-6 rounded-[2rem] border border-cyan-500/20 bg-cyan-500/5 px-8 py-6 shadow-[0_0_40px_rgba(34,211,238,0.1)] cursor-pointer hover:bg-cyan-500/10 hover:border-cyan-500/40 transition-all duration-500 group backdrop-blur-md relative overflow-hidden"
-              >
-                <div className="absolute right-0 top-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-[80px] pointer-events-none group-hover:bg-cyan-500/20 transition-colors duration-700" />
-                
-                <Avatar className="h-20 w-20 md:h-24 md:w-24 border-2 border-cyan-500/40 shadow-[0_0_20px_rgba(34,211,238,0.2)] bg-[#030712] group-hover:scale-105 transition-transform duration-500 z-10">
-                    <AvatarImage src={mvpFav.imageUrl} className="object-cover" />
-                    <AvatarFallback className="text-white/50 font-black">{mvpFav.name.substring(0,2)}</AvatarFallback>
-                </Avatar>
-
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Crown className="w-4 h-4 text-cyan-400 animate-pulse" />
-                    <div className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">
-                      Overall MVP Favorite
-                    </div>
-                  </div>
-                  <div className="text-2xl md:text-3xl font-black text-white leading-none tracking-tight group-hover:text-cyan-50 transition-colors">{mvpFav.name}</div>
-                  <div className="flex items-center gap-3 mt-3">
-                    <Badge className="bg-cyan-500/20 text-cyan-300 border-none font-mono text-xs md:text-sm font-black px-3 py-1">
-                        {fmtProb(mvpFav.prob)}
-                    </Badge>
-                    <span className="text-xs font-black text-slate-500 uppercase tracking-widest font-mono">
-                        {getAmericanOdds(mvpFav.prob)}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className="ml-auto hidden md:flex">
-                    <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center border border-white/10 group-hover:bg-cyan-500/20 group-hover:border-cyan-500/50 transition-colors">
-                        <Maximize2 className="w-4 h-4 text-white/50 group-hover:text-cyan-400" />
-                    </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-center w-full max-w-5xl mx-auto border-t border-white/[0.05] pt-8 mt-4">
-             <div className="flex flex-wrap justify-center gap-2 w-full bg-white/[0.02] border border-white/[0.05] p-1.5 rounded-2xl shadow-inner backdrop-blur-md">
-                {FILTERS.map((f) => {
-                  const active = f === activeFilter;
-                  const config = f !== "ALL" ? AWARD_CONFIG[f.toLowerCase()] : null;
-                  const accentColor = config?.accent ?? "#22d3ee";
-                  
-                  return (
-                    <button
-                      key={f}
-                      onClick={() => setActiveFilter(f)}
-                      className={`px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 flex items-center gap-2 ${
-                        active 
-                          ? 'text-white shadow-md border' 
-                          : 'text-slate-500 hover:text-slate-300 hover:bg-white/5 border border-transparent'
-                      }`}
-                      style={active ? { backgroundColor: `${accentColor}20`, borderColor: `${accentColor}40`, color: accentColor } : {}}
-                    >
-                      {f !== "ALL" && config?.icon && <config.icon className="w-3.5 h-3.5" />}
-                      {f === "ALL" ? "Global Board" : f}
-                    </button>
-                  );
-                })}
-             </div>
-          </div>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative z-10">
-          {visibleKeys.map((key) => (
-            <AwardCard 
-              key={key} 
-              awardKey={key} 
-              candidates={data[key]} 
-              onCandidateClick={openCandidateModal} 
-            />
-          ))}
-        </motion.div>
-
-        <div className="mt-16 border-t border-white/[0.05] pt-8 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-          <div className="flex items-start gap-4 max-w-2xl bg-white/[0.02] p-4 rounded-2xl border border-white/5">
-            <AlertCircle className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
-            <p className="text-[10px] text-slate-400 leading-relaxed uppercase tracking-widest font-bold font-mono">
-              Disclaimer: Projections are algorithmically generated by the WPR model utilizing 30 years of historical voter psychology. 
-              Variances ($\sigma=4.0$) are injected to account for narrative shifts and injuries. Not guaranteed predictive outcomes.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-[10px] uppercase font-mono text-slate-500 font-black bg-[#0a0f18] px-5 py-3 rounded-xl border border-white/5 shadow-inner">
-            <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_#10b981]" />
-            <span>MODEL SYNCED · {new Date().toLocaleDateString("en-US", { month:"short", day:"2-digit", year:"numeric" })}</span>
-          </div>
-        </div>
-
-      </div>
+      <Panel title={`Tested on ${e.temporadas} seasons`} note={`${e.desde} to ${e.hasta}, without the one the pandemic stopped. At seven moments of each season we projected everything that was left, without looking ahead, and compared.`}>
+        <table className="w-full text-sm"><thead><tr className="border-b border-white/10 text-right align-bottom text-xs text-muted-foreground"><th className="pb-2 text-left font-medium">Games played</th><th className="pb-2 pl-2 font-medium sm:pl-3">Average miss, in wins</th><th className="pb-2 pl-2 font-medium sm:pl-3">Miss at the same pace</th><th className="pb-2 pl-2 font-medium sm:pl-3">Inside our range</th><th className="pb-2 pl-2 font-medium sm:pl-3">Chance given to champion</th></tr></thead>
+          <tbody className="font-mono">{e.momentos.map((m) => <tr key={m.partidos} className={cn("border-b border-white/[0.05] text-right last:border-0", m === closest && "bg-cyan-400/[0.07]")}><th scope="row" className="py-2 text-left font-sans font-bold text-white">{m.partidos === 0 ? <><span className="hidden sm:inline">Before opening night</span><span className="sm:hidden">None</span></> : m.partidos}{m === closest && <span className="ml-1.5 text-xs font-normal text-cyan-300 sm:ml-2"><span className="hidden sm:inline">about </span>now</span>}</th><td className="font-black text-white">{m.error.toFixed(1)}</td><td className="text-white/70">{m.ritmoActual.toFixed(1)}</td><td className="text-white/90">{Math.round(100 * m.dentro80)}%</td><td className="text-white/90">{Math.round(100 * m.campeon)}%</td></tr>)}</tbody></table>
+        <p className="mt-4 max-w-3xl text-xs leading-relaxed text-muted-foreground">"Same pace" is what you get by keeping each team's winning percentage until the end. The range should hold about 80% of the records. With {e.temporadas} champions, title chances are the least certain part of the test. The settings were tuned on these same seasons, so expect slightly larger misses in new ones. Last calculated {formatDateTime(data.updated, timeZone)}.</p>
+      </Panel>
     </div>
   );
 }

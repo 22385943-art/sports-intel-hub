@@ -7,13 +7,13 @@
  *    de la elección: si sale una bola suya, baja al primer puesto permitido.
  * Fuente: https://www.hoopsrumors.com/2026/05/nbas-board-of-governors-approves-3-2-1-lottery-reform-plan.html
  */
+import limits from "../../scripts/nba/lib/sorteo-limites.json";
+
 export const LOTTERY_DRAFTS = { first: 2027, last: 2029 };
 
 interface Limits { noFirst: string[]; noTopFive: string[] }
-/** Franquicias con límites en cada sorteo, por lo que eligieron en los dos drafts anteriores. Hay que añadir una línea cada verano. */
-const LIMITS: Record<number, Limits> = {
-  2027: { noFirst: ["WAS"], noTopFive: ["UTA"] }, // Washington eligió 1.º en 2026; Utah, 5.º en 2025 y 2.º en 2026
-};
+/** Franquicias con límites en cada sorteo. El robot usa el mismo archivo para simular la temporada. */
+const LIMITS = limits as unknown as Record<number, Limits>;
 export const lotteryLimits = (draft: number): Limits | null => LIMITS[draft] ?? null;
 
 export interface LotteryRow { abbreviation: string; conference: string; rank: number; wins: number; losses: number; winPct: number; ppg: number; oppPpg: number }

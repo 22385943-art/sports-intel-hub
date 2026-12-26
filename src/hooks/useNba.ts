@@ -24,6 +24,10 @@ export const useGameIndex = (enabled = true) => useQuery({ queryKey: ["nba", "ga
 /** Pronósticos: el robot los revisa cada hora los días de partido. */
 export const useForecasts = () => useQuery({ queryKey: ["nba", "forecasts"], queryFn: nbaService.getForecasts, staleTime: 300_000, refetchInterval: 600_000 });
 
+/** Proyección de la temporada y su evolución. Se rehace con cada tanda de partidos y con cada cambio en las bajas. */
+export const useProjection = (enabled = true) => useQuery({ queryKey: ["nba", "projection"], queryFn: nbaService.getProjection, staleTime: 600_000, enabled });
+export const useProjectionHistory = () => useQuery({ queryKey: ["nba", "projection-history"], queryFn: nbaService.getProjectionHistory, staleTime: 600_000 });
+
 export const useRecords = () => useQuery({ queryKey: ["nba", "records"], queryFn: nbaService.getRecords, staleTime: Infinity });
 
 /** Parte de lesiones de esta temporada, por jugador, con la fecha en que se publicó. */

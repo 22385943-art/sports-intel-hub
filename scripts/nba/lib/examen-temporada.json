@@ -1,0 +1,151 @@
+{
+ "temporadas": 14,
+ "desde": "2011-12",
+ "hasta": "2025-26",
+ "veces": 2000,
+ "momentos": [
+  {
+   "partidos": 0,
+   "equipos": 420,
+   "error": 6.69,
+   "ritmoActual": 9.95,
+   "dentro80": 0.824,
+   "ancho80": 21,
+   "brierPlayoffs": 0.1564,
+   "campeon": 0.219,
+   "campeonGeometrica": 0.147,
+   "finalistas": 0.281,
+   "puestoCampeon": 3.4
+  },
+  {
+   "partidos": 10,
+   "equipos": 420,
+   "error": 5.41,
+   "ritmoActual": 8.76,
+   "dentro80": 0.843,
+   "ancho80": 18.1,
+   "brierPlayoffs": 0.1335,
+   "campeon": 0.272,
+   "campeonGeometrica": 0.205,
+   "finalistas": 0.334,
+   "puestoCampeon": 1.9
+  },
+  {
+   "partidos": 20,
+   "equipos": 420,
+   "error": 4.9,
+   "ritmoActual": 6.47,
+   "dentro80": 0.84,
+   "ancho80": 15.6,
+   "brierPlayoffs": 0.1211,
+   "campeon": 0.274,
+   "campeonGeometrica": 0.194,
+   "finalistas": 0.306,
+   "puestoCampeon": 2.4
+  },
+  {
+   "partidos": 31,
+   "equipos": 420,
+   "error": 4.2,
+   "ritmoActual": 5.05,
+   "dentro80": 0.838,
+   "ancho80": 13,
+   "brierPlayoffs": 0.1064,
+   "campeon": 0.252,
+   "campeonGeometrica": 0.194,
+   "finalistas": 0.322,
+   "puestoCampeon": 2.1
+  },
+  {
+   "partidos": 41,
+   "equipos": 420,
+   "error": 3.49,
+   "ritmoActual": 3.95,
+   "dentro80": 0.812,
+   "ancho80": 10.6,
+   "brierPlayoffs": 0.0913,
+   "campeon": 0.32,
+   "campeonGeometrica": 0.236,
+   "finalistas": 0.347,
+   "puestoCampeon": 2.1
+  },
+  {
+   "partidos": 55,
+   "equipos": 420,
+   "error": 2.33,
+   "ritmoActual": 2.52,
+   "dentro80": 0.86,
+   "ancho80": 7.4,
+   "brierPlayoffs": 0.0677,
+   "campeon": 0.312,
+   "campeonGeometrica": 0.208,
+   "finalistas": 0.407,
+   "puestoCampeon": 2.5
+  },
+  {
+   "partidos": 68,
+   "equipos": 420,
+   "error": 1.32,
+   "ritmoActual": 1.51,
+   "dentro80": 0.914,
+   "ancho80": 4.4,
+   "brierPlayoffs": 0.0486,
+   "campeon": 0.272,
+   "campeonGeometrica": 0.212,
+   "finalistas": 0.381,
+   "puestoCampeon": 2.4
+  }
+ ],
+ "playoffs": [
+  [
+   0.019,
+   0.011,
+   662
+  ],
+  [
+   0.144,
+   0.141,
+   177
+  ],
+  [
+   0.247,
+   0.274,
+   168
+  ],
+  [
+   0.353,
+   0.348,
+   164
+  ],
+  [
+   0.449,
+   0.4,
+   150
+  ],
+  [
+   0.549,
+   0.551,
+   156
+  ],
+  [
+   0.652,
+   0.654,
+   188
+  ],
+  [
+   0.75,
+   0.74,
+   250
+  ],
+  [
+   0.851,
+   0.865,
+   267
+  ],
+  [
+   0.976,
+   0.987,
+   758
+  ]
+ ]
+}

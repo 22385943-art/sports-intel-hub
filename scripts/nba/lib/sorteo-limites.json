@@ -1,0 +1,4 @@
+{
+  "_": "Franquicias con límites en cada sorteo del draft, por lo que eligieron en los dos anteriores. Hay que añadir una línea cada verano. 2027: Washington eligió 1.º en 2026; Utah, 5.º en 2025 y 2.º en 2026.",
+  "2027": { "noFirst": ["WAS"], "noTopFive": ["UTA"] }
+}

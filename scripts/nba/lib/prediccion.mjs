@@ -98,9 +98,12 @@ export function crearMotor(guardado) {
     liga.temp = fin;
   }
 
-  /** Lo que se sabe antes de un partido. `plantel`: [visitantes, locales], cada jugador con su probabilidad de jugar. */
-  function previa({ fin, dia, L, V, neutral = false, tipo = 'regular' }, plantel, edad = () => null) {
-    cambioDeTemporada(fin);
+  /**
+   * Lo que se sabe antes de un partido. `plantel`: [visitantes, locales], cada jugador con su probabilidad de jugar.
+   * `sabido`: último día con información, si el partido está lejos; `pleno`: ya habrá recuperado sus minutos tras la lesión.
+   */
+  function previa({ fin, dia, L, V, neutral = false, tipo = 'regular' }, plantel, edad = () => null, sabido = dia) {
+    cambioDeTemporada(fin); const hoy = Math.min(dia, sabido);
     const H = equipo(L), W = equipo(V), cancha = neutral ? 0 : liga.cancha, ritmo = liga.ritmo + H.r + W.r;
     const eH = liga.mu + H.o - W.d + cancha / 2, eW = liga.mu + W.o - H.d - cancha / 2;
     const descanso = (e) => (e.dias.length ? Math.min(dia - e.dias.at(-1), 6) : 6), viaje = (e) => (e.sitio && !neutral && descanso(e) < 5 ? distancia(LUGAR[e.sitio], LUGAR[L]) : 0);
@@ -109,7 +112,7 @@ export function crearMotor(guardado) {
       L, V, tipo, neutral, casa: lado(H), fuera: lado(W), ritmo, cancha: cancha * ritmo / 100, base: (eH - eW) * ritmo / 100, total: (eH + eW) * ritmo / 100, rapida: (H.o2 - W.d2 - W.o2 + H.d2) * ritmo / 100,
       husos: neutral ? 0 : Math.abs(LUGAR[W.sitio ?? V][2] - LUGAR[L][2]), altura: !neutral && (L === 'DEN' || L === 'UTA') ? 1 : 0,
       propias: liga.t.map((l, i) => [l.mu + H.t[i][0] + W.t[i][0], l.ritmo + H.t[i][1] + W.t[i][1]]), habitual: [W.hab, H.hab],
-      j: plantel.map((l) => l.map(({ id, prob }) => { const P = ficha(id, dia), t = new Float64Array(NQ); for (let s = 0; s < NS; s++) t[s] = 36 * tasa(P, s); t[NS] = P.b * .75; return { id, prob, t, x: minutos(P, dia), edad: edad(id) ?? 27 }; })), // el valor propio va por 48 minutos; aquí, por 36
+      j: plantel.map((l) => l.map(({ id, prob, pleno }) => { const P = ficha(id, hoy), t = new Float64Array(NQ), x = minutos(P, hoy); for (let s = 0; s < NS; s++) t[s] = 36 * tasa(P, s); t[NS] = P.b * .75; if (pleno) x[4] = 0; return { id, prob, t, x, edad: edad(id) ?? 27 }; })), // el valor propio va por 48 minutos; aquí, por 36
     };
   }
 

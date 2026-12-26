@@ -16,6 +16,7 @@ export type { AwardKey, AwardRace, Career, CareerSeason, Franchise, FranchiseSea
 export { availableSeasons, currentSeason, getSeasonStatus, hasLineups, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
 export { nbaDay } from "./nba/live";
 export * from "./nba/forecast";
+export * from "./nba/projections";
 export * from "./nba/metrics";
 export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
 export { teamColor } from "./nba/teams";
@@ -277,6 +278,10 @@ class NBAService {
 
   /** Pronósticos de los próximos partidos y marcador de aciertos de esta temporada. */
   getForecasts = () => data.loadForecasts();
+  /** Proyección de la temporada: victorias, puestos, eliminatorias y sorteo, tras simular lo que queda. */
+  getProjection = () => data.loadProjection();
+  /** Cómo ha ido cambiando esa proyección desde el primer día. */
+  getProjectionHistory = () => data.loadProjectionHistory();
 
   // ── En directo ───────────────────────────────────────────────────────────────
   /** Partidos de un día (AAAA-MM-DD, hora de la costa este). Lanza un error si ESPN no responde. */
