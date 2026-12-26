@@ -3,6 +3,7 @@
  *   public/data/temporadas/carreras/<0-9>.json   temporada a temporada de cada jugador (repartido por la última cifra de su identificador)
  *   public/data/temporadas/records.json          mejores temporadas y carreras de cada métrica avanzada desde 1996-97, y la cifra normal en cada nivel de jugador
  *   public/data/temporadas/franquicias.json      temporada a temporada de cada franquicia desde 1996-97, sus Finales desde 1947 y las mejores temporadas de sus jugadores
+ *   public/data/temporadas/juegos.json           equipos y logros de cada jugador y promociones de novatos, para los juegos
  *   datos/nombres-historicos.json                para reconocer a quien está en plantilla y todavía no ha debutado esta temporada
  * El robot los rehace solo al empezar una temporada nueva. A mano: node scripts/nba/historico/indices.mjs [último año, p. ej. 2026]
  */
@@ -43,6 +44,17 @@ const NIVELES = { rotacion: (j, parte) => j.stats.mpg >= 15 && j.stats.gp >= 33 
 const mediana = (l) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
 const redondo = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
+// ── Juegos ─────────────────────────────────────────────────────────────────────
+const premio = (texto) => (j) => new RegExp(`(^|, )${texto}(,|$)`).test(j.awards ?? ''), media41 = (k, minimo) => (j, parte) => j.stats.gp >= 41 * parte && j.stats[k] >= minimo;
+/** Lo que un jugador puede haber conseguido en una temporada terminada. Las medias piden la mitad de los partidos; los porcentajes, el mínimo oficial. */
+const LOGROS = {
+  mvp: premio('MVP-1'), dpoy: premio('DPOY-1'), roy: premio('ROY-1'), smoy: premio('6MOY-1'), mip: premio('MIP-1'), nba: premio('NBA\\d'), def: premio('DEF\\d'), as: premio('AS'),
+  p20: media41('ppg', 20), r10: media41('rpg', 10), a7: media41('apg', 7), s2: media41('spg', 2), b2: media41('bpg', 2),
+  t200: (j) => j.totals.tpm >= 200, t40: (j, parte) => j.totals.tpm >= 82 * parte && j.stats.threePct >= 40, l90: (j, parte) => j.totals.ftm >= 125 * parte && j.stats.ftPct >= 90, c50: (j, parte) => j.totals.fgm >= 300 * parte && j.stats.fgPct >= 50,
+};
+/** [1997, 1998, 2003] → "97-98 03" */
+const tramos = (anios) => anios.reduce((l, a) => { const u = l.at(-1); if (u && u[1] === a - 1) u[1] = a; else l.push([a, a]); return l; }, []).map(([a, b]) => [...new Set([a, b])].map((x) => String(x).slice(2)).join('-')).join(' ');
+
 // ── Franquicias ────────────────────────────────────────────────────────────────
 const DE_FRANQUICIA = ['temporada', 'siglas', 'nombre', 'v', 'd', 'offRtg', 'defRtg', 'netRtg', 'adjNet', 'pace', 'ovr', 'puestoOff', 'puestoDef', 'puestoNet'];
 /** Nombres antiguos de las franquicias actuales. Los Bullets campeones de 1948, los Stags y los Capitols desaparecieron. */
@@ -68,6 +80,7 @@ export function construirIndices(ultima) {
   const partes = Array.from({ length: 10 }, () => ({})), nombres = {}, marcas = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, []])), carreras = new Map();
   const niveles = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, Object.fromEntries(Object.keys(NIVELES).map((n) => [n, []]))]));
   const franquicias = Object.fromEntries(EQUIPOS.map((e) => [e.abbr, { filas: [], finales: [], mejores: [] }])), porId = new Map(EQUIPOS.map((e) => [e.id, e.abbr]));
+  const deJuegos = new Map();
   let filas = 0;
   for (let fin = 1997; fin <= ultima; fin++) {
     const t = nombreTemporada(fin), d = leer(path.join(PUBLICO, t, 'jugadores.json'));
@@ -86,6 +99,10 @@ export function construirIndices(ultima) {
       if (ya) ya.hasta = fin; else h.push({ id: j.id, desde: fin, hasta: fin });
 
       const parte = Math.min(1, (jugados.get(j.teamId) ?? 82) / 82);
+      const u = deJuegos.get(j.id) ?? deJuegos.set(j.id, { equipos: {}, logros: new Set(), vorp: 0, novato: j.rookie ? { fin, equipo: j.teams.map((e) => casa.get(e)).join('/'), edad: j.age, gp: s.gp, min: s.min, mpg: s.mpg, ppg: s.ppg, rpg: s.rpg, apg: s.apg, spg: s.spg, bpg: s.bpg, ts: a.ts } : null }).get(j.id);
+      u.nombre = j.name; u.vorp += a.vorp ?? 0;
+      for (const e of new Set(j.teams.map((x) => casa.get(x)))) (u.equipos[e] ??= []).push(fin);
+      for (const [l, vale] of Object.entries(LOGROS)) if (vale(j, parte)) u.logros.add(l);
       const k = carreras.get(j.id) ?? carreras.set(j.id, { id: j.id, min: 0, fgm: 0, fga: 0, tpm: 0, fta: 0, pts: 0, ws: 0, vorp: 0, sumas: {}, pesos: {}, primera: {}, ultima: {} }).get(j.id);
       k.nombre = j.name; k.min += s.min; k.ws += a.ws ?? 0; k.vorp += a.vorp ?? 0;
       for (const c of ['fgm', 'fga', 'tpm', 'fta', 'pts']) k[c] += j.totals[c];
@@ -110,6 +127,14 @@ export function construirIndices(ultima) {
     temporadas: Object.fromEntries(Object.entries(marcas).map(([k, l]) => [k, l.sort((a, b) => b[4] - a[4]).slice(0, 10)])),
     carreras: Object.fromEntries(Object.entries(METRICAS).map(([k, m]) => [k, deCarrera(k, m)])),
     niveles: Object.fromEntries(Object.entries(niveles).map(([k, n]) => [k, Object.fromEntries(Object.entries(n).map(([x, l]) => [x, redondo(mediana(l), METRICAS[k].decimales)]))])),
+  });
+  // Promociones con al menos tres temporadas jugadas: las seis mejores carreras y los novatos con más minutos.
+  const PROMOCION = ['id', 'equipo', 'edad', 'gp', 'mpg', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'ts', 'vorp'], promociones = {}, novatos = [...deJuegos].map(([id, u]) => ({ id, vorp: redondo(u.vorp), ...u.novato })).filter((n) => n.fin && n.fin <= ultima - 2);
+  for (const n of novatos) (promociones[nombreTemporada(n.fin)] ??= []).push(n);
+  for (const [t, l] of Object.entries(promociones)) promociones[t] = [...new Set([...[...l].sort((x, y) => y.vorp - x.vorp).slice(0, 6), ...[...l].sort((x, y) => y.min - x.min).slice(0, 14)])].slice(0, 16).map((n) => PROMOCION.map((k) => n[k]));
+  escribir(path.join(PUBLICO, 'juegos.json'), {
+    desde: nombreTemporada(1997), hasta: nombreTemporada(ultima), columnasPromocion: PROMOCION, promociones,
+    jugadores: Object.fromEntries([...deJuegos].map(([id, u]) => [id, [u.nombre, Object.entries(u.equipos).map(([e, l]) => `${e} ${tramos(l)}`).join(','), [...u.logros].join(' ')]])),
   });
   return { jugadores: carreras.size, filas };
 }

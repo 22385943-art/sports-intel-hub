@@ -19,6 +19,8 @@ export function useLeague(season = currentSeason()) {
 
 export const useAwards = () => useQuery({ queryKey: ["nba", "awards"], queryFn: nbaService.getAwards, staleTime: Infinity });
 
+export const useGameIndex = (enabled = true) => useQuery({ queryKey: ["nba", "games"], queryFn: nbaService.getGameIndex, staleTime: Infinity, enabled });
+
 export const useRecords = () => useQuery({ queryKey: ["nba", "records"], queryFn: nbaService.getRecords, staleTime: Infinity });
 
 /** Parte de lesiones de esta temporada, por jugador, con la fecha en que se publicó. */

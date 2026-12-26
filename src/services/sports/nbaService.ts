@@ -271,6 +271,8 @@ class NBAService {
   getAwards = () => data.loadAwards();
   /** Mejores temporadas y carreras desde 1996-97, calculadas con nuestros propios datos. */
   getRecords = () => data.loadRecords();
+  /** Equipos y logros de cada jugador desde 1996-97, para los juegos. */
+  getGameIndex = () => data.loadGameIndex();
 
   // ── En directo ───────────────────────────────────────────────────────────────
   /** Partidos de un día (AAAA-MM-DD, hora de la costa este). Lanza un error si ESPN no responde. */

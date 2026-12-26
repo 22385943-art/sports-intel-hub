@@ -1,4 +1,5 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
+import type { GameIndex } from "./games";
 import type { AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
 const BASE = `${import.meta.env.BASE_URL}data/temporadas`;
@@ -84,6 +85,7 @@ export const loadInjuries = () => loadFile<{ actualizado: string; filas: InjuryR
 export interface Rosters { actualizado: string; equipos: Record<string, { entrenador: string | null; jugadores: any[] }> }
 export const loadRosters = () => loadFile<Rosters>(`${currentSeason()}/plantillas.json`);
 export const loadAwards = () => loadFile<AwardRace>(`${currentSeason()}/premios.json`);
+export const loadGameIndex = () => loadFile<GameIndex>("juegos.json");
 export const loadRecords = () => loadFile<Records>("records.json");
 export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; partidos: any[][]; jugadores: Record<string, any[][]> }>(`${currentSeason()}/registro/${team}.json`);
 export const loadShots = (team: string) => loadFile<{ partidos: string[]; jugadores: Record<string, number[][]>; rival: number[][] }>(`${currentSeason()}/tiros/${team}.json`);
