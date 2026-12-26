@@ -190,10 +190,21 @@ Pérdida media dejando fuera cada temporada (menos es mejor), y veces que ganó 
 | Mayor mejora | 2,581 · 82 de 261 | 2,442 · 86 de 261 |
 
 Las facetas se eligieron mirando estas mismas pruebas, así que la mejora real será algo menor. Probado y descartado: el premio del año
-anterior en el MVP, la mejora del equipo, y los puntos encajados con y sin él para el defensor (no acierta más). Los tiros punteados,
-los balones divididos y el acierto permitido sí los publica la NBA
-(`leaguehustlestatsplayer` y `leaguedashptdefend`), pero su servidor no responde a nuestras peticiones automáticas (comprobado el
-2026-12-26), así que todavía no entran en la fórmula.
+anterior en el MVP, la mejora del equipo, y los puntos encajados con y sin él para el defensor (no acierta más).
+
+**Tiros punteados, balones divididos, desvíos y faltas en ataque provocadas** (`leaguehustlestatsplayer`): probados el 2026-12-26 con los
+datos finales de 2021-22 a 2025-26 que hay en `SIMULATOR_BACKEND/omni_core/data/gold`, añadidos a la fórmula y juzgando cada temporada con
+pesos que no la habían visto. No entran, porque todos empeoran la pérdida del ganador (2,352 sin ellos):
+
+| Se añade | Pérdida | | Se añade | Pérdida |
+|---|---|---|---|---|
+| Balones divididos | 2,390 | | Punteados y divididos | 2,546 |
+| Desvíos | 2,401 | | Los cuatro | 2,719 |
+| Faltas en ataque | 2,476 | | Punteados sobre lo esperado | 2,400 |
+| Tiros punteados | 2,502 | | | |
+
+Son solo cinco votaciones, y de 2025-26 se conoce solo el ganador: basta para no añadirlos, no para decir que no importan. El acierto permitido
+(`leaguedashptdefend`) no se ha probado por falta de datos. El servidor de la NBA no respondió a nuestras peticiones automáticas ese día.
 
 ## Medias finales de cada jugador
 
