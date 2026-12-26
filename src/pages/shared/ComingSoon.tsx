@@ -1,16 +1,14 @@
-import { useSport } from "@/contexts/SportContext";
 import { Construction } from "lucide-react";
+import { Link } from "react-router-dom";
+import { EmptyState } from "@/components/shared/States";
+import { useSport } from "@/contexts/SportContext";
 
 export default function ComingSoon() {
   const { sportConfig } = useSport();
-
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-      <Construction className="h-16 w-16 text-muted-foreground" />
-      <h1 className="text-2xl font-semibold">{sportConfig.name} Module</h1>
-      <p className="text-muted-foreground text-center max-w-md">
-        This module is under development. Check back soon for full {sportConfig.name} analytics.
-      </p>
-    </div>
+    <EmptyState icon={Construction} title={`${sportConfig.name} is coming soon`} className="my-16">
+      <p>This section will open when it runs on real, verified data.</p>
+      <Link to="/nba" className="mt-4 inline-block font-bold text-primary underline underline-offset-4 hover:text-primary/80">Go to the NBA section</Link>
+    </EmptyState>
   );
 }

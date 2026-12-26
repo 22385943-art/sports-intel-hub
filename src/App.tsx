@@ -1,43 +1,26 @@
-import { useEffect } from "react";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import SportLayout from "@/pages/shared/SportLayout";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
+import SportLayout from "@/pages/shared/SportLayout";
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 60_000 } } });
 
-const queryClient = new QueryClient();
-
-const App = () => {
-  // 🚀 MODO WAR ROOM FORZADO: Bloqueamos la app en Dark Mode permanentemente
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-    document.documentElement.classList.remove("light");
-    // Opcional: Forzar en el localStorage por si el botón de Lovable intenta leerlo
-    localStorage.setItem("theme", "dark");
-    localStorage.setItem("vite-ui-theme", "dark");
-  }, []);
-
-  return (
+const App = () => (
+  <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Redirect root to default sport */}
             <Route path="/" element={<Navigate to="/nba" replace />} />
-            {/* Dynamic sport routing */}
             <Route path="/:sport/*" element={<SportLayout />} />
-            {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
-  );
-};
+  </ErrorBoundary>
+);
 
 export default App;

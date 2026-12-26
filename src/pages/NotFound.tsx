@@ -1,24 +1,14 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Compass } from "lucide-react";
+import { Link } from "react-router-dom";
+import { EmptyState } from "@/components/shared/States";
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </a>
-      </div>
-    </div>
-  );
-};
+const NotFound = () => (
+  <div className="flex min-h-[70vh] items-center justify-center p-6">
+    <EmptyState icon={Compass} title="Page not found" className="w-full max-w-lg">
+      <p>This address does not exist. It may have changed or been mistyped.</p>
+      <Link to="/nba" className="mt-4 inline-block font-bold text-primary underline underline-offset-4 hover:text-primary/80">Go to the NBA dashboard</Link>
+    </EmptyState>
+  </div>
+);
 
 export default NotFound;
