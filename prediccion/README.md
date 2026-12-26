@@ -173,3 +173,27 @@ temporada y calcula a diario `desarrollo.json` con la proyección de toda la lig
 
 `instantaneas.mjs` reconstruye cómo iba cada temporada en varios momentos y `aprender.py --guardar` aprende de las
 votaciones reales de 1996-97 a 2025-26. Los pesos van a `scripts/nba/lib/pesos-premios.json`.
+
+Cada premio se mira por **facetas** (producción, impacto avanzado, el equipo con y sin él, defensa, victorias, disponibilidad...). Dentro
+de una faceta todas las estadísticas pesan igual y los votos deciden cuánto pesa cada faceta, siempre a favor. Con 30 votaciones, dejar
+suelta cada estadística acierta menos en temporadas no vistas. Las calcula `scripts/nba/lib/impacto.mjs`, el mismo código para el
+entrenamiento y para el robot: el on/off y el balance con y sin cada jugador salen del más/menos de las actas, que está desde 1996-97.
+
+Pérdida media dejando fuera cada temporada (menos es mejor), y veces que ganó el favorito sumando nueve momentos de cada temporada:
+
+| Premio | Fórmula anterior | Con facetas |
+|---|---|---|
+| MVP | 1,361 · 147 de 270 | 1,302 · 148 de 270 |
+| Mejor defensor | 2,316 · 108 de 268 | 2,250 · 128 de 268 |
+| Sexto hombre | 1,384 · 143 de 270 | 1,361 · 149 de 270 |
+| Novato | 0,819 · 177 de 231 | 0,810 · 173 de 231 |
+| Mayor mejora | 2,581 · 82 de 261 | 2,442 · 86 de 261 |
+
+Las facetas se eligieron mirando estas mismas pruebas, así que la mejora real será algo menor. Probado y descartado: el premio del año
+anterior en el MVP, la mejora del equipo, y los puntos encajados con y sin él para el defensor (no acierta más). Los tiros punteados,
+los balones divididos y el acierto permitido son del seguimiento por cámaras de la NBA y no están en ninguna fuente accesible.
+
+## Medias finales de cada jugador
+
+`node prediccion/jugadores/final.mjs --guardar` aprende y examina con qué medias acabará cada jugador (`scripts/nba/lib/final.mjs`,
+pesos en `pesos-final.json`), partiendo de lo que lleva y de lo que se espera de los partidos que le quedan.

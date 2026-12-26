@@ -19,7 +19,7 @@ import { jugadoresPorMes, pesos, pronosticar } from './lib/pronosticos.mjs';
 import { finalJugadores, proyectar, SIGLAS } from './lib/proyecciones.mjs';
 import { desarrollo } from './lib/desarrollo.mjs';
 import { comprobar } from './lib/comprobar.mjs';
-import { carreraPremios, historiaPremios } from './lib/premios.mjs';
+import { FORMULAS, carreraPremios, defensaConYSin, historiaPremios } from './lib/premios.mjs';
 import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
 import { construirIndices } from './historico/indices.mjs';
 
@@ -138,11 +138,16 @@ if (fallos.length) {
 }
 
 // 7. Carrera por los premios ──────────────────────────────────────────────────────
-const anterior = path.join(PUBLICO, nombreTemporada(T.fin - 1)), estrellas = new Set();
-for (let i = 0; i < 10; i++) { const c = leer(path.join(PUBLICO, 'carreras', `${i}.json`)), k = c?.columnas.indexOf('premios'); for (const [id, j] of Object.entries(c?.jugadores ?? {})) if (j.filas.some((f) => /(^|, )(AS|NBA\d)/.test(f[k] ?? ''))) estrellas.add(id); }
+const anterior = path.join(PUBLICO, nombreTemporada(T.fin - 1)), estrellas = new Set(), debutantes = new Set(), ganadores = Object.fromEntries(Object.keys(FORMULAS).map((p) => [p, new Map()]));
+for (let i = 0; i < 10; i++) { const c = leer(path.join(PUBLICO, 'carreras', `${i}.json`)), k = c?.columnas.indexOf('premios'); for (const [id, j] of Object.entries(c?.jugadores ?? {})) {
+  if (j.filas.some((f) => /(^|, )(AS|NBA\d)/.test(f[k] ?? ''))) estrellas.add(id);
+  if (j.filas.every((f) => f[0] === nombreTemporada(T.fin - 1))) debutantes.add(id);
+  for (const f of j.filas) for (const [, p] of (f[k] ?? '').matchAll(/(?:^|, )(MVP|DPOY|6MOY|ROY|MIP)-1(?=,|$)/g)) { const l = ganadores[p].get(id) ?? []; if (!l.includes(f[0])) l.push(f[0]); ganadores[p].set(id, l); }
+} }
 const contexto = {
   actas: validas, total: cal.filter((p) => p.tipo === 'regular' && p.cuenta).length, entrenadores: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, plantillas[i].entrenador])),
-  previos: new Map(desdeColumnas(leer(path.join(anterior, 'jugadores.json'))).filter((j) => j.stats.min >= 300).map((j) => [j.id, { ppg: j.stats.ppg, estrella: estrellas.has(j.id) }])),
+  previos: new Map(desdeColumnas(leer(path.join(anterior, 'jugadores.json'))).filter((j) => j.stats.min >= 300).map((j) => [j.id, { ppg: j.stats.ppg, rpg: j.stats.rpg, apg: j.stats.apg, mpg: j.stats.mpg, ts: j.adv.ts, bpm: j.adv.bpm, novato: debutantes.has(j.id), estrella: estrellas.has(j.id) }])),
+  ganadores, anterior: nombreTemporada(T.fin - 1), defensa: (j) => (j.teams?.length > 1 ? null : defensaConYSin(info.pbp?.get(j.id), pbpEquipos?.get(j.teamId))),
   victoriasPrevias: new Map(desdeColumnas(leer(path.join(anterior, 'equipos.json'))).map((e) => [e.id, e.winPct])),
 };
 const rutaSemanas = path.join(dirTrabajo, 'premios-semanas.json'), semanas = historiaPremios(validas, info, contexto, leer(rutaSemanas, []));

@@ -104,14 +104,20 @@ export interface Shot { x: number; y: number; made: boolean; value: number }
 /** Aciertos e intentos de toda la liga en cada zona de tiro. */
 export type ZoneTotals = Record<string, [made: number, attempts: number]>;
 
-export interface AwardCandidate { id: string; prob?: number; /** Partidos que ya cuentan para la regla de los 65. */ cuentan?: number; /** Partidos que aún se puede perder. */ margen?: number; antes?: number }
+export interface AwardCandidate { id: string; prob?: number; /** Partidos que ya cuentan para la regla de los 65. */ cuentan?: number; /** Partidos que aún se puede perder. */ margen?: number; antes?: number;
+  /** En qué lugar queda entre los candidatos (0-100) en cada faceta de la fórmula, en el orden de `facetas`. */ facetas?: number[];
+  /** Más/menos total y diferencia por 100 posesiones con él en la pista y sin él. */ pm?: number | null; on?: number | null; off?: number | null;
+  /** Victorias y derrotas del equipo cuando juega y cuando falta. */ con?: [number, number]; sin?: [number, number];
+  /** Puntos encajados por 100 posesiones con él en la pista y sin él. */ defOn?: number; defOff?: number }
+/** `parte`: % de la fórmula que supone. */
+export interface AwardFacet { clave: string; parte: number }
 export interface CoachCandidate { equipo: string; entrenador: string | null; pct: number; antes: number; prob: number }
 export type AwardKey = "MVP" | "DPOY" | "6MOY" | "ROY" | "MIP" | "CPOY" | "ALL-NBA" | "ALL-DEFENSE" | "ALL-ROOKIE";
 /** Cuántas veces acertó la fórmula, a estas alturas, en temporadas que no había visto. */
 export interface AwardRecord { favorito?: number; tres?: number; temporadas: number; dentro?: number; de?: number }
 export interface AwardRace {
   temporada: string; actualizado: string; partidos: number; parte: number; aprendidoDe: string;
-  premios: Record<AwardKey, { aciertos: AwardRecord | null; lista: AwardCandidate[] }> & { COTY: { aciertos: AwardRecord; lista: CoachCandidate[] } };
+  premios: Record<AwardKey, { aciertos: AwardRecord | null; lista: AwardCandidate[]; facetas?: AwardFacet[]; candidatos?: number }> & { COTY: { aciertos: AwardRecord; lista: CoachCandidate[] } };
   fuera: { id: string; cuentan: number; premios: string[] }[];
   semanas: ({ dia: string } & Partial<Record<"MVP" | "DPOY" | "6MOY" | "ROY" | "MIP", Record<string, number>>>)[];
 }

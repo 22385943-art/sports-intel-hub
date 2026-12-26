@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Crown, Info, Shield, Star, Target, TrendingUp, Trophy, Users, Zap, type LucideIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { CandidateCard, FormulaWeights } from "@/components/nba/awardcase";
 import { SERIES, TrendLines } from "@/components/nba/charts";
 import { DataError, PageHeader, PlayerFace, playerUrl, TeamLogo, teamUrl } from "@/components/nba/common";
 import { PageLoader } from "@/components/shared/States";
@@ -11,11 +12,11 @@ import { currentSeason, fmt, nbaService, PLAYER_METRICS as M, showMetric, type A
 type Tab = AwardKey | "COTY";
 interface Award { id: Tab; label: string; name: string; icon: LucideIcon; /** En qué se fija la fórmula. */ how: string; stats?: string[] }
 const AWARDS: Award[] = [
-  { id: "MVP", label: "MVP", name: "Most Valuable Player", icon: Crown, how: "Team record, points, impact (BPM and minutes), rebounds, assists and games played.", stats: ["ppg", "rpg", "apg", "bpm"] },
-  { id: "DPOY", label: "Defensive Player", name: "Defensive Player of the Year", icon: Shield, how: "Blocks, steals, defensive win shares, team record, games played, rebounds and defensive BPM.", stats: ["bpg", "spg", "dbpm", "rpg"] },
-  { id: "6MOY", label: "Sixth Man", name: "Sixth Man of the Year", icon: Zap, how: "Points, team record, games played and BPM. Only players who start fewer than half of their games.", stats: ["ppg", "ts", "bpm", "mpg"] },
-  { id: "ROY", label: "Rookie", name: "Rookie of the Year", icon: Star, how: "Points, games played, rebounds, assists and BPM. Only first-year players.", stats: ["ppg", "rpg", "apg", "bpm"] },
-  { id: "MIP", label: "Most Improved", name: "Most Improved Player", icon: TrendingUp, how: "Rise in scoring from last season, BPM, games played, points and age. Former All-Stars are left out: none of the 29 winners since 1997 had been one.", stats: ["ppg", "bpm", "ts"] },
+  { id: "MVP", label: "MVP", name: "Most Valuable Player", icon: Crown, how: "Who produces most, how much the team wins, every advanced impact metric, what happens with and without the player, defense and games played. Open any candidate to see the full case.", stats: ["ppg", "rpg", "apg", "bpm"] },
+  { id: "DPOY", label: "Defensive Player", name: "Defensive Player of the Year", icon: Shield, how: "Rim protection, steals, rebounding, defensive impact metrics, team defense, on/off and games played. Contested shots, loose balls and field goal percentage allowed belong to the NBA's camera tracking, which is not open to us, so they are not in here.", stats: ["bpg", "spg", "dbpm", "rpg"] },
+  { id: "6MOY", label: "Sixth Man", name: "Sixth Man of the Year", icon: Zap, how: "Points, team record, games played, impact and what happens with the player on the floor. Only players who start fewer than half of their games.", stats: ["ppg", "ts", "bpm", "mpg"] },
+  { id: "ROY", label: "Rookie", name: "Rookie of the Year", icon: Star, how: "Points, rebounds, assists, games played, team record, impact and defense. Only first-year players.", stats: ["ppg", "rpg", "apg", "bpm"] },
+  { id: "MIP", label: "Most Improved", name: "Most Improved Player", icon: TrendingUp, how: "The jump from last season in scoring, rebounds, assists and impact, plus the level reached, team record and games played. Second-year players start behind, because voters expect that leap. Former All-Stars are left out: none of the 29 winners since 1997 had been one.", stats: ["ppg", "bpm", "ts"] },
   { id: "CPOY", label: "Clutch Player", name: "Clutch Player of the Year", icon: Target, how: "The award has existed since 2022-23, too few votes to learn from. This is simply the list of top scorers in clutch time (last five minutes, score within five), with no odds.", stats: ["clutchPts", "clutchPpg", "clutchTs"] },
   { id: "COTY", label: "Coach", name: "Coach of the Year", icon: Users, how: "Team record and improvement on last season's record." },
 ];
@@ -56,19 +57,20 @@ function trackRecord(award: Award, race: AwardRace) {
 }
 
 function Race({ award, race, players, teams }: { award: Award; race: AwardRace; players: NBAPlayer[]; teams: NBATeam[] }) {
-  const [all, setAll] = useState(false), byId = new Map(players.map((p) => [p.id, p])), record = trackRecord(award, race);
+  const [all, setAll] = useState(false), byId = new Map(players.map((p) => [p.id, p])), record = trackRecord(award, race), facets = award.id === "COTY" ? undefined : race.premios[award.id].facetas;
   const out = race.fuera.filter((f) => f.premios.includes(award.id)).map((f) => ({ ...f, player: byId.get(f.id)! })).filter((f) => f.player);
   return (
     <div className="min-w-0 space-y-6">
       <section className="rounded-3xl border border-white/[0.06] bg-[#050914]/80 p-6">
         <h2 className="text-2xl font-black tracking-tight text-white">{award.name}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><strong className="text-white/90">What it looks at:</strong> {award.how}</p>
+        {facets && <FormulaWeights facets={facets} candidates={race.premios[award.id as AwardKey].candidatos!} />}
         {record && <p className="mt-2 flex gap-2 text-sm leading-relaxed text-muted-foreground"><Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden />{record}</p>}
       </section>
 
       {award.id === "COTY" ? <Coaches race={race} teams={teams} />
         : award.id.startsWith("ALL-") ? <Quintets award={award} race={race} byId={byId} />
-        : <Candidates award={award} race={race} byId={byId} count={all ? 10 : 6} />}
+        : <Candidates award={award} race={race} byId={byId} players={players} count={all ? 10 : 6} />}
       {!award.id.startsWith("ALL-") && award.id !== "COTY" && !all && <button type="button" onClick={() => setAll(true)} className="w-full rounded-2xl border border-white/[0.08] py-3 text-sm font-bold text-muted-foreground hover:text-white transition-colors">Show the top 10</button>}
 
       <Trend award={award} race={race} byId={byId} />
@@ -82,34 +84,11 @@ function Race({ award, race, players, teams }: { award: Award; race: AwardRace; 
   );
 }
 
-function Candidates({ award, race, byId, count }: { award: Award; race: AwardRace; byId: Map<string, NBAPlayer>; count: number }) {
-  const list = race.premios[award.id as AwardKey].lista.map((c) => ({ ...c, player: byId.get(c.id)! })).filter((c) => c.player), [first, ...rest] = list.slice(0, count), top = first?.prob ?? 0;
-  if (!first) return <p className="rounded-3xl border border-dashed border-white/10 py-16 text-center text-sm text-muted-foreground">No candidates yet: it is too early in the season.</p>;
+function Candidates({ award, race, byId, players, count }: { award: Award; race: AwardRace; byId: Map<string, NBAPlayer>; players: NBAPlayer[]; count: number }) {
+  const r = race.premios[award.id as AwardKey], list = r.lista.map((c) => ({ ...c, player: byId.get(c.id)! })).filter((c) => c.player);
+  if (!list.length) return <p className="rounded-3xl border border-dashed border-white/10 py-16 text-center text-sm text-muted-foreground">No candidates yet: it is too early in the season.</p>;
   const line = (c: (typeof list)[number]) => [...award.stats!.map((k) => `${showMetric(M[k], M[k].get(c.player))} ${M[k].short}`), ...(c.antes !== undefined ? [`${fmt(c.antes)} PTS last season`] : [])];
-  const margin = (c: (typeof list)[number]) => c.margen !== undefined && <span className={c.margen <= 5 ? "text-amber-300" : ""}>can miss {c.margen} more {c.margen === 1 ? "game" : "games"}</span>;
-  return (
-    <>
-      <Link to={playerUrl(first.player.id)} className="group relative flex flex-col items-center gap-6 overflow-hidden rounded-[2rem] border border-amber-500/30 bg-gradient-to-br from-amber-500/15 to-[#0a0f18] p-7 sm:flex-row sm:p-8">
-        <img src={nbaService.getImageUrl(first.player.id, true)} alt="" className="h-40 w-52 object-contain object-bottom" />
-        <span className="min-w-0 flex-1 text-center sm:text-left">
-          <span className="flex items-center justify-center gap-2 text-sm font-bold text-amber-400 sm:justify-start"><Crown className="h-4 w-4" aria-hidden />{first.prob === undefined ? "Leader" : "Favorite"}</span>
-          <span className="mt-1 block text-3xl md:text-4xl font-black uppercase tracking-tight text-white group-hover:text-amber-100">{first.player.name}</span>
-          <span className="mt-1 block text-sm text-muted-foreground">{first.player.teamId}{first.margen !== undefined && <> · {margin(first)}</>}</span>
-          <span className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-sm font-bold text-white/90 sm:justify-start">{line(first).map((t) => <span key={t}>{t}</span>)}</span>
-        </span>
-        {first.prob !== undefined && <span className="text-center"><span className="block font-mono text-5xl font-black text-amber-300">{chance(first.prob)}</span><span className="text-xs text-muted-foreground">chance</span></span>}
-      </Link>
-      <ol className="space-y-2">
-        {rest.map((c, i) => (
-          <li key={c.id}><Link to={playerUrl(c.player.id)} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#050914]/80 px-3 py-3 hover:border-white/20 transition-colors sm:gap-4 sm:px-4">
-            <span className="w-5 shrink-0 text-right font-mono text-sm font-black text-white/50 sm:w-6 sm:text-base">{i + 2}</span><PlayerFace player={c.player} className="h-12 w-12" />
-            <span className="min-w-0 flex-1"><span className="block text-base font-bold leading-snug text-white">{c.player.name} <span className="text-xs font-bold text-muted-foreground">{c.player.teamId}</span></span><span className="block text-xs leading-relaxed text-muted-foreground">{line(c).join(" · ")}{c.margen !== undefined && <> · {margin(c)}</>}</span></span>
-            {c.prob !== undefined && <span className="w-12 shrink-0 text-right sm:w-20"><span className="font-mono text-lg font-black text-white">{chance(c.prob)}</span><span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${Math.max(2, (100 * c.prob) / top)}%` }} /></span></span>}
-          </Link></li>
-        ))}
-      </ol>
-    </>
-  );
+  return <ol className="space-y-3">{list.slice(0, count).map((c, i) => <CandidateCard key={c.id} award={award.id as AwardKey} candidate={c} facets={r.facetas} players={players} place={i + 1} top={list[0].prob ?? 0} line={line(c)} />)}</ol>;
 }
 
 function Coaches({ race, teams }: { race: AwardRace; teams: NBATeam[] }) {

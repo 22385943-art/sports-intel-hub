@@ -12,7 +12,7 @@ import { byAbbr, byId, DEFUNCT, playerPhoto, teamLogo } from "./nba/teams";
 import { toCourt } from "@/lib/shotZones";
 import type { Career, Franchise, Game, LeagueAverages, NBAPlayer, NBATeam, Num, PlayerRating, Shot } from "./nba/types";
 
-export type { AwardKey, AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
+export type { AwardKey, AwardCandidate, AwardFacet, AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
 export { availableSeasons, currentSeason, getSeasonStatus, hasLineups, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
 export { nbaDay } from "./nba/live";
 export * from "./nba/forecast";

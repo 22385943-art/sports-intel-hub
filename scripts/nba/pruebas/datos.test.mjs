@@ -8,6 +8,7 @@ import { comprobar } from '../lib/comprobar.mjs';
 import { leerCuotas, nombreTemporada, fechaEste } from '../lib/espn.mjs';
 import { cruzar, normalizar } from '../lib/identidades.mjs';
 import { calcular, combinar, ratingsAjustados } from '../lib/metricas.mjs';
+import { impactoEnElEquipo, rasgos } from '../lib/impacto.mjs';
 import { FORMULAS, PESOS, probabilidades, regla65 } from '../lib/premios.mjs';
 import { sumarActas } from '../lib/temporada.mjs';
 import { desdeColumnas, enColumnas, notaGlobal, percentil } from '../lib/valorar.mjs';
@@ -107,16 +108,25 @@ test('las combinaciones de jugadores suman los quintetos que las contienen', () 
 });
 
 test('premios: el robot usa los mismos rasgos que el entrenamiento y las probabilidades suman 100', () => {
-  const j = { age: 25, stats: { gp: 20, gs: 5, mpg: 30, ppg: 20, rpg: 5, apg: 5, spg: 1, bpg: 1 }, adv: { bpm: 3, dbpm: 1, dws: 1 }, rating: { value: 10 } }, e = { gp: 25, winPct: 60, adjDef: 110 };
-  for (const [k, f] of Object.entries(FORMULAS)) {
-    const x = f.rasgos(j, e, { ppg: 12 });
-    assert.equal(x.length, PESOS[k].rasgos.length, k);
-    assert.ok(x.every(Number.isFinite), k);
+  const j = { age: 25, id: 'x', teamId: 'BOS', stats: { gp: 20, gs: 5, mpg: 30, ppg: 20, rpg: 5, apg: 5, spg: 1, bpg: 1, topg: 2 }, adv: { bpm: 3, obpm: 2, dbpm: 1, dws: 1, ws: 2, vorp: 1, per: 20, ws48: .15, ts: 58, rTS: 1, stlPct: 1, blkPct: 1, drebPct: 10, tovPct: 10, drtg: 110 } }, e = { abbreviation: 'BOS', gp: 25, winPct: 60, adjDef: 2, adjNet: 4 };
+  const r = { ...rasgos(j, e, { pm: 40, on: 5, off: 1, onOff: 4, fiable: .4, con: [12, 8], sin: [2, 3] }, { ppg: 12, rpg: 4, apg: 3, mpg: 28, ts: 55, bpm: 0, novato: true }, { puesto: new Map([['BOS', 4]]), mejor: new Map([['BOS', 'x']]) }), vigente: 0, ganados: 1 };
+  for (const k of Object.keys(FORMULAS)) {
+    assert.ok(PESOS[k].rasgos.every((n) => Number.isFinite(r[n])), k);
+    assert.ok(Math.abs(Object.values(PESOS[k].facetas).reduce((s, x) => s + x.parte, 0) - 100) < 1, k);
   }
   const notas = [{ id: 'a', nota: 3 }, { id: 'b', nota: 1 }, { id: 'c', nota: 2 }], pronto = probabilidades('MVP', notas, 0.2), tarde = probabilidades('MVP', notas, 1);
   assert.deepEqual(pronto.map((x) => x.id), ['a', 'c', 'b']);
   assert.ok(Math.abs(pronto.reduce((s, x) => s + x.prob, 0) - 100) < 1e-9);
   assert.ok(tarde[0].prob > pronto[0].prob, 'con más partidos jugados la fórmula debe estar más segura');
+});
+
+test('impacto: más/menos, con y sin él en la pista y victorias cuando falta', () => {
+  const eq = { fga: 90, fta: 20, orb: 10, tov: 12, drb: 30, fgm: 40, ftm: 15, tpm: 10, tpa: 30, pts: 110 }, fila = (id, e, mp, pm) => [id, e, 1, mp, ...Array(14).fill(0), pm];
+  const acta = (n, dif, juegaX) => ({ inicio: `2026-11-${String(n).padStart(2, '0')}`, local: 'BOS', visitante: 'NYK', ptsL: 110 + dif, ptsV: 110, prorrogas: 0, eq: { BOS: eq, NYK: eq },
+    j: [...(juegaX ? [fila('x', 'BOS', 24, dif + 5)] : []), ...Array.from({ length: juegaX ? 9 : 10 }, (_, i) => fila(`b${i}`, 'BOS', juegaX ? 24 : 24, 0)), ...Array.from({ length: 10 }, (_, i) => fila(`n${i}`, 'NYK', 24, 0))] });
+  const x = impactoEnElEquipo([...Array.from({ length: 8 }, (_, i) => acta(i + 1, 10, true)), acta(9, -10, false), acta(10, -10, false)]).get('x');
+  assert.equal(x.pm, 8 * 15); assert.deepEqual([x.con, x.sin], [[8, 0], [0, 2]]);
+  assert.ok(x.on > 0 && x.off < 0 && Math.abs(x.onOff - (x.on - x.off)) < 0.11);
 });
 
 test('premios: la regla de los 65 partidos cuenta los de 20 minutos y hasta dos de entre 15 y 20', () => {
