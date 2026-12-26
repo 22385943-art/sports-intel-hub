@@ -178,7 +178,8 @@ const mean = (games: any[], k: string) => games.reduce((n, g) => n + g[k], 0) / 
 const summary = (games: any[]) => ({ n: games.length, pts: mean(games, "pts"), reb: mean(games, "reb"), ast: mean(games, "ast"), ts: (100 * mean(games, "pts")) / (2 * (mean(games, "fga") + 0.44 * mean(games, "fta"))) });
 
 function GamesTab({ player: p, teams, season }: { player: NBAPlayer; teams: NBATeam[]; season: string }) {
-  const { data: log } = useGameLog(p.id, season), [all, setAll] = useState(false);
+  const { data: log, isError } = useGameLog(p.id, season), [all, setAll] = useState(false);
+  if (isError) return <EmptyState title="The games could not be loaded"><p>Check your connection and try again.</p><RetryButton /></EmptyState>;
   if (!log) return <PageLoader label="Loading games..." />;
   if (!log.length) return <EmptyState title={`No game-by-game data for ${season}`}><p>Past seasons are only available for players who are still in the league.</p></EmptyState>;
   const strong = new Set(teams.filter((t) => t.winPct >= 50).map((t) => t.abbreviation)), old = [...log].reverse(), has = (k: string) => log.some((g) => g[k] !== null && g[k] !== undefined);

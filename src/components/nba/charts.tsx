@@ -150,7 +150,7 @@ export function TrendLines({ labels, axis = labels, series, format, height = 240
   const low = Math.min(...all), high = Math.max(...all), pad = (high - low || Math.abs(high) || 1) * 0.1, y0 = from ?? low - pad, y1 = to ?? high + pad;
   const X = (i: number) => m.l + (labels.length > 1 ? (iw * i) / (labels.length - 1) : iw / 2), Y = (v: number) => m.t + ih - (ih * (v - y0)) / (y1 - y0);
   const path = (values: Num[]) => values.map((v, i) => (v === null || v === undefined ? "" : `${i && values[i - 1] !== null && values[i - 1] !== undefined ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
-  const every = Math.max(1, Math.ceil(((labels.length - 1) * (18 + 6.2 * Math.max(...axis.map((l) => l.length)))) / iw));
+  const every = Math.max(1, Math.ceil(((labels.length - 1) * (12 + 9.3 * Math.max(...axis.map((l) => l.length)))) / iw)); // el primer rótulo empieza en su punto, no se centra: necesita más hueco
   const ends = series.map((s) => { let i = s.values.length - 1; while (i >= 0 && (s.values[i] === null || s.values[i] === undefined)) i--; return { s, y: i < 0 ? null : Y(s.values[i]!) }; }).filter((e): e is { s: Series & { values: Num[] }; y: number } => e.y !== null).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
   for (let i = ends.length - 1, limit = height - 8; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, limit); limit = ends[i].y - 15; } // sin salirse por abajo
@@ -162,7 +162,7 @@ export function TrendLines({ labels, axis = labels, series, format, height = 240
         {ticks(y0, y1, 4).map((v) => <g key={v}><line x1={m.l} x2={m.l + iw} y1={Y(v)} y2={Y(v)} stroke={GRID} /><text x={m.l - 8} y={Y(v) + 4} fill={AXIS} fontSize={11} textAnchor="end">{format(v)}</text></g>)}
         {axis.map((l, i) => i % every === 0 && <text key={i} x={X(i)} y={height - 8} fill={AXIS} fontSize={11} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
         {band && <path d={`${path(band.high)}${[...band.low].map((v, i) => ({ v, i })).reverse().filter((q) => q.v !== null).map((q) => `L${X(q.i).toFixed(1)},${Y(q.v!).toFixed(1)}`).join("")}Z`} fill={band.color} fillOpacity={0.14} />}
-        {reference && <g><line x1={m.l} x2={m.l + iw} y1={Y(reference.value)} y2={Y(reference.value)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={m.l + iw} y={Y(reference.value) - 6} fill={AXIS} fontSize={11} textAnchor="end">{reference.label}</text></g>}
+        {reference && <g><line x1={m.l} x2={m.l + iw} y1={Y(reference.value)} y2={Y(reference.value)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={m.l + iw} y={Y(reference.value) - 6} fill={AXIS} fontSize={11} textAnchor="end" stroke="#050914" strokeWidth={3} paintOrder="stroke">{reference.label}</text></g>}
         {active !== null && <line x1={X(active)} x2={X(active)} y1={m.t} y2={m.t + ih} stroke="rgba(255,255,255,0.35)" />}
         {series.map((s) => <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
         {series.map((s) => s.values.map((v, i) => v !== null && v !== undefined && (labels.length <= 24 || i === active || i === s.values.length - 1) && <circle key={`${s.name}-${i}`} cx={X(i)} cy={Y(v)} r={i === active ? 5 : 3} fill={s.color} stroke="#050914" strokeWidth={1.5} />))}

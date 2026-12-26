@@ -10,10 +10,10 @@ import * as data from "./nba/data";
 import * as live from "./nba/live";
 import { byAbbr, byId, DEFUNCT, playerPhoto, teamLogo } from "./nba/teams";
 import { toCourt } from "@/lib/shotZones";
-import type { Career, Game, LeagueAverages, NBAPlayer, NBATeam, Num, PlayerRating, Shot } from "./nba/types";
+import type { Career, Franchise, Game, LeagueAverages, NBAPlayer, NBATeam, Num, PlayerRating, Shot } from "./nba/types";
 
-export type { AwardKey, AwardRace, Career, CareerSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
-export { availableSeasons, currentSeason, getSeasonStatus, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
+export type { AwardKey, AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
+export { availableSeasons, currentSeason, getSeasonStatus, hasLineups, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
 export { nbaDay } from "./nba/live";
 export * from "./nba/metrics";
 export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
@@ -45,6 +45,9 @@ function toRating(p: any): PlayerRating {
   };
 }
 
+/** Un grupo de jugadores que ha compartido pista y lo que hizo el equipo en esos minutos. */
+export interface Lineup { id: string; team: string; players: { id: string; name: string }[]; min: number; gp: number; possessions: number; offRtg: Num; defRtg: Num; netRtg: Num; plusMinus: Num; tsPct: Num; astPct: Num; rebPct: Num; tovPct: Num; pace: Num }
+
 class NBAService {
   sport = "nba" as const;
   private players = new Map<string, Promise<NBAPlayer[]>>();
@@ -53,8 +56,8 @@ class NBAService {
 
   getImageUrl = playerPhoto;
   getTeamLogoUrl = teamLogo;
-  /** Página del equipo actual a partir de unas siglas de cualquier época. */
-  currentTeam = (abbr: string) => byAbbr.get(DEFUNCT[abbr] ?? abbr) ?? null;
+  /** Franquicia actual a partir de su identificador o de unas siglas de cualquier época. */
+  currentTeam = (abbrOrId: string) => byAbbr.get(DEFUNCT[abbrOrId] ?? abbrOrId) ?? byId.get(abbrOrId) ?? null;
 
   /** Mira si hay datos nuevos y, si los hay, olvida lo cargado para volver a leerlo. */
   async refresh(): Promise<boolean> {
@@ -96,22 +99,20 @@ class NBAService {
   /** Medias de la liga de una temporada (hay que haber pedido antes sus jugadores o equipos). */
   getLeagueAverages = (season = data.currentSeason()) => this.leagues.get(season) ?? null;
 
-  /** Partido a partido: de los archivos del robot en la temporada en curso; de ESPN en las anteriores. */
+  /** Partido a partido: de los archivos del robot en la temporada en curso; de ESPN en las anteriores. Lanza un error si no se puede leer. */
   async getPlayerGameLog(playerId: string, season = data.currentSeason()): Promise<any[]> {
-    try {
-      if (!data.isCurrentSeason(season)) return await this.pastGameLog(playerId, season);
-      const p = (await this.fetchAllOfficialPlayers(season)).find((x) => x.id === playerId);
-      if (!p || p.ghostPlayer) return [];
-      const rows = await Promise.all([...new Set([...p.teams, p.teamId])].map(async (team) => {
-        const f = await data.loadGameLogs(team), i = Object.fromEntries(f.columnas.map((c, k) => [c, k]));
-        return (f.jugadores[playerId] ?? []).map((r) => {
-          const [gameId, date, opponent, isHome, pf, pa] = f.partidos[r[i.partido]], v = (k: string) => r[i[k]] as number;
-          return this.logRow({ gameId, date, team, opponent, isHome: !!isHome, wl: pf > pa ? "W" : "L", score: `${pf}-${pa}`, starter: !!v("titular"), min: v("mp"), pts: v("pts"), reb: v("orb") + v("drb"), oreb: v("orb"), dreb: v("drb"), ast: v("ast"), stl: v("stl"), blk: v("blk"), tov: v("tov"), pf: v("pf"),
-            fgm: v("fgm"), fga: v("fga"), fg3m: v("tpm"), fg3a: v("tpa"), ftm: v("ftm"), fta: v("fta"), plusMinus: v("pm") });
-        });
-      }));
-      return rows.flat().sort((a, b) => b.date.localeCompare(a.date));
-    } catch (e) { console.error("[NBA] Partido a partido:", (e as Error).message); return []; }
+    if (!data.isCurrentSeason(season)) return this.pastGameLog(playerId, season);
+    const p = (await this.fetchAllOfficialPlayers(season)).find((x) => x.id === playerId);
+    if (!p || p.ghostPlayer) return [];
+    const rows = await Promise.all([...new Set([...p.teams, p.teamId])].map(async (team) => {
+      const f = await data.loadGameLogs(team), i = Object.fromEntries(f.columnas.map((c, k) => [c, k]));
+      return (f.jugadores[playerId] ?? []).map((r) => {
+        const [gameId, date, opponent, isHome, pf, pa] = f.partidos[r[i.partido]], v = (k: string) => r[i[k]] as number;
+        return this.logRow({ gameId, date, team, opponent, isHome: !!isHome, wl: pf > pa ? "W" : "L", score: `${pf}-${pa}`, starter: !!v("titular"), min: v("mp"), pts: v("pts"), reb: v("orb") + v("drb"), oreb: v("orb"), dreb: v("drb"), ast: v("ast"), stl: v("stl"), blk: v("blk"), tov: v("tov"), pf: v("pf"),
+          fgm: v("fgm"), fga: v("fga"), fg3m: v("tpm"), fg3a: v("tpa"), ftm: v("ftm"), fta: v("fta"), plusMinus: v("pm") });
+      });
+    }));
+    return rows.flat().sort((a, b) => b.date.localeCompare(a.date));
   }
 
   private logRow = (r: any) => ({ ...r, matchup: `${r.team} ${r.isHome ? "vs." : "@"} ${r.opponent}`, ts: pct(r.pts, 2 * (r.fga + 0.44 * r.fta)) });
@@ -215,45 +216,50 @@ class NBAService {
     return { players: players.map((p) => ({ id: p.id, name: p.name, number: null, position: p.position, height: null, weight: null, age: p.age, exp: null, school: null, imageUrl: p.imageUrl })), coaches: [] };
   }
 
-  /** Partidos terminados de un equipo, del más reciente al más antiguo. */
+  /** Partidos terminados de un equipo, del más reciente al más antiguo. Lanza un error si no se pueden leer. */
   async getTeamSchedule(teamId: string, season = data.currentSeason()): Promise<any[]> {
     const row = (g: { id: string; date: string; opponent: string; isHome: boolean; pts: number; opp: number }) => {
       const wl = g.pts > g.opp ? "W" : "L";
       return { id: g.id, gameId: g.id, date: g.date, matchup: `${g.isHome ? "vs." : "@"} ${g.opponent}`, opponent: g.opponent, isHome: g.isHome, wl, result: wl, pts: g.pts, teamScore: g.pts, opponentScore: g.opp, score: `${g.pts}-${g.opp}` };
     };
-    try {
-      const abbr = byId.get(String(teamId))?.abbr ?? teamId;
-      if (data.isCurrentSeason(season)) {
-        const games = (await data.loadSchedule()).filter((g) => g.estado === "final" && g.cuenta && (g.local === abbr || g.visitante === abbr));
-        return games.map((g) => { const h = g.local === abbr; return row({ id: g.id, date: live.nbaDay(g.inicio), opponent: h ? g.visitante : g.local, isHome: h, pts: (h ? g.ptsL : g.ptsV)!, opp: (h ? g.ptsV : g.ptsL)! }); }).reverse();
-      }
-      const d = await live.fetchTeamSchedule(live.espnAbbr(abbr), seasonEnd(season));
-      return (d.events ?? []).filter((e: any) => e.competitions[0].status?.type?.completed).map((e: any) => {
-        const c = e.competitions[0].competitors, me = c.find((x: any) => live.nbaAbbr(x.team.abbreviation) === abbr), other = c.find((x: any) => x !== me);
-        return row({ id: e.id, date: live.nbaDay(e.date), opponent: live.nbaAbbr(other.team.abbreviation), isHome: me.homeAway === "home", pts: Number(me.score?.value ?? me.score), opp: Number(other.score?.value ?? other.score) });
-      }).reverse();
-    } catch (e) { console.error("[NBA] Calendario del equipo:", (e as Error).message); return []; }
+    const club = this.currentTeam(teamId), abbr = club?.abbr ?? teamId;
+    if (data.isCurrentSeason(season)) {
+      const games = (await data.loadSchedule()).filter((g) => g.estado === "final" && g.cuenta && (g.local === abbr || g.visitante === abbr));
+      return games.map((g) => { const h = g.local === abbr; return row({ id: g.id, date: live.nbaDay(g.inicio), opponent: h ? g.visitante : g.local, isHome: h, pts: (h ? g.ptsL : g.ptsV)!, opp: (h ? g.ptsV : g.ptsL)! }); }).reverse();
+    }
+    const d = await live.fetchTeamSchedule(live.espnAbbr(abbr), seasonEnd(season)), own = String(d.team?.id ?? "");
+    return (d.events ?? []).filter((e: any) => e.competitions[0].status?.type?.completed).map((e: any) => {
+      const c = e.competitions[0].competitors, me = c.find((x: any) => String(x.team.id) === own) ?? c.find((x: any) => live.nbaAbbr(x.team.abbreviation) === abbr), other = c.find((x: any) => x !== me);
+      return row({ id: e.id, date: live.nbaDay(e.date), opponent: live.nbaAbbr(other.team.abbreviation), isHome: me.homeAway === "home", pts: Number(me.score?.value ?? me.score), opp: Number(other.score?.value ?? other.score) });
+    }).filter((g: any) => Number.isFinite(g.pts) && Number.isFinite(g.opponentScore)).reverse();
   }
+
+  /** Pabellón de un equipo: donde más veces juega en casa esta temporada. */
+  async getArena(abbr: string): Promise<{ name: string; city: string | null } | null> {
+    const times = new Map<string, { n: number; city: string | null }>();
+    for (const g of await data.loadSchedule()) if (g.local === abbr && g.pabellon) times.set(g.pabellon, { n: (times.get(g.pabellon)?.n ?? 0) + 1, city: g.ciudad });
+    const [first] = [...times].sort((a, b) => b[1].n - a[1].n);
+    return first ? { name: first[0], city: first[1].city } : null;
+  }
+
+  /** Temporadas de una franquicia desde 1996-97, sus Finales y las mejores temporadas de sus jugadores. */
+  getFranchise = (abbr: string): Promise<Franchise | null> => data.loadFranchise(abbr);
 
   /** Próximos partidos de un equipo en la temporada en curso. */
   async getUpcomingGames(abbr: string, count = 5): Promise<Game[]> {
-    const games = await data.loadSchedule().catch(() => [] as Game[]);
+    const games = await data.loadSchedule();
     return games.filter((g) => g.estado === "pendiente" && (g.local === abbr || g.visitante === abbr) && Date.parse(g.inicio) > Date.now() - 3 * 3600_000).slice(0, count);
   }
 
   // ── Quintetos ────────────────────────────────────────────────────────────────
-  /** Combinaciones de 2 a 5 jugadores que más han compartido pista. `teamId`: identificador, siglas o «all». */
-  async getLineups(teamId: string, size = 2, season = data.currentSeason()): Promise<any[]> {
-    try {
-      const f = await data.loadLineups(season, size), abbr = !teamId || teamId === "all" ? null : byId.get(String(teamId))?.abbr ?? teamId;
-      return data.fromColumns<any>(f).filter((l) => !abbr || l.equipo === abbr).map((l) => {
-        const ids = String(l.ids).split("-");
-        return { groupId: l.ids, playerIds: ids, groupName: ids.map((id) => f.nombres[id] ?? "?").join(" - "), teamAbbreviation: l.equipo, min: l.min, gp: l.partidos, possessions: l.posesiones, offRtg: l.offRtg, defRtg: l.defRtg, netRtg: l.netRtg, plusMinus: l.masMenos, tsPct: l.tsPct, astPct: l.astPct, rebPct: l.rebPct, tovPct: l.tovPct, pace: l.pace };
-      });
-    } catch (e) { console.error("[NBA] Quintetos:", (e as Error).message); return []; }
+  /** Combinaciones de 2 a 5 jugadores que más han compartido pista. `teamId`: identificador, siglas o «all». Lanza un error si no se pueden leer. */
+  async getLineups(teamId: string, size = 2, season = data.currentSeason()): Promise<Lineup[]> {
+    const f = await data.loadLineups(season, size), abbr = !teamId || teamId === "all" ? null : byId.get(String(teamId))?.abbr ?? teamId;
+    return data.fromColumns<any>(f).filter((l) => !abbr || l.equipo === abbr).map((l) => {
+      const ids = String(l.ids).split("-");
+      return { id: `${l.equipo}-${l.ids}`, team: l.equipo, players: ids.map((id) => ({ id, name: f.nombres[id] ?? "?" })), min: l.min, gp: l.partidos, possessions: l.posesiones, offRtg: l.offRtg, defRtg: l.defRtg, netRtg: l.netRtg, plusMinus: l.masMenos, tsPct: l.tsPct, astPct: l.astPct, rebPct: l.rebPct, tovPct: l.tovPct, pace: l.pace };
+    });
   }
-
-  getTeamLineups = async (teamId: string, season = data.currentSeason()) => (await this.getLineups(teamId, 5, season)).slice(0, 10);
 
   // ── Premios ──────────────────────────────────────────────────────────────────
   /** Carrera por los premios de esta temporada. La calcula el robot con los pesos aprendidos de las votaciones reales. */

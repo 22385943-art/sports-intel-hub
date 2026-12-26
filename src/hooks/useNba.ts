@@ -31,6 +31,21 @@ export const useCareer = (playerId: string) => useQuery({ queryKey: ["nba", "car
 
 export const useGameLog = (playerId: string, season: string, enabled = true) => useQuery({ queryKey: ["nba", "log", playerId, season], queryFn: () => nbaService.getPlayerGameLog(playerId, season), staleTime: Infinity, enabled });
 
+/** Plantilla, próximos partidos y pabellón de un equipo. */
+export const useRoster = (abbr: string, season: string) => useQuery({ queryKey: ["nba", "roster", abbr, season], queryFn: () => nbaService.getTeamRosterAndCoaches(abbr, season), staleTime: Infinity });
+export const useArena = (abbr: string) => useQuery({ queryKey: ["nba", "arena", abbr], queryFn: () => nbaService.getArena(abbr), staleTime: Infinity });
+
+/** Partidos jugados de un equipo en una temporada (el más reciente primero) y los siguientes si es la que está en curso. */
+export const useTeamGames = (abbr: string, season: string) => useQuery({
+  queryKey: ["nba", "team-games", abbr, season], staleTime: Infinity,
+  queryFn: async () => { const [played, upcoming] = await Promise.all([nbaService.getTeamSchedule(abbr, season), season === currentSeason() ? nbaService.getUpcomingGames(abbr, 5) : []]); return { played, upcoming }; },
+});
+
+export const useFranchise = (abbr: string) => useQuery({ queryKey: ["nba", "franchise", abbr], queryFn: () => nbaService.getFranchise(abbr), staleTime: Infinity });
+
+/** Grupos de `size` jugadores que han compartido pista. `team`: siglas o «all». */
+export const useLineups = (team: string, size: number, season: string, enabled = true) => useQuery({ queryKey: ["nba", "lineups", team, size, season], queryFn: () => nbaService.getLineups(team, size, season), staleTime: Infinity, enabled });
+
 /** Tiros de esta temporada (de un jugador, de un equipo o de los rivales de un equipo) y la media de la liga en cada zona. */
 export const useShots = (kind: "player" | "team" | "opponents", id: string, enabled = true) => useQuery({
   queryKey: ["nba", "shots", kind, id], staleTime: Infinity, enabled,

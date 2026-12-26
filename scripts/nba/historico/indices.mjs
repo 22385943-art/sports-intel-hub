@@ -2,12 +2,14 @@
  * Índices de las temporadas terminadas, a partir de los archivos ya publicados:
  *   public/data/temporadas/carreras/<0-9>.json   temporada a temporada de cada jugador (repartido por la última cifra de su identificador)
  *   public/data/temporadas/records.json          mejores temporadas y carreras de cada métrica avanzada desde 1996-97, y la cifra normal en cada nivel de jugador
+ *   public/data/temporadas/franquicias.json      temporada a temporada de cada franquicia desde 1996-97, sus Finales desde 1947 y las mejores temporadas de sus jugadores
  *   datos/nombres-historicos.json                para reconocer a quien está en plantilla y todavía no ha debutado esta temporada
  * El robot los rehace solo al empezar una temporada nueva. A mano: node scripts/nba/historico/indices.mjs [último año, p. ej. 2026]
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PUBLICO, TRABAJO, escribir, leer } from '../lib/almacen.mjs';
+import { EQUIPOS } from '../lib/equipos.mjs';
 import { nombreTemporada } from '../lib/espn.mjs';
 import { normalizar } from '../lib/identidades.mjs';
 import { desdeColumnas } from '../lib/valorar.mjs';
@@ -41,20 +43,45 @@ const NIVELES = { rotacion: (j, parte) => j.stats.mpg >= 15 && j.stats.gp >= 33 
 const mediana = (l) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
 const redondo = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
+// ── Franquicias ────────────────────────────────────────────────────────────────
+const DE_FRANQUICIA = ['temporada', 'siglas', 'nombre', 'v', 'd', 'offRtg', 'defRtg', 'netRtg', 'adjNet', 'pace', 'ovr', 'puestoOff', 'puestoDef', 'puestoNet'];
+/** Nombres antiguos de las franquicias actuales. Los Bullets campeones de 1948, los Stags y los Capitols desaparecieron. */
+const ANTES = { 'Philadelphia Warriors': 'GSW', 'San Francisco Warriors': 'GSW', 'Minneapolis Lakers': 'LAL', 'Syracuse Nationals': 'PHI', 'Rochester Royals': 'SAC', 'Fort Wayne Pistons': 'DET', 'St. Louis Hawks': 'ATL', 'Washington Bullets': 'WAS', 'Seattle SuperSonics': 'OKC', 'New Jersey Nets': 'BKN' };
+const HOY = Object.fromEntries(EQUIPOS.map((e) => [e.nombre, e.abbr])), franquicia = (nombre, anio) => HOY[nombre] ?? ANTES[nombre] ?? (nombre === 'Baltimore Bullets' && anio >= 1964 ? 'WAS' : null);
+
+/** Final de una temporada seguida por el robot, sacada de su calendario. Las anteriores están en finales.json. */
+function finalDelCalendario(fin) {
+  const c = leer(path.join(PUBLICO, nombreTemporada(fin), 'calendario.json')), victorias = {};
+  for (const g of c ? desdeColumnas(c) : []) if (g.tipo === 'playoffs' && g.estado === 'final' && /^NBA Finals/.test(g.nota ?? '')) { const gana = g.ptsL > g.ptsV ? g.local : g.visitante; victorias[g.local] ??= 0; victorias[g.visitante] ??= 0; victorias[gana]++; }
+  const [campeon, finalista] = Object.keys(victorias).sort((a, b) => victorias[b] - victorias[a]), nombre = (s) => EQUIPOS.find((e) => e.abbr === s).nombre;
+  return victorias[campeon] === 4 ? [fin, nombre(campeon), nombre(finalista), `4-${victorias[finalista]}`] : null;
+}
+
+function finalesHasta(ultima) {
+  const filas = leer(new URL('./finales.json', import.meta.url)).filas.filter(([a]) => a <= ultima);
+  for (let fin = filas.at(-1)[0] + 1; fin <= ultima; fin++) { const f = finalDelCalendario(fin); if (f) filas.push(f); }
+  return filas;
+}
+
 /** Rehace los índices con todas las temporadas publicadas de 1996-97 hasta la que acaba en el año `ultima`. */
 export function construirIndices(ultima) {
   const partes = Array.from({ length: 10 }, () => ({})), nombres = {}, marcas = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, []])), carreras = new Map();
   const niveles = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, Object.fromEntries(Object.keys(NIVELES).map((n) => [n, []]))]));
+  const franquicias = Object.fromEntries(EQUIPOS.map((e) => [e.abbr, { filas: [], finales: [], mejores: [] }])), porId = new Map(EQUIPOS.map((e) => [e.id, e.abbr]));
   let filas = 0;
   for (let fin = 1997; fin <= ultima; fin++) {
     const t = nombreTemporada(fin), d = leer(path.join(PUBLICO, t, 'jugadores.json'));
     if (!d) throw new Error(`Falta la temporada ${t}: ejecuta antes construir.mjs`);
-    const jugados = new Map(desdeColumnas(leer(path.join(PUBLICO, t, 'equipos.json'))).map((e) => [e.abbreviation, e.gp]));
+    const equipos = desdeColumnas(leer(path.join(PUBLICO, t, 'equipos.json'))), jugados = new Map(equipos.map((e) => [e.abbreviation, e.gp])), casa = new Map(equipos.map((e) => [e.abbreviation, porId.get(String(e.id))]));
+    const puesto = (k, signo) => { const l = [...equipos].sort((a, b) => signo * (a[k] - b[k])); return new Map(l.map((e, i) => [e.id, i + 1])); }, ataque = puesto('offRtg', -1), defensa = puesto('defRtg', 1), neto = puesto('netRtg', -1);
+    for (const e of equipos) franquicias[casa.get(e.abbreviation)].filas.push([t, e.abbreviation, e.name, e.wins, e.losses, e.offRtg, e.defRtg, e.netRtg, e.adjNet, e.pace, e.rating.ovr, ataque.get(e.id), defensa.get(e.id), neto.get(e.id)]);
     for (const j of desdeColumnas(d)) {
       const s = j.stats, a = j.adv, c = (partes[Number(j.id.at(-1))][j.id] ??= { nombre: j.name, filas: [], total: TOTALES.map(() => 0) }), suma = { ...j.totals, gp: s.gp, min: s.min, reb: j.totals.orb + j.totals.drb };
       c.nombre = j.name; filas++;
       TOTALES.forEach((k, i) => { c.total[i] += suma[k] ?? 0; });
       c.filas.push([t, j.teams.join('/'), j.age, s.gp, s.gs, s.mpg, s.ppg, s.rpg, s.apg, s.spg, s.bpg, s.topg, s.fgPct, s.threePct, s.ftPct, a.ts, a.usg, a.per, a.bpm, a.obpm, a.dbpm, a.ws, a.vorp, j.rating.ovr, j.awards]);
+      // Quien jugó en dos equipos el mismo año no cuenta: sus sumas no están repartidas por equipo.
+      if (j.teams.length === 1 && a.vorp > 0) franquicias[casa.get(j.teams[0])].mejores.push([j.id, j.name, t, a.vorp, a.bpm, s.ppg, s.gp, j.rating.ovr]);
       const h = (nombres[normalizar(j.name)] ??= []), ya = h.find((x) => x.id === j.id);
       if (ya) ya.hasta = fin; else h.push({ id: j.id, desde: fin, hasta: fin });
 
@@ -73,6 +100,9 @@ export function construirIndices(ultima) {
   }
   partes.forEach((jugadores, i) => escribir(path.join(PUBLICO, 'carreras', `${i}.json`), { columnas: COLUMNAS, totales: TOTALES, jugadores }));
   escribir(path.join(TRABAJO, 'nombres-historicos.json'), nombres);
+  for (const [anio, campeon, finalista, resultado] of finalesHasta(ultima)) for (const [propio, rival, gana] of [[campeon, finalista, true], [finalista, campeon, false]]) franquicias[franquicia(propio, anio)]?.finales.push([anio, gana, propio, rival, resultado]);
+  for (const f of Object.values(franquicias)) f.mejores = f.mejores.sort((x, y) => y[3] - x[3]).slice(0, 10);
+  escribir(path.join(PUBLICO, 'franquicias.json'), { desde: nombreTemporada(1997), hasta: nombreTemporada(ultima), columnas: DE_FRANQUICIA, columnasMejores: ['id', 'nombre', 'temporada', 'vorp', 'bpm', 'ppg', 'gp', 'ovr'], equipos: franquicias });
   const deCarrera = (k, { carrera, valeCarrera, decimales }) => [...carreras.values()].filter((c) => c.pesos[k] && (!valeCarrera || valeCarrera(c, k))).map((c) => [c.id, c.nombre, c.primera[k], c.ultima[k], carrera(c)])
     .filter((f) => Number.isFinite(f[4])).sort((a, b) => b[4] - a[4]).slice(0, 10).map((f) => [...f.slice(0, 4), redondo(f[4], decimales)]);
   escribir(path.join(PUBLICO, 'records.json'), {

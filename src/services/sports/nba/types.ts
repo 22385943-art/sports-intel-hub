@@ -88,6 +88,18 @@ export interface CareerSeason {
 /** Carrera de un jugador: sus temporadas terminadas y las sumas de todas ellas. */
 export interface Career { name: string | null; /** Está en alguna plantilla esta temporada. */ active: boolean; seasons: CareerSeason[]; totals: Record<"gp" | "min" | "pts" | "reb" | "ast" | "stl" | "blk" | "tov" | "fgm" | "fga" | "tpm" | "tpa" | "ftm" | "fta", number> | null }
 
+export interface FranchiseSeason { temporada: string; siglas: string; nombre: string; v: number; d: number; offRtg: Num; defRtg: Num; netRtg: Num; adjNet: Num; pace: Num; ovr: number; puestoOff: number; puestoDef: number; puestoNet: number }
+/** Historia de una franquicia, con los nombres y siglas que tuvo en cada época. */
+export interface Franchise {
+  /** Primera temporada con estadísticas. Las Finales llegan hasta 1947. */
+  from: string;
+  /** Temporadas terminadas, de la más antigua a la más reciente. */
+  seasons: FranchiseSeason[];
+  finals: { year: number; won: boolean; as: string; rival: string; result: string }[];
+  /** Mejores temporadas de un jugador que pasó allí el año entero, por VORP. */
+  best: { id: string; nombre: string; temporada: string; vorp: number; bpm: number; ppg: number; gp: number; ovr: number }[];
+}
+
 export interface Shot { x: number; y: number; made: boolean; value: number }
 /** Aciertos e intentos de toda la liga en cada zona de tiro. */
 export type ZoneTotals = Record<string, [made: number, attempts: number]>;

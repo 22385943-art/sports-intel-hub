@@ -1,5 +1,5 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
-import type { AwardRace, Career, CareerSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
+import type { AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
 const BASE = `${import.meta.env.BASE_URL}data/temporadas`;
 
@@ -37,6 +37,8 @@ export const previousSeason = (season: string) => { const y = Number(season.slic
 export const isCurrentSeason = (season: string) => season === currentSeason();
 /** Primera temporada con datos por posesiones (eficiencia en pista, zonas de tiro, canastas asistidas). */
 export const hasPossessionData = (season: string) => Number(season.slice(0, 4)) >= 2000;
+/** Primera temporada con quintetos. */
+export const hasLineups = (season: string) => Number(season.slice(0, 4)) >= 2021;
 
 const cache = new Map<string, Promise<any>>();
 /** Descarga un archivo una sola vez. Los de la temporada en curso llevan la fecha para no leer una copia antigua del navegador. */
@@ -87,6 +89,12 @@ export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; par
 export const loadShots = (team: string) => loadFile<{ partidos: string[]; jugadores: Record<string, number[][]>; rival: number[][] }>(`${currentSeason()}/tiros/${team}.json`);
 export const loadLeagueZones = async () => (await loadFile<{ zonas: ZoneTotals }>(`${currentSeason()}/tiros/liga.json`)).zonas;
 export const loadLineups = (season: string, size: number) => loadFile<ColumnFile & { actualizado: string; nombres: Record<string, string> }>(`${season}/quintetos-${size}.json`);
+
+/** Historia de una franquicia hasta la última temporada terminada. */
+export async function loadFranchise(abbr: string): Promise<Franchise | null> {
+  const f = await loadFile<{ desde: string; columnas: string[]; columnasMejores: string[]; equipos: Record<string, { filas: any[][]; finales: [number, boolean, string, string, string][]; mejores: any[][] }> }>("franquicias.json"), e = f.equipos[abbr];
+  return e ? { from: f.desde, seasons: fromColumns<FranchiseSeason>({ columnas: f.columnas, filas: e.filas }), finals: e.finales.map(([year, won, as, rival, result]) => ({ year, won, as, rival, result })), best: fromColumns<Franchise["best"][number]>({ columnas: f.columnasMejores, filas: e.mejores }) } : null;
+}
 
 /** Temporadas anteriores de un jugador, de la más antigua a la más reciente. */
 export async function loadCareer(playerId: string): Promise<Career> {
