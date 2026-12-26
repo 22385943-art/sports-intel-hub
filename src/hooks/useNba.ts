@@ -40,6 +40,10 @@ export const useProjectionHistory = () => useQuery({ queryKey: ["nba", "projecti
 export const useCurves = (enabled = true) => useQuery({ queryKey: ["nba", "curves"], queryFn: nbaService.getCurves, staleTime: Infinity, enabled });
 export const useFuture = (enabled = true) => useQuery({ queryKey: ["nba", "future"], queryFn: nbaService.getFuture, staleTime: Infinity, enabled });
 
+/** Salarios de toda la liga, y las debilidades e ideas de traspaso de cada equipo. */
+export const useSalaries = (enabled = true) => useQuery({ queryKey: ["nba", "salaries"], queryFn: nbaService.getSalaries, staleTime: 600_000, enabled });
+export const useTrades = (enabled = true) => useQuery({ queryKey: ["nba", "trades"], queryFn: nbaService.getTrades, staleTime: 600_000, enabled });
+
 export const useRecords = () => useQuery({ queryKey: ["nba", "records"], queryFn: nbaService.getRecords, staleTime: Infinity });
 
 /** Parte de lesiones de esta temporada, por jugador, con la fecha en que se publicó. */

@@ -17,6 +17,8 @@ import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
 import { jugadoresPorMes, pesos, pronosticar } from './lib/pronosticos.mjs';
 import { finalJugadores, proyectar, SIGLAS } from './lib/proyecciones.mjs';
+import { contratos } from './lib/salarios.mjs';
+import { publicarGerencia } from './lib/despacho.mjs';
 import { desarrollo } from './lib/desarrollo.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { FORMULAS, carreraPremios, defensaConYSin, historiaPremios } from './lib/premios.mjs';
@@ -49,7 +51,7 @@ const sinNovedades = previo.temporada === T.nombre && previo.partidos === valida
 if (previo.temporada && previo.temporada !== T.nombre) construirIndices(T.fin - 1);
 
 // 2. Plantillas y lesiones ─────────────────────────────────────────────────────────
-const [plantillas, parte] = await Promise.all([enParalelo(EQUIPOS, plantilla, 5), lesiones()]);
+const [plantillas, parte] = await Promise.all([enParalelo(EQUIPOS, (e) => plantilla(e, T.fin), 5), lesiones()]);
 const fichas = new Map(plantillas.flatMap((p) => p.jugadores).map((j) => [j.espnId, j]));
 const ids = cargar(), idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`, rutaPos = path.join(dirTrabajo, 'pbpstats.json');
 
@@ -73,6 +75,8 @@ async function publicarPronosticos(nombreWeb, tabla) {
     }
     // Con qué medias acabará cada jugador. Durante las eliminatorias ya no queda nada que proyectar y se deja lo último.
     if (T.fase === 2) { const ruta = path.join(dirPublico, 'proyecciones-jugadores.json'), f = finalJugadores({ T, actas, plantillas, lesiones: parte, idWeb, nombreWeb, espera: p.espera, ahora: Date.now() }), previo = leer(ruta), sinHora = (w) => JSON.stringify({ ...w, actualizado: null }); if (!previo || sinHora(previo) !== sinHora({ actualizado: null, ...f })) escribir(ruta, { actualizado: new Date().toISOString(), ...f }); }
+    const g = publicarGerencia({ dir: dirPublico, C: contratos({ temporada: T.nombre, fin: T.fin, plantillas, idWeb }), plantillas: y.plantillas, proyeccion: y.web, nombres: new Map(plantillas.flatMap((x) => x.jugadores).map((j) => [idWeb(j.espnId), { nombre: nombreWeb(j.espnId, j.nombre), pos: j.posicion, edad: j.edad, experiencia: j.experiencia }])), T, hoy: y.web.dia });
+    if (g) console.log(`Contratos y traspasos: ${g}`);
     console.log(`Proyección de la temporada: ${y.cambiado ? 'publicada' : 'sin cambios'} (${y.web.partidosPorJugar} partidos por jugar)`);
   } catch (e) {
     console.error(`Pronósticos no actualizados: ${e.stack}`);
@@ -159,7 +163,7 @@ escribir(path.join(dirPublico, 'equipos.json'), { ...cab, ...enColumnas(R.equipo
 escribir(path.join(dirPublico, 'calendario.json'), calendarioWeb);
 escribir(path.join(dirPublico, 'clasificacion.json'), { temporada: T.nombre, actualizado: ahora, filas: tabla.map((f) => ({ ...f, id: porAbbr.get(f.equipo).id, nombre: porAbbr.get(f.equipo).nombre })) });
 escribir(path.join(dirPublico, 'lesiones.json'), { actualizado: ahora, filas: parte.filas.map(({ espnId, nombre, ...l }) => ({ id: idWeb(espnId), nombre: nombreWeb(espnId, nombre), ...l })) });
-escribir(path.join(dirPublico, 'plantillas.json'), { actualizado: ahora, equipos: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, { entrenador: plantillas[i].entrenador, jugadores: plantillas[i].jugadores.map(({ equipo, ...j }) => ({ id: idWeb(j.espnId), ...j, nombre: nombreWeb(j.espnId, j.nombre) })) }])) });
+escribir(path.join(dirPublico, 'plantillas.json'), { actualizado: ahora, equipos: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, { entrenador: plantillas[i].entrenador, jugadores: plantillas[i].jugadores.map(({ equipo, salario, anos, ...j }) => ({ id: idWeb(j.espnId), ...j, nombre: nombreWeb(j.espnId, j.nombre) })) }])) });
 
 escribir(rutaSemanas, semanas);
 escribir(path.join(dirPublico, 'premios.json'), { temporada: T.nombre, actualizado: ahora, partidos: validas.length, ...carreraPremios(R, contexto), semanas });

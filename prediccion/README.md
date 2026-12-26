@@ -197,3 +197,21 @@ los balones divididos y el acierto permitido son del seguimiento por cámaras de
 
 `node prediccion/jugadores/final.mjs --guardar` aprende y examina con qué medias acabará cada jugador (`scripts/nba/lib/final.mjs`,
 pesos en `pesos-final.json`), partiendo de lo que lleva y de lo que se espera de los partidos que le quedan.
+
+## Contratos y traspasos
+
+`scripts/nba/lib/gerencia.mjs` no aprende nada nuevo: junta lo anterior. `traspaso.mjs` son las reglas salariales y `despacho.mjs` publica
+`contratos.json` y `traspasos.json`. La web usa los mismos archivos para comprobar los traspasos que invente el usuario.
+
+- **Lo que vale un jugador** es el salario mínimo más sus victorias (`desarrollo.mjs`) a precio de mercado: todo lo que paga la liga por
+  encima del mínimo, entre todas las victorias que aportan sus jugadores.
+- **Lo que mejora un equipo** es la media de dos medidas: el modelo de partidos con los minutos repartidos de nuevo y las victorias que
+  aporta cada jugador. En jugadores de rol no siempre coinciden, y con una sola salían traspasos exagerados.
+- **Una idea** tiene que ser legal, compensar a los dos equipos según su momento y tener una razón que se pueda explicar.
+
+Lo que es criterio nuestro, y no está medido con datos, está arriba del archivo: cuánto pesa ganar hoy según el momento del equipo, el
+valor de las rondas del draft y quién es intocable. **No hay examen:** a diferencia del resto, no se ha comprobado contra traspasos reales.
+
+**Mantenimiento.** ESPN da a diario casi todos los salarios. Lo que no trae (fichajes recientes, vetos, fechas, límites) está en
+`scripts/nba/lib/contratos.json`, leído a mano en Hoops Rumors, con la fecha en `revisado`. Hay que repasarlo tras el cierre del mercado y
+rehacerlo cada verano: si es de otra temporada, el robot deja de publicar contratos en lugar de enseñar datos viejos.

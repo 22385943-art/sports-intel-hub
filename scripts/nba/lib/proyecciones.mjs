@@ -95,7 +95,9 @@ export async function proyectar({ T, cal, actas, tabla, motor, pesos, sesgo, eda
   const fallos = revisarProyeccion(web); if (fallos.length) throw new Error(`Proyección incoherente, no se publica: ${fallos.slice(0, 5).join('; ')}`);
   // Las cuotas se mueven a todas horas: por sí solas no justifican una versión nueva.
   const sinHoras = (w) => JSON.stringify({ ...w, actualizado: null, mercado: null });
-  return { web: { actualizado: new Date(ahora).toISOString(), ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }) };
+  // Lo que aporta cada jugador en temporada regular cuando vuelvan los lesionados: con esto se mide el efecto de un traspaso.
+  const plantel = fuerzas(motor, { fin: T.fin, dia: Math.max(ultimo - 30, nHoy), tipo: 'regular' }, (eq) => plantelEn(eq, inicioPO > hoy ? inicioPO : hoy), edad, pesos, sesgo, nHoy).jugadores;
+  return { plantillas: Object.fromEntries(SIGLAS.map((s, i) => [s, plantel[i].map(({ id, minutos, prob, margen }) => ({ id, minutos: redondo(minutos, 2), prob, margen: redondo(margen, 5) }))])), web: { actualizado: new Date(ahora).toISOString(), ...web }, cambiado: !anterior || sinHoras(anterior) !== sinHoras({ actualizado: null, ...web }) };
 }
 
 /**

@@ -30,6 +30,8 @@ const NBARankings = lazy(() => import("@/pages/nba/Rankings"));
 const NBAAwardsTracker = lazy(() => import("@/pages/nba/AwardsTracker"));
 const NBAPredictions = lazy(() => import("@/pages/nba/Predictions"));
 const NBAProjections = lazy(() => import("@/pages/nba/Projections"));
+const NBAContracts = lazy(() => import("@/pages/nba/Contracts"));
+const NBATrades = lazy(() => import("@/pages/nba/Trades"));
 const NBAGamesHub = lazy(() => import("@/pages/nba/GamesHub"));
 const Favorites = lazy(() => import("@/pages/shared/Favorites"));
 
@@ -67,6 +69,8 @@ function SportRoutes() {
       <Route path="awards" element={<NBAAwardsTracker />} />
       <Route path="predictions" element={<NBAPredictions />} />
       <Route path="projections" element={<NBAProjections />} />
+      <Route path="contracts" element={<NBAContracts />} />
+      <Route path="trades" element={<NBATrades />} />
       <Route path="arena" element={<NBAGamesHub />} />
       <Route path="favorites" element={<Favorites />} />
       <Route path="home" element={<Navigate to="/nba" replace />} />

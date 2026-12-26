@@ -145,8 +145,14 @@ export async function acta(partido) {
 /** Columnas de cada línea de jugador dentro de un acta (`acta.j`). */
 export const COLUMNAS = ['id', 'equipo', 'titular', 'mp', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'orb', 'drb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'];
 
+/** Salario de la temporada que acaba en `fin` y años que le quedan, contando esta. ESPN no los tiene de todos. */
+function contratoDe(a, fin) {
+  const deEsta = [a.contract, ...(a.contracts ?? [])].find((c) => c?.season?.year === fin && c.salary > 0);
+  return { salario: deEsta?.salary ?? null, anos: deEsta && a.contract?.season?.year === fin && a.contract.yearsRemaining > 0 ? a.contract.yearsRemaining : null };
+}
+
 /** Plantilla de un equipo con su ficha. */
-export async function plantilla(equipo) {
+export async function plantilla(equipo, fin) {
   const d = await pedirJSON(`${SITIO}/teams/${equipo.espnId}/roster`);
   return {
     entrenador: (d.coach ?? []).map((c) => `${c.firstName} ${c.lastName}`.trim())[0] ?? null,
@@ -154,6 +160,7 @@ export async function plantilla(equipo) {
       espnId: a.id, nombre: a.displayName, equipo: equipo.abbr, dorsal: a.jersey ?? null, posicion: a.position?.abbreviation ?? null,
       edad: a.age ?? null, nacimiento: a.dateOfBirth?.slice(0, 10) ?? null, altura: a.displayHeight ?? null, peso: a.displayWeight ?? null,
       experiencia: a.experience?.years ?? null, universidad: a.college?.name ?? null, pais: a.birthPlace?.country ?? null,
+      ...contratoDe(a, fin),
     })),
   };
 }

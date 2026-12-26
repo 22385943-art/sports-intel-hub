@@ -18,6 +18,7 @@ export { nbaDay } from "./nba/live";
 export * from "./nba/forecast";
 export * from "./nba/projections";
 export * from "./nba/development";
+export * from "./nba/office";
 export * from "./nba/metrics";
 export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
 export { teamColor } from "./nba/teams";
@@ -276,6 +277,8 @@ class NBAService {
   getRecords = () => data.loadRecords();
   getCurves = () => data.loadCurves();
   getFuture = () => data.loadFuture();
+  getSalaries = () => data.loadSalaries();
+  getTrades = () => data.loadTrades();
   /** Equipos y logros de cada jugador desde 1996-97, para los juegos. */
   getGameIndex = () => data.loadGameIndex();
 

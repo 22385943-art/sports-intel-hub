@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BarChart3, Calendar, ChevronDown, Gamepad2, Percent, GitCompare, LayoutDashboard, ListOrdered, Medal, Network, Shield, Star, TrendingUp, Trophy, Users } from "lucide-react";
+import { ArrowLeftRight, BadgeDollarSign, BarChart3, Calendar, ChevronDown, Gamepad2, Percent, GitCompare, LayoutDashboard, ListOrdered, Medal, Network, Shield, Star, TrendingUp, Trophy, Users } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator, useSidebar } from "@/components/ui/sidebar";
@@ -16,6 +16,8 @@ const NBA_ITEMS = [
   { title: "Awards Race", path: "/awards", icon: Medal },
   { title: "Predictions", path: "/predictions", icon: Percent },
   { title: "Projections", path: "/projections", icon: TrendingUp },
+  { title: "Trade Ideas", path: "/trades", icon: ArrowLeftRight },
+  { title: "Bargains & Overpaid", path: "/contracts", icon: BadgeDollarSign },
   { title: "Favorites", path: "/favorites", icon: Star },
   { title: "Analytics", path: "/analytics", icon: BarChart3 },
   { title: "Player Compare", path: "/compare", icon: GitCompare },

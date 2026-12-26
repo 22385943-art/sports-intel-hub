@@ -98,11 +98,11 @@ export const DotProfile = ({ rows, series, ends = ["Worst", "Best"] }: { rows: D
 
 // ── Dispersión ─────────────────────────────────────────────────────────────────
 export interface ScatterPoint { id: string; name: string; x: number; y: number; color?: string }
-interface ScatterProps { points: ScatterPoint[]; xLabel: string; yLabel: string; formatX: (v: number) => string; formatY: (v: number) => string; average?: { x: number; y: number }; height?: number; onSelect?: (id: string) => void }
+interface ScatterProps { points: ScatterPoint[]; xLabel: string; yLabel: string; formatX: (v: number) => string; formatY: (v: number) => string; average?: { x: number; y: number }; /** Recta de referencia entre dos puntos, con sus dos lados rotulados. */ line?: { from: [number, number]; to: [number, number]; above: string; below: string }; height?: number; onSelect?: (id: string) => void }
 const ticks = (min: number, max: number, count: number) => { const raw = (max - min) / count, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw)!, out: number[] = []; for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(Number(v.toFixed(6))); return out; };
 
 /** Todos los jugadores en gris y los elegidos en color, con su nombre. La cruz marca la media. */
-export function ScatterPlot({ points, xLabel, yLabel, formatX, formatY, average, height = 460, onSelect }: ScatterProps) {
+export function ScatterPlot({ points, xLabel, yLabel, formatX, formatY, average, line, height = 460, onSelect }: ScatterProps) {
   const [ref, width] = useWidth(), [near, setNear] = useState<ScatterPoint | null>(null);
   const m = { l: 68, r: 18, t: 16, b: 44 }, W = Math.max(width, 280), iw = W - m.l - m.r, ih = height - m.t - m.b;
   const range = (k: "x" | "y") => { const v = points.map((p) => p[k]), a = Math.min(...v), b = Math.max(...v), pad = (b - a || 1) * 0.06; return [a - pad, b + pad] as const; };
@@ -129,6 +129,7 @@ export function ScatterPlot({ points, xLabel, yLabel, formatX, formatY, average,
         {ticks(x0, x1, iw < 420 ? 4 : 7).map((v) => <g key={v}><line x1={X(v)} x2={X(v)} y1={m.t} y2={m.t + ih} stroke={GRID} /><text x={X(v)} y={m.t + ih + 18} fill={AXIS} fontSize={11} textAnchor="middle">{formatX(v)}</text></g>)}
         {ticks(y0, y1, 6).map((v) => <g key={v}><line x1={m.l} x2={m.l + iw} y1={Y(v)} y2={Y(v)} stroke={GRID} /><text x={m.l - 8} y={Y(v) + 4} fill={AXIS} fontSize={11} textAnchor="end">{formatY(v)}</text></g>)}
         {average && <g stroke="rgba(255,255,255,0.35)" strokeDasharray="4 4"><line x1={X(average.x)} x2={X(average.x)} y1={m.t} y2={m.t + ih} /><line x1={m.l} x2={m.l + iw} y1={Y(average.y)} y2={Y(average.y)} /></g>}
+        {line && <g><clipPath id="scatter-area"><rect x={m.l} y={m.t} width={iw} height={ih} /></clipPath><line clipPath="url(#scatter-area)" x1={X(line.from[0])} y1={Y(line.from[1])} x2={X(line.to[0])} y2={Y(line.to[1])} stroke="rgba(255,255,255,0.45)" strokeWidth={1.5} strokeDasharray="6 5" /><text x={m.l + 10} y={m.t + 16} fill={AXIS} fontSize={12} fontWeight={700}>{line.above}</text><text x={m.l + iw - 8} y={m.t + ih - 10} fill={AXIS} fontSize={12} fontWeight={700} textAnchor="end">{line.below}</text></g>}
         <text x={m.l + iw / 2} y={height - 6} fill={TEXT} fontSize={12} fontWeight={700} textAnchor="middle">{xLabel}</text>
         <text transform={`translate(12 ${m.t + ih / 2}) rotate(-90)`} fill={TEXT} fontSize={12} fontWeight={700} textAnchor="middle">{yLabel}</text>
         {points.filter((p) => !p.color).map((p) => <circle key={p.id} cx={X(p.x)} cy={Y(p.y)} r={3.5} fill="#64748b" fillOpacity={0.55} />)}

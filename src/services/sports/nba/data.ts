@@ -2,6 +2,7 @@
 import { readCurves, readFuture, type Curves, type FutureFile } from "./development";
 import { readForecasts, readPlayedLines, readPlayedMonth, type ForecastFile, type PlayedGame } from "./forecast";
 import { readHistory, readProjection, type Projection, type ProjectionHistory, readSeasonStats, type SeasonStatsFile } from "./projections";
+import { readSalaries, readTrades, type SalaryFile, type TradeFile } from "./office";
 import type { GameIndex } from "./games";
 import type { AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
@@ -107,6 +108,10 @@ export const loadProjectionHistory = async (): Promise<ProjectionHistory> => rea
 export const loadCurves = async (): Promise<Curves> => readCurves(await loadFile("curvas.json"));
 /** Proyección a cinco años de todos los jugadores. */
 export const loadFuture = async (): Promise<FutureFile> => readFuture(await loadFile(`${currentSeason()}/desarrollo.json`));
+/** Salarios, límites y lo que vale en el mercado lo que rinde cada jugador. */
+export const loadSalaries = async (): Promise<SalaryFile> => readSalaries(await loadFresh("contratos"));
+/** Qué le falta a cada equipo y qué traspasos le mejorarían. */
+export const loadTrades = async (): Promise<TradeFile> => { const [f, s] = await Promise.all([loadFresh("traspasos"), loadSalaries()]); return readTrades(f, s); };
 export const loadGameIndex = () => loadFile<GameIndex>("juegos.json");
 export const loadRecords = () => loadFile<Records>("records.json");
 export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; partidos: any[][]; jugadores: Record<string, any[][]> }>(`${currentSeason()}/registro/${team}.json`);
