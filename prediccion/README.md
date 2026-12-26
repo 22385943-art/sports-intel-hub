@@ -8,6 +8,7 @@ carpeta no hace falta para que la web funcione: sirve para repetir el aprendizaj
 | `partidos/` | Ganador, margen y total de puntos de cada partido |
 | `jugadores/` | Puntos, rebotes, asistencias, triples, robos, tapones y pérdidas de cada jugador en cada partido |
 | `temporada/` | Simulación de la temporada entera: puestos, eliminatorias, título y sorteo del draft |
+| `curvas/` | Curvas de desarrollo: qué cabe esperar de cada jugador en las cinco temporadas siguientes |
 | `premios/` | Carrera por los premios individuales |
 | `prototipo/` | Primeras pruebas de viabilidad (diciembre de 2026). Se conservan como referencia; nada las usa |
 | `datos/` | Material pesado o de terceros. No se sube a GitHub |
@@ -127,6 +128,46 @@ primeras (eligieron primeras el año anterior) o entre las cinco primeras (lo hi
 
 El robot escribe `public/data/temporadas/<temporada>/proyecciones.json` y añade un punto al día en `proyecciones-historia.json`.
 Los puntos marcados con un 1 se calcularon después, con lo que se sabía cada día.
+
+## Curvas de desarrollo
+
+**La idea.** Se buscan, entre las 11.381 temporadas de jugador desde 1996-97, las 60 que más se parecían a la de hoy: nivel (BPM),
+minutos, edad, tiro, pase, rebote, defensa, experiencia y si iba hacia arriba o hacia abajo. Cada una es una **carrera posible**: a
+nuestro jugador se le suman los cambios que tuvo el otro después. La media es la curva; lo que se separan, el rango; y cuántos
+perdieron su sitio, el riesgo. La cuenta está en `scripts/nba/lib/curvas.mjs` y la comparten el robot, la web y el examen.
+
+Se probaron también una regresión y un modelo de árboles con los mismos datos: aciertan igual (diferencias de menos del 1 %) y no
+se pueden explicar señalando a nadie. Por eso se eligieron los parecidos.
+
+**El nivel de hoy no es la cifra de hoy.** Cuentan las tres últimas temporadas y se tira un poco hacia el jugador corriente cuando hay
+pocos minutos. Las cifras se comparan con la media de la liga de cada año, porque hoy se anota y se tira de tres mucho más.
+
+**Examen** (4.071 proyecciones desde el final de las temporadas 2015-16 a 2024-25, cada una solo con lo que se sabía ese día):
+
+| Error medio | +1 temporada | Si nada cambiara | +3 | Si nada cambiara | +5 | Si nada cambiara |
+|---|---|---|---|---|---|---|
+| Impacto (BPM) | 1,27 | 1,47 | 1,52 | 1,91 | 1,70 | 2,23 |
+| Victorias que añade | 1,43 | 1,70 | 1,49 | 2,06 | 1,29 | 2,29 |
+| Minutos por partido | 3,2 | 3,6 | 4,1 | 5,0 | 4,7 | 5,7 |
+| Puntos por partido | 2,25 | 2,48 | 3,25 | 3,78 | 3,97 | 4,62 |
+| Rebotes por partido | 0,78 | 0,85 | 1,03 | 1,21 | 1,15 | 1,42 |
+| Asistencias por partido | 0,62 | 0,67 | 0,86 | 1,00 | 1,00 | 1,17 |
+
+El rango contiene entre el 78 % y el 88 % de los casos (se busca el 80 %). «Seguirá en una rotación»: cuando decimos 25 %, pasa el
+22 %; cuando decimos 75 %, el 75 %. Las dos correcciones de esas probabilidades se aprendieron con temporadas anteriores a 2015-16. La
+anchura de los rangos sí se ajustó mirando estas mismas temporadas.
+
+**Lo que no ve:** lesiones, contratos, el puesto en el draft o un cambio de equipo. Sus mayores fallos son los que cabría esperar:
+Gilgeous-Alexander tras 2021-22, Jokić tras 2017-18 o Brunson tras 2020-21 por abajo; Simmons, Isaiah Thomas o Curry y Durant antes
+de sus lesiones por arriba.
+
+```sh
+node prediccion/curvas/examinar.mjs --guardar   # examen (scripts/nba/lib/examen-curvas.json, que enseña la web)
+node prediccion/curvas/examinar.mjs --ajustar   # además vuelve a aprender las dos correcciones
+```
+
+La historia sale de `scripts/nba/historico/indices.mjs` (`public/data/temporadas/curvas.json`); el robot la rehace al empezar cada
+temporada y calcula a diario `desarrollo.json` con la proyección de toda la liga.
 
 ## Premios
 

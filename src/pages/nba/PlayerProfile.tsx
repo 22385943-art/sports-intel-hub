@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Award, BarChart3, CalendarDays, Crown, GitCompare, History, Medal, Shield, Star, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Award, BarChart3, CalendarDays, Crown, GitCompare, History, Medal, Shield, Star, Target, Telescope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import ShotChart from "@/components/ShotChart";
 import { PercentileRow, RadarPlot, SERIES, TrendLines } from "@/components/nba/charts";
 import { DataError, InjuryTag, Panel, place, playerUrl, ProfileTag, rankingUrl, rankOf, RatingHex, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
+import { FutureTab } from "@/components/nba/development";
 import { PlayerOdds } from "@/components/nba/playerforecast";
 import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
@@ -15,9 +16,9 @@ import { formatDateTime, formatDay, formatLongDay } from "@/lib/dates";
 import NotFound from "@/pages/NotFound";
 import { availableSeasons, chance, currentSeason, FAMILIES, fmt, hasPossessionData, nbaService, PLAYER_METRICS as M, playerProfile, projectedBox, rankPlayers, showMetric, teamColor, type Career, type Family, type NBAPlayer, type NBATeam, type Num } from "@/services/sports/nbaService";
 
-type TabId = "season" | "percentiles" | "shots" | "games" | "career";
+type TabId = "season" | "percentiles" | "shots" | "games" | "career" | "future";
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: "season", label: "Season", icon: BarChart3 }, { id: "percentiles", label: "Percentiles", icon: TrendingUp }, { id: "shots", label: "Shots", icon: Target }, { id: "games", label: "Games", icon: CalendarDays }, { id: "career", label: "Career", icon: History },
+  { id: "season", label: "Season", icon: BarChart3 }, { id: "percentiles", label: "Percentiles", icon: TrendingUp }, { id: "shots", label: "Shots", icon: Target }, { id: "games", label: "Games", icon: CalendarDays }, { id: "career", label: "Career", icon: History }, { id: "future", label: "Future", icon: Telescope },
 ];
 
 export default function NBAPlayerProfile() {
@@ -73,12 +74,13 @@ export default function NBAPlayerProfile() {
 
       {current && <NextGame id={id} />}
 
-      <Tabs label="Player sections" items={player && !player.ghostPlayer ? TABS : TABS.filter((t) => t.id === "career")} value={tab} onChange={setTab} />
+      <Tabs label="Player sections" items={player && !player.ghostPlayer ? TABS : TABS.filter((t) => t.id === "career" || t.id === "future")} value={tab} onChange={setTab} />
       {player && !player.ghostPlayer && tab === "season" && <SeasonTab player={player} players={data.players} season={season} />}
       {player && !player.ghostPlayer && tab === "percentiles" && <PercentilesTab player={player} season={season} color={SERIES[0]} />}
       {player && !player.ghostPlayer && tab === "shots" && <ShotsTab player={player} players={data.players} season={season} />}
       {player && !player.ghostPlayer && tab === "games" && <GamesTab player={player} teams={data.teams} season={season} />}
-      {(tab === "career" || !player || player.ghostPlayer) && <CareerTab id={id} career={career} season={season} active={career.active} />}
+      {tab === "future" && <FutureTab id={id} name={career.name} season={season} />}
+      {(tab === "career" || (tab !== "future" && (!player || player.ghostPlayer))) && <CareerTab id={id} career={career} season={season} active={career.active} />}
     </div>
   );
 }

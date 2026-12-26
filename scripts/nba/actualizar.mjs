@@ -17,6 +17,7 @@ import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
 import { jugadoresPorMes, pesos, pronosticar } from './lib/pronosticos.mjs';
 import { proyectar, SIGLAS } from './lib/proyecciones.mjs';
+import { desarrollo } from './lib/desarrollo.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
 import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
@@ -165,6 +166,10 @@ for (const a of [...validas].sort((x, y) => x.inicio.localeCompare(y.inicio))) {
   }
 }
 for (const [eq, r] of registro) escribir(path.join(dirPublico, 'registro', `${eq}.json`), r);
+
+// Proyección a cinco años de cada jugador.
+const historia = leer(path.join(PUBLICO, 'curvas.json'));
+if (historia) escribir(path.join(dirPublico, 'desarrollo.json'), { temporada: T.nombre, actualizado: ahora, ...desarrollo(historia, { jugadores: R.jugadores, equipos: R.equipos, plantilla: [...fichas.keys()].map(idWeb), fin: T.fin }) });
 
 const temporadas = fs.readdirSync(PUBLICO).filter((d) => /^\d{4}-\d\d$/.test(d) && fs.existsSync(path.join(PUBLICO, d, 'jugadores.json'))).sort().reverse();
 escribir(rutaEstado, {

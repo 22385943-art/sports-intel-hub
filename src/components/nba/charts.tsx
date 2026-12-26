@@ -142,13 +142,14 @@ export function ScatterPlot({ points, xLabel, yLabel, formatX, formatY, average,
 }
 
 // ── Líneas ─────────────────────────────────────────────────────────────────────
-interface TrendProps { labels: string[]; /** Rótulos más cortos para el eje, si los completos no caben. */ axis?: string[]; series: (Series & { values: Num[] })[]; format: (v: number) => string; height?: number; /** Línea de referencia: una media, un cero… */ reference?: { value: number; label: string }; from?: number; to?: number; band?: { low: Num[]; high: Num[]; color: string } }
+interface Reference { value: number; label: string }
+interface TrendProps { labels: string[]; /** Rótulos más cortos para el eje, si los completos no caben. */ axis?: string[]; series: (Series & { values: Num[]; /** A trazos: lo que todavía no ha pasado. */ dashed?: boolean })[]; format: (v: number) => string; height?: number; /** Líneas de referencia: una media, un cero… */ reference?: Reference | Reference[]; from?: number; to?: number; band?: { low: Num[]; high: Num[]; color: string }; /** Nombres al final de cada línea (si caben) en vez de debajo. No sirve si unas acaban antes que otras. */ direct?: boolean }
 /** Evolución en el tiempo. Un hueco en los datos es un hueco en la línea. */
-export function TrendLines({ labels, axis = labels, series, format, height = 240, reference, from, to, band }: TrendProps) {
+export function TrendLines({ labels, axis = labels, series, format, height = 240, reference, from, to, band, direct = true }: TrendProps) {
   const [ref, width] = useWidth(), [active, setActive] = useState<number | null>(null);
-  const all = [...series.flatMap((s) => s.values), ...(band ? [...band.low, ...band.high] : []), reference?.value ?? null].filter((v): v is number => v !== null && v !== undefined);
+  const references = reference ? [reference].flat() : [], all = [...series.flatMap((s) => s.values), ...(band ? [...band.low, ...band.high] : []), ...references.map((r) => r.value)].filter((v): v is number => v !== null && v !== undefined);
   if (!all.length) return <div ref={ref}><p className="py-10 text-center text-sm text-muted-foreground">No data yet.</p></div>;
-  const named = series.length > 1 && width >= 520, m = { l: 46, r: named ? Math.min(170, 22 + 7.2 * Math.max(...series.map((s) => s.name.length))) : 16, t: 14, b: 28 }, W = Math.max(width, 260), iw = W - m.l - m.r, ih = height - m.t - m.b;
+  const named = direct && series.length > 1 && width >= 520, m = { l: 46, r: named ? Math.min(170, 22 + 7.2 * Math.max(...series.map((s) => s.name.length))) : 16, t: 14, b: 28 }, W = Math.max(width, 260), iw = W - m.l - m.r, ih = height - m.t - m.b;
   const low = Math.min(...all), high = Math.max(...all), pad = (high - low || Math.abs(high) || 1) * 0.1, y0 = from ?? low - pad, y1 = to ?? high + pad;
   const X = (i: number) => m.l + (labels.length > 1 ? (iw * i) / (labels.length - 1) : iw / 2), Y = (v: number) => m.t + ih - (ih * (v - y0)) / (y1 - y0);
   const path = (values: Num[]) => values.map((v, i) => (v === null || v === undefined ? "" : `${i && values[i - 1] !== null && values[i - 1] !== undefined ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
@@ -164,9 +165,9 @@ export function TrendLines({ labels, axis = labels, series, format, height = 240
         {ticks(y0, y1, 4).map((v) => <g key={v}><line x1={m.l} x2={m.l + iw} y1={Y(v)} y2={Y(v)} stroke={GRID} /><text x={m.l - 8} y={Y(v) + 4} fill={AXIS} fontSize={11} textAnchor="end">{format(v)}</text></g>)}
         {axis.map((l, i) => i % every === 0 && <text key={i} x={X(i)} y={height - 8} fill={AXIS} fontSize={11} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
         {band && <path d={`${path(band.high)}${[...band.low].map((v, i) => ({ v, i })).reverse().filter((q) => q.v !== null).map((q) => `L${X(q.i).toFixed(1)},${Y(q.v!).toFixed(1)}`).join("")}Z`} fill={band.color} fillOpacity={0.14} />}
-        {reference && <g><line x1={m.l} x2={m.l + iw} y1={Y(reference.value)} y2={Y(reference.value)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={m.l + iw} y={Y(reference.value) - 6} fill={AXIS} fontSize={11} textAnchor="end" stroke="#050914" strokeWidth={3} paintOrder="stroke">{reference.label}</text></g>}
+        {references.map((r) => <g key={r.label}><line x1={m.l} x2={m.l + iw} y1={Y(r.value)} y2={Y(r.value)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={m.l + iw} y={Y(r.value) - 6} fill={AXIS} fontSize={11} textAnchor="end" stroke="#050914" strokeWidth={3} paintOrder="stroke">{r.label}</text></g>)}
         {active !== null && <line x1={X(active)} x2={X(active)} y1={m.t} y2={m.t + ih} stroke="rgba(255,255,255,0.35)" />}
-        {series.map((s) => <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+        {series.map((s) => <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "5 5" : undefined} />)}
         {series.map((s) => s.values.map((v, i) => v !== null && v !== undefined && (labels.length <= 24 || i === active || i === s.values.length - 1) && <circle key={`${s.name}-${i}`} cx={X(i)} cy={Y(v)} r={i === active ? 5 : 3} fill={s.color} stroke="#050914" strokeWidth={1.5} />))}
         {named && ends.map(({ s, y }) => <text key={s.name} x={m.l + iw + 10} y={y + 4} fill={TEXT} fontSize={12} fontWeight={700}>{s.name.length > 21 ? `${s.name.slice(0, 20)}…` : s.name}</text>)}
       </svg>

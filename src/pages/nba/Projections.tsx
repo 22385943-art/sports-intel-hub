@@ -1,9 +1,10 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { BookOpen, ChevronDown, Dices, LayoutGrid, Ticket, Trophy } from "lucide-react";
+import { BookOpen, ChevronDown, Dices, LayoutGrid, Telescope, Ticket, Trophy } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SERIES, TrendLines } from "@/components/nba/charts";
 import { PageHeader, Panel, place, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
 import { Calibration } from "@/components/nba/forecast";
+import { LeagueFuture } from "@/components/nba/futurelist";
 import { Bracket, SeedGrid, WinRange, WinsHistogram } from "@/components/nba/season";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useLeague, useProjection, useProjectionHistory } from "@/hooks/useNba";
@@ -12,8 +13,8 @@ import { formatDateTime, formatDay, timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { currentSeason, fmt, likely, seasonPlayer, type NBATeam, type PlayedSeason, type Projection, type TeamOutlook } from "@/services/sports/nbaService";
 
-type TabId = "title" | "seeds" | "play" | "lottery" | "method";
-const TABS = [{ id: "title" as const, label: "Title race", icon: Trophy }, { id: "seeds" as const, label: "Seeds", icon: LayoutGrid }, { id: "play" as const, label: "Play it out", icon: Dices }, { id: "lottery" as const, label: "Draft lottery", icon: Ticket }, { id: "method" as const, label: "How it works", icon: BookOpen }];
+type TabId = "title" | "seeds" | "play" | "lottery" | "players" | "method";
+const TABS = [{ id: "title" as const, label: "Title race", icon: Trophy }, { id: "seeds" as const, label: "Seeds", icon: LayoutGrid }, { id: "play" as const, label: "Play it out", icon: Dices }, { id: "lottery" as const, label: "Draft lottery", icon: Ticket }, { id: "players" as const, label: "Next five years", icon: Telescope }, { id: "method" as const, label: "How it works", icon: BookOpen }];
 
 /** Futuro de la temporada en curso, tras jugar miles de veces lo que queda. */
 export default function NBAProjections() {
@@ -23,13 +24,14 @@ export default function NBAProjections() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
       <PageHeader kicker={`${currentSeason()} season`} title="Season" accent="Projections" actions={<p className="text-xs text-muted-foreground">Updated {timeAgo(data.updated)}</p>}>
-        {data.gamesLeft > 0 ? <>We play the {data.gamesLeft} games left {data.runs.toLocaleString("en-US")} times, then the play-in and the playoffs, starting from today's standings. A 30% chance means it happened in 30 out of 100 of those seasons.</> : <>The regular season is over. We play the rest of the postseason {data.runs.toLocaleString("en-US")} times, starting from where each series stands today.</>}
+        {tab === "players" ? <>What to expect from every player over the next five seasons, judging by what came next for the players who looked most like them at the same age.</> : data.gamesLeft > 0 ? <>We play the {data.gamesLeft} games left {data.runs.toLocaleString("en-US")} times, then the play-in and the playoffs, starting from today's standings. A 30% chance means it happened in 30 out of 100 of those seasons.</> : <>The regular season is over. We play the rest of the postseason {data.runs.toLocaleString("en-US")} times, starting from where each series stands today.</>}
       </PageHeader>
-      <Tabs label="Projection sections" items={TABS} value={tab} onChange={(t) => setParams((p) => { if (t === "title") p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />
+      <Tabs label="Projection sections" items={TABS} value={tab} onChange={(t) => setParams(t === "title" ? {} : { tab: t }, { replace: true })} />
       {tab === "title" && <TitleRace data={data} />}
       {tab === "seeds" && <Panel title="Where each team can finish" note="Out of 100 simulated seasons, how many times each team ends in each seed. Tie-breakers follow the NBA rules."><div className="grid grid-cols-1 gap-8 xl:grid-cols-2">{(["East", "West"] as const).map((c) => <section key={c}><h3 className="mb-3 font-black text-white">{c}</h3><SeedGrid name={c} teams={data.teams.filter((t) => t.conference === c)} /></section>)}</div></Panel>}
       {tab === "play" && <PlayItOut data={data} />}
       {tab === "lottery" && <Lottery data={data} />}
+      {tab === "players" && <LeagueFuture />}
       {tab === "method" && <Method data={data} />}
     </div>
   );

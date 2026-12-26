@@ -31,6 +31,10 @@ export const usePlayedLines = (gameId: string, day: string, enabled = true) => u
 export const useProjection = (enabled = true) => useQuery({ queryKey: ["nba", "projection"], queryFn: nbaService.getProjection, staleTime: 600_000, enabled });
 export const useProjectionHistory = () => useQuery({ queryKey: ["nba", "projection-history"], queryFn: nbaService.getProjectionHistory, staleTime: 600_000 });
 
+/** Historia para las curvas de desarrollo, y la proyección a cinco años de toda la liga. */
+export const useCurves = (enabled = true) => useQuery({ queryKey: ["nba", "curves"], queryFn: nbaService.getCurves, staleTime: Infinity, enabled });
+export const useFuture = (enabled = true) => useQuery({ queryKey: ["nba", "future"], queryFn: nbaService.getFuture, staleTime: Infinity, enabled });
+
 export const useRecords = () => useQuery({ queryKey: ["nba", "records"], queryFn: nbaService.getRecords, staleTime: Infinity });
 
 /** Parte de lesiones de esta temporada, por jugador, con la fecha en que se publicó. */

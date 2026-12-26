@@ -1,4 +1,5 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
+import { readCurves, readFuture, type Curves, type FutureFile } from "./development";
 import { readForecasts, readPlayedLines, type ForecastFile, type PlayedLine } from "./forecast";
 import { readHistory, readProjection, type Projection, type ProjectionHistory } from "./projections";
 import type { GameIndex } from "./games";
@@ -98,6 +99,10 @@ export const loadForecasts = async (): Promise<ForecastFile> => readForecasts(aw
 export const loadPlayedLines = async (gameId: string, day: string): Promise<PlayedLine[] | null> => { const f = await loadFile(`${currentSeason()}/pronosticos-jugadores/${day.slice(0, 7)}.json`).catch(() => null); return f && readPlayedLines(f, gameId); };
 export const loadProjection = async (): Promise<Projection> => readProjection(await loadFresh("proyecciones"));
 export const loadProjectionHistory = async (): Promise<ProjectionHistory> => readHistory(await loadFresh("proyecciones-historia"));
+/** Historia de toda la liga para buscar jugadores parecidos (0,35 MB): solo se descarga al abrir una curva de desarrollo. */
+export const loadCurves = async (): Promise<Curves> => readCurves(await loadFile("curvas.json"));
+/** Proyección a cinco años de todos los jugadores. */
+export const loadFuture = async (): Promise<FutureFile> => readFuture(await loadFile(`${currentSeason()}/desarrollo.json`));
 export const loadGameIndex = () => loadFile<GameIndex>("juegos.json");
 export const loadRecords = () => loadFile<Records>("records.json");
 export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; partidos: any[][]; jugadores: Record<string, any[][]> }>(`${currentSeason()}/registro/${team}.json`);

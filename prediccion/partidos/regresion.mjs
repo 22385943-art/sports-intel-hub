@@ -19,3 +19,15 @@ export function ridge(X, y, lam, w) {
   const c = Array.from(u, (v, j) => v / s[j]), c0 = my - c.reduce((t, v, j) => t + v * m[j], 0);
   return { c, c0, f: (x) => { let t = c0; for (let j = 0; j < p; j++) t += c[j] * x[j]; return t; } };
 }
+
+/** Regresión logística por el método de Newton. X: filas con todas sus columnas, también la constante; y: 0 o 1. Devuelve los pesos. */
+export function logistica(X, y, vueltas = 15) {
+  const N = X[0].length; let w = Array(N).fill(0);
+  for (let v = 0; v < vueltas; v++) {
+    const A = w.map(() => Array(N + 1).fill(0));
+    X.forEach((x, i) => { const q = 1 / (1 + Math.exp(-x.reduce((t, c, k) => t + c * w[k], 0))), c = q * (1 - q) + 1e-6; for (let r = 0; r < N; r++) { A[r][N] += x[r] * (y[i] - q); for (let k = 0; k < N; k++) A[r][k] += c * x[r] * x[k]; } });
+    for (let r = 0; r < N; r++) { const f = A[r][r]; for (let k = r; k <= N; k++) A[r][k] /= f; for (let q = 0; q < N; q++) if (q !== r) { const m = A[q][r]; for (let k = r; k <= N; k++) A[q][k] -= m * A[r][k]; } }
+    w = w.map((x, r) => x + A[r][N]);
+  }
+  return w;
+}

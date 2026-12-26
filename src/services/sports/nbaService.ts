@@ -17,6 +17,7 @@ export { availableSeasons, currentSeason, getSeasonStatus, hasLineups, hasPosses
 export { nbaDay } from "./nba/live";
 export * from "./nba/forecast";
 export * from "./nba/projections";
+export * from "./nba/development";
 export * from "./nba/metrics";
 export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
 export { teamColor } from "./nba/teams";
@@ -273,6 +274,8 @@ class NBAService {
   getAwards = () => data.loadAwards();
   /** Mejores temporadas y carreras desde 1996-97, calculadas con nuestros propios datos. */
   getRecords = () => data.loadRecords();
+  getCurves = () => data.loadCurves();
+  getFuture = () => data.loadFuture();
   /** Equipos y logros de cada jugador desde 1996-97, para los juegos. */
   getGameIndex = () => data.loadGameIndex();
 

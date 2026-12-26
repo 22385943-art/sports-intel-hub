@@ -4,12 +4,14 @@
  *   public/data/temporadas/records.json          mejores temporadas y carreras de cada métrica avanzada desde 1996-97, y la cifra normal en cada nivel de jugador
  *   public/data/temporadas/franquicias.json      temporada a temporada de cada franquicia desde 1996-97, sus Finales desde 1947 y las mejores temporadas de sus jugadores
  *   public/data/temporadas/juegos.json           equipos y logros de cada jugador y promociones de novatos, para los juegos
+ *   public/data/temporadas/curvas.json           temporada a temporada de toda la liga en pocas columnas, para las curvas de desarrollo
  *   datos/nombres-historicos.json                para reconocer a quien está en plantilla y todavía no ha debutado esta temporada
  * El robot los rehace solo al empezar una temporada nueva. A mano: node scripts/nba/historico/indices.mjs [último año, p. ej. 2026]
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PUBLICO, TRABAJO, escribir, leer } from '../lib/almacen.mjs';
+import { CIFRAS, filaDe, mediasDe } from '../lib/curvas.mjs';
 import { EQUIPOS } from '../lib/equipos.mjs';
 import { nombreTemporada } from '../lib/espn.mjs';
 import { normalizar } from '../lib/identidades.mjs';
@@ -55,6 +57,9 @@ const LOGROS = {
 /** [1997, 1998, 2003] → "97-98 03" */
 const tramos = (anios) => anios.reduce((l, a) => { const u = l.at(-1); if (u && u[1] === a - 1) u[1] = a; else l.push([a, a]); return l; }, []).map(([a, b]) => [...new Set([a, b])].map((x) => String(x).slice(2)).join('-')).join(' ');
 
+// ── Curvas de desarrollo ───────────────────────────────────────────────────────
+const DE_CURVA = [['id'], ['fin'], ['edad'], ['partidos'], ['minutos'], ['bpm', 1], ...CIFRAS.map((k) => [k, 2]), ['ts', 1], ['estrella']];
+
 // ── Franquicias ────────────────────────────────────────────────────────────────
 const DE_FRANQUICIA = ['temporada', 'siglas', 'nombre', 'v', 'd', 'offRtg', 'defRtg', 'netRtg', 'adjNet', 'pace', 'ovr', 'puestoOff', 'puestoDef', 'puestoNet'];
 /** Nombres antiguos de las franquicias actuales. Los Bullets campeones de 1948, los Stags y los Capitols desaparecieron. */
@@ -80,7 +85,7 @@ export function construirIndices(ultima) {
   const partes = Array.from({ length: 10 }, () => ({})), nombres = {}, marcas = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, []])), carreras = new Map();
   const niveles = Object.fromEntries(Object.keys(METRICAS).map((k) => [k, Object.fromEntries(Object.keys(NIVELES).map((n) => [n, []]))]));
   const franquicias = Object.fromEntries(EQUIPOS.map((e) => [e.abbr, { filas: [], finales: [], mejores: [] }])), porId = new Map(EQUIPOS.map((e) => [e.id, e.abbr]));
-  const deJuegos = new Map();
+  const deJuegos = new Map(), curvas = { hasta: ultima, columnas: DE_CURVA.map(([k]) => k), medias: {}, partes: {}, nombres: {}, filas: [] };
   let filas = 0;
   for (let fin = 1997; fin <= ultima; fin++) {
     const t = nombreTemporada(fin), d = leer(path.join(PUBLICO, t, 'jugadores.json'));
@@ -88,7 +93,10 @@ export function construirIndices(ultima) {
     const equipos = desdeColumnas(leer(path.join(PUBLICO, t, 'equipos.json'))), jugados = new Map(equipos.map((e) => [e.abbreviation, e.gp])), casa = new Map(equipos.map((e) => [e.abbreviation, porId.get(String(e.id))]));
     const puesto = (k, signo) => { const l = [...equipos].sort((a, b) => signo * (a[k] - b[k])); return new Map(l.map((e, i) => [e.id, i + 1])); }, ataque = puesto('offRtg', -1), defensa = puesto('defRtg', 1), neto = puesto('netRtg', -1);
     for (const e of equipos) franquicias[casa.get(e.abbreviation)].filas.push([t, e.abbreviation, e.name, e.wins, e.losses, e.offRtg, e.defRtg, e.netRtg, e.adjNet, e.pace, e.rating.ovr, ataque.get(e.id), defensa.get(e.id), neto.get(e.id)]);
-    for (const j of desdeColumnas(d)) {
+    const jugadores = desdeColumnas(d), medias = mediasDe(jugadores), jugada = redondo(equipos.reduce((n, e) => n + e.gp, 0) / equipos.length / 82, 3);
+    curvas.medias[fin] = Object.fromEntries(Object.entries(medias).map(([k, v]) => [k, redondo(v, 4)])); if (jugada < 0.99) curvas.partes[fin] = jugada; // cierres patronales y pandemia
+    for (const j of jugadores) {
+      const f = filaDe(j, fin, medias); if (f && f.minutos >= 100 * jugada) { curvas.nombres[j.id] = j.name; curvas.filas.push(DE_CURVA.map(([k, n]) => (n ? redondo(f[k], n) : f[k]))); }
       const s = j.stats, a = j.adv, c = (partes[Number(j.id.at(-1))][j.id] ??= { nombre: j.name, filas: [], total: TOTALES.map(() => 0) }), suma = { ...j.totals, gp: s.gp, min: s.min, reb: j.totals.orb + j.totals.drb };
       c.nombre = j.name; filas++;
       TOTALES.forEach((k, i) => { c.total[i] += suma[k] ?? 0; });
@@ -128,6 +136,7 @@ export function construirIndices(ultima) {
     carreras: Object.fromEntries(Object.entries(METRICAS).map(([k, m]) => [k, deCarrera(k, m)])),
     niveles: Object.fromEntries(Object.entries(niveles).map(([k, n]) => [k, Object.fromEntries(Object.entries(n).map(([x, l]) => [x, redondo(mediana(l), METRICAS[k].decimales)]))])),
   });
+  escribir(path.join(PUBLICO, 'curvas.json'), curvas);
   // Promociones con al menos tres temporadas jugadas: las seis mejores carreras y los novatos con más minutos.
   const PROMOCION = ['id', 'equipo', 'edad', 'gp', 'mpg', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'ts', 'vorp'], promociones = {}, novatos = [...deJuegos].map(([id, u]) => ({ id, vorp: redondo(u.vorp), ...u.novato })).filter((n) => n.fin && n.fin <= ultima - 2);
   for (const n of novatos) (promociones[nombreTemporada(n.fin)] ??= []).push(n);
