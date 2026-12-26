@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { Grid3x3, ListOrdered, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LineupRow, PageHeader, Panel, PlayerFace, playerUrl, Tabs } from "@/components/nba/common";
+import { LineupCard, LineupGrid, type LineupKey } from "@/components/nba/lineups";
+import { PageHeader, Panel, PlayerFace, playerUrl, Tabs } from "@/components/nba/common";
 import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useLeague, useLineups } from "@/hooks/useNba";
 import { plain } from "@/lib/search";
 import { cn } from "@/lib/utils";
-import { availableSeasons, currentSeason, fmt, hasLineups, type NBAPlayer, type Num } from "@/services/sports/nbaService";
+import { availableSeasons, currentSeason, fmt, hasLineups, type NBAPlayer, type NBATeam, type Num } from "@/services/sports/nbaService";
 
 type Lineup = NonNullable<ReturnType<typeof useLineups>["data"]>[number];
 type SortKey = "netRtg" | "min" | "offRtg" | "defRtg" | "plusMinus" | "tsPct" | "pace";
@@ -22,8 +23,8 @@ export default function NBALineups() {
   const view = params.get("view") === "matrix" ? "matrix" : "list", size = view === "matrix" ? 2 : SIZES.includes(Number(params.get("size"))) ? Number(params.get("size")) : 5, query = params.get("q") ?? "";
   // De un solo equipo se ven primero sus grupos más usados; en toda la liga, los que mejor funcionan.
   const usual = SORTS.find((s) => s.id === (team ? "min" : "netRtg"))!, sort = SORTS.find((s) => s.id === params.get("sort")) ?? usual;
-  const { data, isError } = useLineups("all", size, season), [count, setCount] = useState(25), [more, setMore] = useState(false);
-  const set = (changes: Record<string, string>) => { setCount(25); setParams((p) => { for (const [k, v] of Object.entries(changes)) if (v) p.set(k, v); else p.delete(k); return p; }, { replace: true }); };
+  const { data, isError } = useLineups("all", size, season), [count, setCount] = useState(24);
+  const set = (changes: Record<string, string>) => { setCount(24); setParams((p) => { for (const [k, v] of Object.entries(changes)) if (v) p.set(k, v); else p.delete(k); return p; }, { replace: true }); };
   const pool = useMemo(() => { const words = plain(query).split(/[\s,]+/).filter(Boolean); return (data ?? []).filter((l) => (!team || l.team === team) && words.every((w) => l.players.some((p) => plain(p.name).includes(w)))); }, [data, team, query]);
   // El mínimo por defecto se adapta a lo que va de temporada: el más alto que deje una lista con sentido.
   const steps = STEPS.filter((s) => pool.some((l) => l.min >= s)), auto = [...steps].reverse().find((s) => pool.filter((l) => l.min >= s).length >= (team || query ? 8 : 40)) ?? steps[0] ?? STEPS[0], min = steps.includes(Number(params.get("min"))) ? Number(params.get("min")) : auto;
@@ -47,21 +48,21 @@ export default function NBALineups() {
 
       {isError ? <EmptyState title="The lineups could not be loaded"><p>Check your connection and try again.</p><RetryButton /></EmptyState>
         : !data || !league ? <PageLoader label="Loading lineups..." />
-        : view === "matrix" ? (club ? <PairMap pairs={data.filter((l) => l.team === team)} players={league.players.filter((p) => (season === currentSeason() ? p.teamId === team : p.teams.includes(team)))} floor={Math.min(...data.map((l) => l.min))} season={season} name={club.name} /> : <EmptyState title="Choose a team"><p>The map shows every pair of a single team.</p></EmptyState>)
+        : view === "matrix" ? (club ? <PairMap pairs={data.filter((l) => l.team === team)} league={data} team={club} players={league.players.filter((p) => (season === currentSeason() ? p.teamId === team : p.teams.includes(team)))} floor={Math.min(...data.map((l) => l.min))} season={season} name={club.name} /> : <EmptyState title="Choose a team"><p>The map shows every pair of a single team.</p></EmptyState>)
         : rows.length === 0 ? <EmptyState title="No lineup matches"><p>Try another player, another team or a lower minimum.</p></EmptyState>
-        : <Panel title={`${rows.length} ${rows.length === 1 ? "group" : "groups"} with ${min}+ minutes`} note={data.length >= 1000 ? `From the ${data.length.toLocaleString("en-US")} most used groups in the league.` : undefined} actions={<label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} className="h-4 w-4 accent-cyan-400" />More numbers</label>}>
-          <ol>{rows.slice(0, count).map((l, i) => <LineupRow key={l.id} lineup={l} season={season} rank={i + 1} showTeam={!club} more={more || sort.id === "tsPct" || sort.id === "pace"} />)}</ol>
-          {rows.length > count && <button type="button" onClick={() => setCount(count + 50)} className="mt-5 w-full rounded-xl border border-white/10 py-3 text-sm font-bold text-white transition-colors hover:bg-white/[0.05]">Show more</button>}
+        : <Panel title={`${rows.length} ${rows.length === 1 ? "group" : "groups"} with ${min}+ minutes`} note={data.length >= 1000 ? `From the ${data.length.toLocaleString("en-US")} most used groups in the league.` : undefined} actions={<p className="text-sm text-muted-foreground">Tap a group to see all its numbers</p>}>
+          <LineupGrid ordered>{rows.slice(0, count).map((l, i) => <LineupCard key={l.id} lineup={l} pool={data} team={teams.find((t) => t.abbreviation === l.team)} season={season} rank={i + 1} showTeam={!club} extra={sort.id as LineupKey} />)}</LineupGrid>
+          {rows.length > count && <button type="button" onClick={() => setCount(count + 48)} className="mt-5 w-full rounded-xl border border-white/10 py-3 text-sm font-bold text-white transition-colors hover:bg-white/[0.05]">Show more</button>}
         </Panel>}
     </div>
   );
 }
 
-/** De peor a mejor: azul, gris, naranja. La misma escala que los mapas de tiro. */
-const heat = (net: number) => (net >= 10 ? "#f97316" : net >= 3 ? "#fb9a5b" : net > -3 ? "#94a3b8" : net > -10 ? "#6aabf1" : "#338ced");
+/** De peor a mejor: rojo, gris, verde. La misma escala que los mapas de tiro. */
+const heat = (net: number) => (net >= 10 ? "#10b981" : net >= 3 ? "#4ade80" : net > -3 ? "#94a3b8" : net > -10 ? "#fb7185" : "#ef4444");
 
 /** Mapa de parejas de un equipo: qué diferencia saca con cada dos jugadores juntos en pista. */
-function PairMap({ pairs, players, floor, season, name }: { pairs: Lineup[]; players: NBAPlayer[]; floor: number; season: string; name: string }) {
+function PairMap({ pairs, league, team, players, floor, season, name }: { pairs: Lineup[]; league: Lineup[]; team: NBATeam; players: NBAPlayer[]; floor: number; season: string; name: string }) {
   const [active, setActive] = useState<string | null>(null), list = players.filter((p) => !p.ghostPlayer).sort((a, b) => b.stats.min - a.stats.min).slice(0, 12), byKey = new Map(pairs.map((l) => [l.players.map((p) => p.id).sort().join("-"), l])), short = (p: NBAPlayer) => p.name.split(" ").slice(1).join(" ") || p.name;
   const find = (a: NBAPlayer, b: NBAPlayer) => byKey.get([a.id, b.id].sort().join("-")), chosen = active ? pairs.find((l) => l.id === active) : undefined;
   if (!list.length) return <EmptyState title={`No players of the ${name} with minutes`} />;
@@ -71,7 +72,7 @@ function PairMap({ pairs, players, floor, season, name }: { pairs: Lineup[]; pla
       <div className="-mx-5 overflow-x-auto px-5 md:-mx-7 md:px-7"><table className="border-separate border-spacing-0"><thead><tr><th className="sticky left-0 z-10 bg-[#070b16]"><span className="sr-only">Player</span></th>{list.map((p) => <th key={p.id} scope="col" className="w-14 pb-2 align-bottom"><PlayerFace player={p} className="mx-auto h-8 w-8" /><span className="mx-auto mt-1 block w-14 truncate px-0.5 text-center text-[11px] font-bold text-white/85" title={p.name}>{short(p)}</span></th>)}</tr></thead>
         <tbody>{list.map((a) => <tr key={a.id}><th scope="row" className="sticky left-0 z-10 bg-[#070b16] pr-3 text-left"><Link to={playerUrl(a.id, season)} className="block w-24 truncate text-sm font-bold text-white hover:text-cyan-300 sm:w-32" title={a.name}>{short(a)}</Link></th>
           {list.map((b) => { if (a.id === b.id) return cell(a.adv.netRtg, a.stats.min, `${a.name} on the floor: ${fmt(a.adv.netRtg, 1, true)} in ${Math.round(a.stats.min)} minutes`, b.id); const l = find(a, b); return l ? cell(l.netRtg, l.min, `${a.name} and ${b.name}: ${fmt(l.netRtg, 1, true)} in ${l.min} minutes`, b.id, l.id) : cell(null, 0, `${a.name} and ${b.name}: fewer than ${floor} minutes together`, b.id); })}</tr>)}</tbody></table></div>
-      <ul className="mt-5 border-t border-white/[0.06]">{chosen ? <LineupRow lineup={chosen} season={season} more /> : <li className="pt-4 text-sm text-muted-foreground">Point at a pair, or tap it, to see all its numbers.</li>}</ul>
+      <ul className="mt-5">{chosen ? <LineupCard key={chosen.id} lineup={chosen} pool={league} team={team} season={season} start /> : <li className="text-sm text-muted-foreground">Point at a pair, or tap it, to see all its numbers.</li>}</ul>
     </Panel>
   );
 }

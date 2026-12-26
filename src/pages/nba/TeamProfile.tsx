@@ -3,11 +3,14 @@ import { ArrowLeft, BarChart3, CalendarDays, GitCompare, History, Star, Target, 
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import ShotChart from "@/components/ShotChart";
 import { RadarPlot, SERIES, TrendLines } from "@/components/nba/charts";
-import { DataError, InjuryTag, LineupRow, Panel, place, PlayerFace, playerUrl, ProfileTag, rankingUrl, rankOf, RatingHex, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
+import { DataError, InjuryTag, Panel, place, PlayerFace, playerUrl, ProfileTag, rankingUrl, rankOf, RatingHex, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
+import { LineupCard, LineupGrid } from "@/components/nba/lineups";
+import { averageOf, FamilyBlock, MetricTile, SplitBar, Tile, tier, TierLegend } from "@/components/nba/stats";
 import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useArena, useFranchise, useInjuries, useLeague, useLineups, useRoster, useShots, useStandings, useTeamGames } from "@/hooks/useNba";
+import { percentileOf } from "@/services/sports/nba/metrics";
 import { useSettings } from "@/hooks/useSettings";
 import { formatDateTime, formatDay } from "@/lib/dates";
 import NotFound from "@/pages/NotFound";
@@ -87,10 +90,12 @@ const FACTORS: [string, string, (t: NBATeam) => Num, boolean, (t: NBATeam) => Nu
   ["Free throws", "Free throws attempted per 100 shots", (t) => t.ftaRate, false, (t) => t.opp.oppFtaRate, true, ""],
 ];
 const standing = (teams: NBATeam[], get: (t: NBATeam) => Num, low: boolean, id: string) => { const l = teams.filter((t) => get(t) !== null && get(t) !== undefined).sort((a, b) => (low ? get(a)! - get(b)! : get(b)! - get(a)!)), i = l.findIndex((t) => t.id === id); return i < 0 ? null : i + 1; };
-const Rank = ({ n, of }: { n: number | null; of: number }) => n ? <span className={`text-xs font-bold ${n <= 5 ? "text-emerald-400" : n > of - 5 ? "text-rose-400" : "text-white/60"}`}>{place(n)}</span> : null;
+/** Percentil de un puesto entre los equipos: 100 el primero, 0 el último. */
+const fromRank = (n: number | null, of: number) => (n ? Math.round((100 * (of - n)) / Math.max(1, of - 1)) : null);
+const FACTOR_COLORS = [FAMILIES.shooting.color, FAMILIES.playmaking.color, FAMILIES.rebounding.color, FAMILIES.scoring.color];
 
 function SeasonTab({ team: t, teams, season }: { team: NBATeam; teams: NBATeam[]; season: string }) {
-  const c = t.clutch, points: [string, Num, string][] = [["Twos", t.pctPts2pt, "%"], ["Threes", t.pctPts3pt, "%"], ["Free throws", t.pctPtsFt, "%"], ["In the paint", t.ptsPaint, " a game"], ["Fast breaks", t.ptsFb, " a game"], ["Second chances", t.pts2ndChance, " a game"], ["Off turnovers", t.ptsOffTov, " a game"]];
+  const c = t.clutch, pctile = (m: (typeof T)[string]) => (m.key === "pace" ? null : percentileOf(m, m.get(t), teams.map((x) => m.get(x))));
   const families = (Object.keys(FAMILIES) as Family[]).map((f) => ({ f, keys: Object.values(T).filter((m) => m.family === f && m.get(t) !== null) })).filter((x) => x.keys.length);
   return (
     <div className="space-y-6">
@@ -99,23 +104,24 @@ function SeasonTab({ team: t, teams, season }: { team: NBATeam; teams: NBATeam[]
         <Panel title="The four factors" note="What decides games, in order of importance: shooting, turnovers, rebounding and free throws.">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="py-2 text-left font-medium">Factor</th><th className="py-2 pl-2 text-right font-medium">Offense</th><th className="py-2 pl-2 text-right font-medium">Defense</th></tr></thead>
-            <tbody>{FACTORS.map(([name, about, own, ownLow, opp, oppLow, unit]) => (
-              <tr key={name} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="py-3 pr-2 text-left"><span className="block font-bold text-white">{name}</span><span className="text-xs font-normal text-muted-foreground">{about}</span></th>
-                {([[own, ownLow], [opp, oppLow]] as [typeof own, boolean][]).map(([get, low], i) => <td key={i} className="whitespace-nowrap py-3 pl-2 text-right"><span className="font-mono text-base font-black text-white">{fmt(get(t))}{get(t) === null || get(t) === undefined ? "" : unit}</span><span className="ml-2 inline-block w-8"><Rank n={standing(teams, get, low, t.id)} of={teams.length} /></span></td>)}</tr>
+            <tbody>{FACTORS.map(([name, about, own, ownLow, opp, oppLow, unit], f) => (
+              <tr key={name} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="py-3 pr-2 text-left"><span className="flex items-center gap-2 font-black text-white"><span className="h-6 w-1 rounded-full" style={{ backgroundColor: FACTOR_COLORS[f] }} />{name}</span><span className="text-xs font-normal text-muted-foreground">{about}</span></th>
+                {([[own, ownLow], [opp, oppLow]] as [typeof own, boolean][]).map(([get, low], i) => { const n = standing(teams, get, low, t.id), p = fromRank(n, teams.length), c2 = tier(p).color; return <td key={i} className="w-28 whitespace-nowrap py-3 pl-3 text-right sm:w-36"><span className="flex items-baseline justify-end gap-2"><span className="font-mono text-lg font-black text-white">{fmt(get(t))}{get(t) === null || get(t) === undefined ? "" : unit}</span>{n && <span className="w-8 text-xs font-black" style={{ color: c2 }}>{place(n)}</span>}</span>{p !== null && <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, p)}%`, backgroundColor: c2 }} /></span>}</td>; })}</tr>
             ))}</tbody>
           </table>
         </Panel>
       </div>
-      <Panel title="Where the points come from"><dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-7">{points.map(([k, v, unit]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-mono text-xl font-black text-white">{fmt(v)}{v === null || v === undefined ? "" : <span className="font-sans text-xs font-bold text-muted-foreground">{unit}</span>}</dd></div>)}</dl>
+      <Panel title="Where the points come from"><SplitBar parts={[["Twos", t.pctPts2pt, FAMILIES.scoring.color], ["Threes", t.pctPts3pt, FAMILIES.shooting.color], ["Free throws", t.pctPtsFt, FAMILIES.playmaking.color]].filter((x) => typeof x[1] === "number").map(([label, value, color]) => ({ label: label as string, value: value as number, color: color as string }))} />
+        <div className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">{(["ptsPaint", "ptsFb", "pts2ndChance", "ptsOffTov"] as const).filter((k) => T[k].get(t) !== null).map((k) => { const n = rankOf(rankTeams(teams, T[k]), t.id); return <Tile key={k} big label={T[k].label} about={T[k].about} color={T[k].color} icon={T[k].icon} value={showMetric(T[k], T[k].get(t))} rank={n} percentile={fromRank(n, teams.length)} note="per game" to={rankingUrl("team", k, season)} />; })}</div>
         {t.ptsPaint === null || t.ptsPaint === undefined ? <p className="mt-4 text-sm text-muted-foreground">Paint, fast-break and turnover points are only recorded for the current season.</p> : null}</Panel>
       <Panel title="Every number" note="The place is among all the teams of the season. Tap a number for the full list.">
-        <div className="space-y-6">{families.map(({ f, keys }) => (
-          <div key={f}><h3 className="mb-3 flex items-center gap-2 text-sm font-black text-white/90"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: FAMILIES[f].color }} />{FAMILIES[f].label}</h3>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">{keys.map((m) => <Link key={m.key} to={rankingUrl("team", m.key, season)} title={m.about} className="rounded-2xl border border-white/[0.06] p-3.5 transition-colors hover:border-white/20"><span className="block text-xs text-muted-foreground">{m.label}</span><span className="mt-1 flex items-baseline justify-between gap-2"><span className="font-mono text-xl font-black text-white">{showMetric(m, m.get(t))}</span><Rank n={rankOf(rankTeams(teams, m), t.id)} of={teams.length} /></span></Link>)}</div></div>
+        <div className="mb-4"><TierLegend /></div>
+        <div className="space-y-5">{families.map(({ f, keys }) => (
+          <FamilyBlock key={f} family={f} score={averageOf(keys.map(pctile))}>{keys.map((m) => <MetricTile key={m.key} metric={m} value={m.get(t)} percentile={pctile(m)} rank={rankOf(rankTeams(teams, m), t.id)} to={rankingUrl("team", m.key, season)} />)}</FamilyBlock>
         ))}</div>
         {!hasPossessionData(season) && <p className="mt-4 text-sm text-muted-foreground">Assisted baskets and second-chance points are only recorded since 2000-01.</p>}
       </Panel>
-      {c && c.gp > 0 && <Panel title="Clutch" note="Last five minutes with the score within five points."><dl className="flex flex-wrap gap-x-10 gap-y-4">{([["Games", c.gp], ["Record", `${c.wins}-${c.losses}`], ["Offensive rating", fmt(c.offRtg)], ["Defensive rating", fmt(c.defRtg)], ["Net rating", fmt(c.netRtg, 1, true)]] as [string, ReactNode][]).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-mono text-xl font-black text-white">{v}</dd></div>)}</dl></Panel>}
+      {c && c.gp > 0 && <Panel title="Clutch" note="Last five minutes with the score within five points."><div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">{([["Games", c.gp, "clutch"], ["Record", `${c.wins}-${c.losses}`, "impact"], ["Offensive rating", fmt(c.offRtg), "scoring"], ["Defensive rating", fmt(c.defRtg), "defense"], ["Net rating", fmt(c.netRtg, 1, true), "shooting"]] as [string, ReactNode, Family][]).map(([k, v, f]) => <Tile key={k} big label={k} value={v} color={FAMILIES[f].color} icon={FAMILIES[f].icon} />)}</div></Panel>}
     </div>
   );
 }
@@ -184,19 +190,19 @@ function ShotsTab({ team, season }: { team: NBATeam; season: string }) {
   if (!chart) return <EmptyState icon={Target} title={`No shot chart for ${season}`}><p>We record every shot since 2026-27.</p></EmptyState>;
   return (
     <Panel title="Shot chart" note="Every field goal attempt of this regular season, against the league average in each zone." actions={<Tabs small label="Whose shots" value={side} onChange={(v) => setSide(v)} items={[{ id: "team", label: "Their shots" }, { id: "opponents", label: "Shots allowed" }]} />}>
-      {data ? <ShotChart shots={data.shots} league={data.league} who={side === "team" ? team.name : "The average opponent"} /> : isError ? <Failed what="shot chart" /> : <PageLoader label="Loading shots..." />}
+      {data ? <ShotChart shots={data.shots} league={data.league} who={side === "team" ? team.name : "The average opponent"} defense={side === "opponents"} /> : isError ? <Failed what="shot chart" /> : <PageLoader label="Loading shots..." />}
     </Panel>
   );
 }
 
 // ── Quintetos ──────────────────────────────────────────────────────────────────
 function LineupsTab({ team, season }: { team: NBATeam; season: string }) {
-  const [size, setSize] = useState<"5" | "4" | "3" | "2">("5"), { data, isError } = useLineups(team.abbreviation, Number(size), season, hasLineups(season));
+  const [size, setSize] = useState<"5" | "4" | "3" | "2">("5"), { data, isError } = useLineups(team.abbreviation, Number(size), season, hasLineups(season)), { data: all } = useLineups("all", Number(size), season, hasLineups(season));
   if (!hasLineups(season)) return <EmptyState icon={UsersRound} title={`No lineup data for ${season}`}><p>Our lineup data starts in 2021-22.</p></EmptyState>;
   return (
-    <Panel title="Most used groups" note="What the team did per 100 possessions with those players on the floor together. Under 100 minutes, luck still weighs a lot." actions={<Tabs small label="Group size" value={size} onChange={(s) => setSize(s)} items={(["5", "4", "3", "2"] as const).map((n) => ({ id: n, label: `${n} players` }))} />}>
+    <Panel title="Most used groups" note="What the team did per 100 possessions with those players on the floor together. Tap a group to see all its numbers. Under 100 minutes, luck still weighs a lot." actions={<Tabs small label="Group size" value={size} onChange={(s) => setSize(s)} items={(["5", "4", "3", "2"] as const).map((n) => ({ id: n, label: `${n} players` }))} />}>
       {isError ? <Failed what="lineups" /> : !data ? <PageLoader label="Loading lineups..." /> : !data.length ? <EmptyState title="No groups with enough minutes yet" /> : (
-        <ul className="-my-4">{[...data].sort((a, b) => b.min - a.min).slice(0, 12).map((l) => <LineupRow key={l.id} lineup={l} season={season} />)}</ul>
+        <LineupGrid>{[...data].sort((a, b) => b.min - a.min).slice(0, 12).map((l) => <LineupCard key={l.id} lineup={l} pool={all ?? data} team={team} season={season} />)}</LineupGrid>
       )}
       <p className="mt-4 text-sm"><Link to={`/nba/synergy?team=${team.abbreviation}`} className="font-bold text-cyan-300 hover:underline">Explore every lineup in the league</Link></p>
     </Panel>

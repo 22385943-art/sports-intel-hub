@@ -11,6 +11,8 @@ import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useCalendar, useCareer, useForecasts, useGameLog, useInjuries, useLeague, useShots } from "@/hooks/useNba";
+import { averageOf, FamilyBlock, MetricTile, Tile, TierLegend } from "@/components/nba/stats";
+import { isRotation, percentileOf } from "@/services/sports/nba/metrics";
 import { useSettings } from "@/hooks/useSettings";
 import { formatDateTime, formatDay, formatLongDay } from "@/lib/dates";
 import NotFound from "@/pages/NotFound";
@@ -117,10 +119,14 @@ function NextGame({ id }: { id: string }) {
 }
 
 // ── Temporada ──────────────────────────────────────────────────────────────────
-const ADVANCED: [Family, string[]][] = [["impact", ["bpm", "obpm", "dbpm", "vorp", "per", "ws", "ws48", "netRtg", "onOff"]], ["scoring", ["ts", "rTS", "efg", "usg", "ftaRate", "threeRate", "unassisted"]], ["playmaking", ["astPct", "astTo", "astPts36", "tovPct"]], ["rebounding", ["rebPct", "orebPct", "drebPct"]], ["defense", ["defRating", "stlPct", "blkPct", "dws"]]];
+/** Columnas de la tabla, cada una con el color de su familia. */
+const BOX: [string, Family?][] = [["MIN"], ["PTS", "scoring"], ["REB", "rebounding"], ["ORB", "rebounding"], ["DRB", "rebounding"], ["AST", "playmaking"], ["STL", "defense"], ["BLK", "defense"], ["TOV", "playmaking"], ["PF", "defense"], ["FG", "shooting"], ["3P", "shooting"], ["FT", "shooting"], ["+/−", "impact"]];
+/** Dicen cómo juega, no si lo hace bien: sin barra de bueno o malo. */
+const STYLE = new Set(["usg", "threeRate", "unassisted"]);
+const ADVANCED: [Family, string[]][] = [["impact", ["bpm", "obpm", "dbpm", "vorp", "per", "ws", "ws48", "netRtg", "onOff"]], ["scoring", ["pts36", "usg", "ftaRate", "unassisted"]], ["shooting", ["ts", "rTS", "efg", "rimPct", "midPct", "threeRate"]], ["playmaking", ["astPct", "astTo", "astPts36", "tovPct"]], ["rebounding", ["rebPct", "orebPct", "drebPct"]], ["defense", ["defRating", "stlPct", "blkPct", "stocks36", "dws"]]];
 
 function SeasonTab({ player: p, players, season }: { player: NBAPlayer; players: NBAPlayer[]; season: string }) {
-  const s = p.stats, t = p.totals, r = p.per36Stats, k36 = (x: number) => fmt((36 * x) / s.min), n = (x: Num) => (x === null || x === undefined ? "—" : x.toLocaleString("en-US")), c = p.clutch;
+  const s = p.stats, t = p.totals, r = p.per36Stats, k36 = (x: number) => fmt((36 * x) / s.min), n = (x: Num) => (x === null || x === undefined ? "—" : x.toLocaleString("en-US")), c = p.clutch, rotation = players.filter(isRotation), pctile = (m: (typeof M)[string]) => percentileOf(m, m.get(p), rotation.map((x) => m.get(x)));
   const rows: [string, string[]][] = [
     ["Per game", [fmt(s.mpg), fmt(s.ppg), fmt(s.rpg), fmt(s.oreb), fmt(s.dreb), fmt(s.apg), fmt(s.spg), fmt(s.bpg), fmt(s.topg), fmt(s.pf), `${fmt(s.fgm)}-${fmt(s.fga)}`, `${fmt(s.fg3m)}-${fmt(s.fg3a)}`, `${fmt(s.ftm)}-${fmt(s.fta)}`, fmt(s.plusMinus, 1, true)]],
     ["Per 36 minutes", ["36", fmt(r.ppg), fmt(r.rpg), fmt(r.oreb), fmt(r.dreb), fmt(r.apg), fmt(r.spg), fmt(r.bpg), fmt(r.topg), k36(t.pf), `${k36(t.fgm)}-${k36(t.fga)}`, `${k36(t.tpm)}-${k36(t.tpa)}`, `${k36(t.ftm)}-${k36(t.fta)}`, s.plusMinus === null ? "—" : fmt((36 * s.plusMinus * s.gp) / s.min, 1, true)]],
@@ -130,26 +136,22 @@ function SeasonTab({ player: p, players, season }: { player: NBAPlayer; players:
     <div className="space-y-6">
       <Panel title={`${season} numbers`} note={`${s.gp} games${s.gs !== null && s.gs !== undefined ? `, ${s.gs} as a starter` : ""} · record when playing: ${Math.round(s.winPct * s.gp)}-${s.gp - Math.round(s.winPct * s.gp)}`}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {Object.values(p.rating!.pillars).map((x) => <div key={x.label} className="rounded-2xl border border-white/[0.06] p-4"><p className="flex items-baseline justify-between"><span className="text-xs font-bold text-muted-foreground">{x.label}</span><span className={`font-mono text-2xl font-black ${(x.pct ?? 0) >= 75 ? "text-emerald-400" : "text-white"}`}>{x.grade}</span></p><p className="mt-1 text-xs text-muted-foreground">{x.raw}</p></div>)}
+          {(["sco", "ply", "reb", "def"] as const).map((k) => { const x = p.rating!.pillars[k], f = FAMILIES[({ sco: "scoring", ply: "playmaking", reb: "rebounding", def: "defense" } as const)[k]]; return <Tile key={k} big label={x.label} value={x.grade} color={f.color} icon={f.icon} percentile={x.pct} note={x.raw} />; })}
         </div>
         <Scroll><table className="mt-5 w-full min-w-[900px] text-sm">
-          <thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="py-2 text-left font-medium"><span className="sr-only">Basis</span></th>{["MIN", "PTS", "REB", "ORB", "DRB", "AST", "STL", "BLK", "TOV", "PF", "FG", "3P", "FT", "+/−"].map((h) => <th key={h} className="px-2 py-2 text-right font-medium">{h}</th>)}</tr></thead>
-          <tbody>{rows.map(([label, v]) => <tr key={label} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-left font-bold text-white/90">{label}</th>{v.map((x, i) => <td key={i} className="whitespace-nowrap px-2 py-2.5 text-right font-mono text-white/85">{x}</td>)}</tr>)}</tbody>
+          <thead><tr className="text-xs"><th className="py-2 text-left font-medium"><span className="sr-only">Basis</span></th>{BOX.map(([h, f]) => <th key={h} className="rounded-t-lg px-2 py-2.5 text-right font-black" style={f ? { color: FAMILIES[f].color, backgroundColor: `${FAMILIES[f].color}24` } : { color: "#cbd5e1" }}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map(([label, v]) => <tr key={label} className="border-b border-white/[0.05] last:border-0"><th scope="row" className="whitespace-nowrap py-2.5 pr-3 text-left font-bold text-white/90">{label}</th>{v.map((x, i) => { const f = BOX[i][1]; return <td key={i} className={`whitespace-nowrap px-2 py-3 text-right font-mono ${label === "Per game" ? "text-[15px] font-black text-white" : "text-white/80"}`} style={f ? { backgroundColor: `${FAMILIES[f].color}0d` } : undefined}>{x}</td>; })}</tr>)}</tbody>
         </table></Scroll>
-        <p className="mt-3 text-sm text-muted-foreground">Shooting: <strong className="font-mono text-white">{fmt(s.fgPct)}%</strong> from the field, <strong className="font-mono text-white">{s.threePct === null ? "—" : `${fmt(s.threePct)}%`}</strong> on threes, <strong className="font-mono text-white">{s.ftPct === null ? "—" : `${fmt(s.ftPct)}%`}</strong> on free throws.</p>
+        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">{(["fgPct", "threePct", "ftPct"] as const).map((k, i) => <Tile key={k} big label={M[k].label} about={M[k].about} color={M[k].color} icon={M[k].icon} value={showMetric(M[k], M[k].get(p))} percentile={pctile(M[k])} rank={rankOf(rankPlayers(players, M[k]), p.id)} note={`${n([t.fgm, t.tpm, t.ftm][i])} of ${n([t.fga, t.tpa, t.fta][i])}`} to={rankingUrl("player", k, season)} />)}</div>
       </Panel>
-      <Panel title="Advanced numbers" note="The place is among players who reach the league minimum. Tap a number for its full list.">
-        <div className="space-y-6">{ADVANCED.map(([family, keys]) => (
-          <div key={family}>
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-white/90"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: FAMILIES[family].color }} />{FAMILIES[family].label}</h3>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">{keys.map((k) => { const place_ = rankOf(rankPlayers(players, M[k]), p.id); return (
-              <Link key={k} to={rankingUrl("player", k, season)} title={M[k].about} className="rounded-2xl border border-white/[0.06] p-3.5 transition-colors hover:border-white/20"><span className="block text-xs text-muted-foreground">{M[k].label}</span><span className="mt-1 flex items-baseline justify-between gap-2"><span className="font-mono text-xl font-black text-white">{showMetric(M[k], M[k].get(p))}</span>{place_ && <span className="text-xs font-bold text-white/70">{place(place_)}</span>}</span></Link>
-            ); })}</div>
-          </div>
+      <Panel title="Advanced numbers" note="The place is among players who reach the league minimum; the bar compares with every rotation player. Tap a number for its full list.">
+        <div className="mb-4"><TierLegend /></div>
+        <div className="space-y-5">{ADVANCED.map(([family, keys]) => (
+          <FamilyBlock key={family} family={family} score={averageOf(keys.filter((k) => !STYLE.has(k)).map((k) => pctile(M[k])))}>{keys.map((k) => <MetricTile key={k} metric={M[k]} value={M[k].get(p)} percentile={STYLE.has(k) ? null : pctile(M[k])} rank={rankOf(rankPlayers(players, M[k]), p.id)} to={rankingUrl("player", k, season)} />)}</FamilyBlock>
         ))}</div>
         {!hasPossessionData(season) && <p className="mt-4 text-sm text-muted-foreground">On-court ratings, shot zones and assisted baskets are only recorded since 2000-01.</p>}
       </Panel>
-      {c && c.gp > 0 && <Panel title="Clutch" note="Last five minutes with the score within five points."><dl className="flex flex-wrap gap-x-10 gap-y-4">{([["Games", c.gp], ["Record", `${c.wins}-${c.losses}`], ["Points", c.pts], ["Points per game", fmt(c.ppg)], ["Field goal %", c.fgPct === null ? "—" : `${fmt(c.fgPct)}%`], ["True shooting %", c.ts === null ? "—" : `${fmt(c.ts)}%`]] as [string, ReactNode][]).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-mono text-xl font-black text-white">{v}</dd></div>)}</dl></Panel>}
+      {c && c.gp > 0 && <Panel title="Clutch" note="Last five minutes with the score within five points."><div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{([["Games", c.gp, "clutch"], ["Record", `${c.wins}-${c.losses}`, "impact"], ["Points", c.pts, "scoring"], ["Points per game", fmt(c.ppg), "scoring"], ["Field goal %", c.fgPct === null ? "—" : `${fmt(c.fgPct)}%`, "shooting"], ["True shooting %", c.ts === null ? "—" : `${fmt(c.ts)}%`, "shooting"]] as [string, ReactNode, Family][]).map(([k, v, f]) => <Tile key={k} label={k} value={v} color={FAMILIES[f].color} icon={FAMILIES[f].icon} />)}</div></Panel>}
     </div>
   );
 }
@@ -191,7 +193,7 @@ function ShotsTab({ player: p, players, season }: { player: NBAPlayer; players: 
         </Panel>
       ) : !chart && <EmptyState title={`No shot data for ${season}`}><p>Shot zones are recorded since 2000-01.</p></EmptyState>}
       <Panel title="Where the points come from">
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">{([["Points on twos", c.pctPts2pt], ["Points on threes", c.pctPts3pt], ["Points on free throws", c.pctPtsFt], ["Twos assisted", c.pctAst2fgm], ["Threes assisted", c.pctAst3fgm], ["Baskets unassisted", c.pctFgmUast]] as [string, Num][]).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-mono text-xl font-black text-white">{v === null || v === undefined ? "—" : `${fmt(v)}%`}</dd></div>)}</dl>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{([["Points on twos", c.pctPts2pt], ["Points on threes", c.pctPts3pt], ["Points on free throws", c.pctPtsFt], ["Twos assisted", c.pctAst2fgm], ["Threes assisted", c.pctAst3fgm], ["Baskets unassisted", c.pctFgmUast]] as [string, Num][]).map(([k, v]) => <Tile key={k} label={k} value={v === null || v === undefined ? "—" : `${fmt(v)}%`} color={FAMILIES[/Points/.test(k) ? "scoring" : "playmaking"].color} />)}</div>
       </Panel>
     </div>
   );

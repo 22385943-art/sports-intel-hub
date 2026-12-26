@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { EmptyState, RetryButton } from "@/components/shared/States";
-import { heat, ShotMap } from "@/components/ShotChart";
+import { HeatScale, ShotMap } from "@/components/ShotChart";
 import { useShots } from "@/hooks/useNba";
 import { makeShots } from "@/services/sports/nba/games";
 import { Board, Button, Names, NotYet, useRound, useScore, Verdict, type GameProps } from "./kit";
@@ -15,7 +15,7 @@ export default function ShotChartDetective({ players }: GameProps) {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="rounded-[2rem] border border-white/[0.06] bg-[#050914]/80 p-4 md:p-6">
           <div className="mx-auto max-w-xl">{isError ? <EmptyState title="The shots could not be loaded"><RetryButton /></EmptyState> : data ? <ShotMap shots={data.shots} league={data.league} mode={zones ? "zones" : "shots"} /> : <p className="py-24 text-center text-sm text-muted-foreground">Loading shots...</p>}</div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground"><span>{data ? `${data.shots.length} shots` : ""}</span>{zones ? <span className="flex items-center gap-1.5">Field goal % below the league{[-0.1, -0.04, 0, 0.04, 0.1].map((d) => <span key={d} className="h-3 w-3 rounded-sm" style={{ backgroundColor: heat(d) }} />)}above</span> : <Button quiet onClick={() => setZones(true)} className="px-3 py-2 text-xs">Hint: show the zones</Button>}</div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground"><span>{data ? `${data.shots.length} shots` : ""}</span>{zones ? <HeatScale /> : <Button quiet onClick={() => setZones(true)} className="px-3 py-2 text-xs">Hint: show the zones</Button>}</div>
         </div>
         <Names options={q.options} answer={q.player.id} picked={picked} onPick={(id) => { setPicked(id); score.answer(id === q.player.id); }} />
       </div>

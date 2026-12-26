@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { DotProfile, SERIES } from "@/components/nba/charts";
-import { Panel } from "@/components/nba/common";
-import { heat, ShotMap } from "@/components/ShotChart";
+import { Panel, Tabs } from "@/components/nba/common";
+import { ZoneOwners, type Owner } from "@/components/ZoneOwners";
+import { heat, HeatScale, ShotMap } from "@/components/ShotChart";
 import { cn } from "@/lib/utils";
 import { percentileOf, type NBAPlayer, type Shot, type ZoneTotals } from "@/services/sports/nbaService";
 import { isRotation } from "@/services/sports/nba/metrics";
 
 const ZONES = [["rim", "At the rim"], ["shortMid", "Short mid-range"], ["longMid", "Long mid-range"], ["corner3", "Corner threes"], ["arc3", "Other threes"]] as const;
+export type MapView = "owners" | "maps";
+export const MAPS: { id: MapView; label: string }[] = [{ id: "owners", label: "Who owns each zone" }, { id: "maps", label: "Two maps" }];
 type Zone = (typeof ZONES)[number][0];
 export interface Shooter { name: string; season: string; player: NBAPlayer; players: NBAPlayer[]; shots?: Shot[] }
 
@@ -18,10 +22,12 @@ const league = (players: NBAPlayer[], z: Zone) => { let m = 0, a = 0; for (const
 /** De dónde tira cada uno y con qué acierto. El mapa solo existe en la temporada en curso; las zonas, desde 2000-01. */
 export function ShootingComparison({ shooters, zones }: { shooters: [Shooter, Shooter]; zones?: ZoneTotals }) {
   const series = shooters.map((s, k) => ({ name: s.name, color: SERIES[k] })), known = shooters.filter((s) => s.player.shotZones);
-  const pool = shooters.map((s) => s.players.filter((p) => isRotation(p) && p.shotZones));
+  const pool = shooters.map((s) => s.players.filter((p) => isRotation(p) && p.shotZones)), [view, setView] = useState<MapView>("owners"), both = !!zones && shooters.every((s) => s.shots?.length);
   return (
     <div className="space-y-6">
-      {zones && shooters.some((s) => s.shots) && <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{shooters.map((s, k) => <Panel key={k} title={<span className="flex items-center gap-2.5"><span className="h-3 w-3 rounded-sm" style={{ backgroundColor: SERIES[k] }} />{s.name}</span>} note={s.shots ? "Field goal percentage in each zone, against the league average." : undefined} actions={s.shots?.length ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground">Below{[-0.1, -0.04, 0, 0.04, 0.1].map((d) => <span key={d} className="h-3 w-3 rounded-sm" style={{ backgroundColor: heat(d) }} />)}Above</p> : undefined}>
+      {both && <Tabs small label="Shot map" value={view} onChange={(v) => setView(v)} items={MAPS} />}
+      {both && view === "owners" && <Panel title="Who owns each zone"><ZoneOwners owners={[0, 1].map((k) => ({ name: shooters[k].name, short: shooters[k].player.name.split(" ").slice(1).join(" ") || shooters[k].player.name, image: shooters[k].player.imageUrl, color: SERIES[k], shots: shooters[k].shots! })) as [Owner, Owner]} /></Panel>}
+      {zones && !(both && view === "owners") && shooters.some((s) => s.shots) && <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{shooters.map((s, k) => <Panel key={k} title={<span className="flex items-center gap-2.5"><span className="h-3 w-3 rounded-sm" style={{ backgroundColor: SERIES[k] }} />{s.name}</span>} note={s.shots ? "Field goal percentage in each zone, against the league average." : undefined} actions={s.shots?.length ? <HeatScale ends={["Worse", "Better"]} /> : undefined}>
         {s.shots?.length ? <ShotMap shots={s.shots} league={zones} /> : <p className="py-16 text-center text-sm text-muted-foreground">{s.shots ? "No field goal attempts this season." : `Shot locations are not available for ${s.season}.`}</p>}
       </Panel>)}</div>}
       {known.length === 0 ? <Panel><p className="py-6 text-center text-sm text-muted-foreground">Shots by distance are recorded since 2000-01.</p></Panel> : <>

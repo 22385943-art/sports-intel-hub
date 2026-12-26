@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/dates";
 import { LOTTERY_DRAFTS, lotteryField, lotteryLimits, type LotteryEntry } from "@/lib/draftLottery";
 import { currentSeason, fmt, getSeasonStatus, type NBATeam } from "@/services/sports/nbaService";
 
-const VIEWS = [{ id: "picture", label: "Playoff picture", icon: Trophy }, { id: "table", label: "Standings", icon: ListOrdered }, { id: "lottery", label: "Draft lottery", icon: Ticket }] as const;
+const VIEWS = [{ id: "table", label: "Standings", icon: ListOrdered }, { id: "picture", label: "Playoff picture", icon: Trophy }, { id: "lottery", label: "Draft lottery", icon: Ticket }] as const;
 const GROUPS = [{ id: "conference", label: "Conference" }, { id: "division", label: "Division" }, { id: "league", label: "League" }] as const;
 type View = (typeof VIEWS)[number]["id"];
 type Group = (typeof GROUPS)[number]["id"];
@@ -24,13 +24,13 @@ const games = (n: number) => (n === 0 ? "level" : `${n} game${n === 1 ? "" : "s"
 export default function NBAStandings() {
   const [params, setParams] = useSearchParams(), { data, isError } = useStandings(), { data: league } = useLeague(), { timeZone } = useSettings();
   const season = currentSeason(), draft = Number(season.slice(0, 4)) + 1, running = getSeasonStatus()?.fase === 2, set = (k: string, v: string) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); return p; }, { replace: true });
-  const views = VIEWS.filter((v) => v.id !== "lottery" || (draft >= LOTTERY_DRAFTS.first && draft <= LOTTERY_DRAFTS.last)), view = (views.find((v) => v.id === params.get("view"))?.id ?? "picture") as View;
+  const views = VIEWS.filter((v) => v.id !== "lottery" || (draft >= LOTTERY_DRAFTS.first && draft <= LOTTERY_DRAFTS.last)), view = (views.find((v) => v.id === params.get("view"))?.id ?? "table") as View;
   if (isError || data?.rows.length === 0) return <EmptyState title="The standings could not be loaded" className="my-16"><p>Check your connection and try again.</p><RetryButton /></EmptyState>;
   if (!data) return <PageLoader />;
   const { rows } = data, started = rows.some((r) => r.wins + r.losses > 0);
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-12">
-      <PageHeader kicker={`${season} regular season`} title="Standings" actions={<Tabs label="View" value={view} onChange={(v) => set("view", v === "picture" ? "" : v)} items={views} />}>
+      <PageHeader kicker={`${season} regular season`} title="Standings" actions={<Tabs label="View" value={view} onChange={(v) => set("view", v === "table" ? "" : v)} items={views} />}>
         {data.live ? `Live from ESPN, ${formatDateTime(data.updated, timeZone)}.` : `ESPN is not answering: this is the copy we saved on ${formatDateTime(data.updated, timeZone)}.`}
       </PageHeader>
       {!started ? <EmptyState title="No games played yet"><p>The standings start with the first game of the season.</p></EmptyState>
@@ -143,19 +143,17 @@ const percent = (p: number) => `${(100 * p).toFixed(1)}%`;
 
 function Lottery({ rows, draft, running }: { rows: any[]; draft: number; running: boolean }) {
   if (!running) return <EmptyState title="The regular season is over"><p>The odds are shown while the race is on. The play-in games have already changed the seeds they depend on.</p></EmptyState>;
-  const field = lotteryField(rows, draft), limits = lotteryLimits(draft), top = Math.max(...field.map((e) => e.topFive)), name = (abbr: string) => rows.find((r) => r.abbreviation === abbr)?.name.split(" ").pop();
+  const field = lotteryField(rows, draft).sort((a, b) => b.first - a.first || b.topFive - a.topFive || a.best - b.best), limits = lotteryLimits(draft), top = Math.max(...field.map((e) => e.topFive)), name = (abbr: string) => rows.find((r) => r.abbreviation === abbr)?.name.split(" ").pop();
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-      <Panel title={`${draft} draft lottery`} note="Odds if the season ended today">
+      <Panel title={`${draft} draft lottery`} note="Odds if the season ended today, from the best chance of the No. 1 pick to the worst">
         <div className="-mx-5 overflow-x-auto md:-mx-7">
           <table className="w-full text-sm sm:min-w-[560px]">
             <thead className="border-y border-white/10 text-xs text-muted-foreground"><tr><th scope="col" className="py-2.5 pl-5 pr-2 text-left font-bold md:pl-7">Team</th><th scope="col" className="hidden px-3 text-right font-bold sm:table-cell">W-L</th><th scope="col" className="px-2 text-left font-bold sm:px-3">Balls</th><th scope="col" className="px-2 text-right font-bold sm:px-3">No. 1<span className="hidden sm:inline"> pick</span></th><th scope="col" className="px-2 text-right font-bold sm:px-3">Top 5</th><th scope="col" className="pl-2 pr-5 text-right font-bold sm:pl-3 md:pr-7">Can pick</th></tr></thead>
-            {(Object.keys(KINDS) as LotteryEntry["kind"][]).map((kind) => (
-              <tbody key={kind}>
-                <tr><th scope="colgroup" colSpan={6} className="bg-white/[0.03] py-2 pl-5 text-left text-xs font-bold text-white/80 md:pl-7">{KINDS[kind]}</th></tr>
-                {field.filter((e) => e.kind === kind).map((e) => (
+              <tbody>
+                {field.map((e) => (
                   <tr key={e.teams.map((t) => t.abbreviation).join()} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03]">
-                    <td className="py-2.5 pl-5 pr-2 md:pl-7"><span className="flex items-center gap-1.5 sm:gap-3">{e.teams.map((t, i) => <span key={t.abbreviation} className="flex items-center gap-1.5 sm:gap-2">{i > 0 && <span className="text-xs text-muted-foreground">or</span>}<Link to={teamUrl(t.abbreviation)} className="flex items-center gap-2 font-bold text-white hover:text-cyan-300"><TeamLogo team={t.abbreviation} className={`h-6 w-6 ${e.teams.length > 1 ? "hidden sm:block" : ""}`} />{e.teams.length > 1 ? t.abbreviation : <><span className="hidden sm:inline">{(t as any).name}</span><span className="sm:hidden">{t.abbreviation}</span></>}</Link></span>)}</span></td>
+                    <td className="py-2.5 pl-5 pr-2 md:pl-7"><span className="flex items-center gap-1.5 sm:gap-3">{e.teams.map((t, i) => <span key={t.abbreviation} className="flex items-center gap-1.5 sm:gap-2">{i > 0 && <span className="text-xs text-muted-foreground">or</span>}<Link to={teamUrl(t.abbreviation)} className="flex items-center gap-2 font-bold text-white hover:text-cyan-300"><TeamLogo team={t.abbreviation} className={`h-6 w-6 ${e.teams.length > 1 ? "hidden sm:block" : ""}`} />{e.teams.length > 1 ? t.abbreviation : <><span className="hidden sm:inline">{(t as any).name}</span><span className="sm:hidden">{t.abbreviation}</span></>}</Link></span>)}</span><span className="mt-0.5 block text-[11px] text-muted-foreground sm:pl-8">{KINDS[e.kind]}</span></td>
                     <td className="hidden px-3 text-right font-mono text-white/85 sm:table-cell">{e.teams.length > 1 ? "—" : `${e.teams[0].wins}-${e.teams[0].losses}`}</td>
                     <td className="px-2 sm:px-3"><span className="flex gap-1" role="img" aria-label={`${e.balls} balls`}>{Array.from({ length: e.balls }, (_, i) => <span key={i} className="h-3 w-3 rounded-full bg-amber-400" />)}</span></td>
                     <td className="px-2 text-right font-mono font-black text-white sm:px-3">{percent(e.first)}</td>
@@ -164,7 +162,6 @@ function Lottery({ rows, draft, running }: { rows: any[]; draft: number; running
                   </tr>
                 ))}
               </tbody>
-            ))}
           </table>
         </div>
       </Panel>

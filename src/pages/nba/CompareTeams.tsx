@@ -6,7 +6,9 @@ import { DataError, PageHeader, Panel, place, ProfileTag, RatingHex, Tabs, TeamL
 import { versusRow, VersusTable } from "@/components/nba/versus";
 import { SeasonSelect } from "@/components/shared/SeasonSelect";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
-import { heat, ShotMap } from "@/components/ShotChart";
+import { MAPS, type MapView } from "@/components/ShootingComparison";
+import { HeatScale, ShotMap } from "@/components/ShotChart";
+import { ZoneOwners, type Owner } from "@/components/ZoneOwners";
 import { useCalendar, useLeague, useShots } from "@/hooks/useNba";
 import { useSettings } from "@/hooks/useSettings";
 import { formatDay } from "@/lib/dates";
@@ -117,15 +119,16 @@ function Numbers({ sides, tab }: { sides: [Side, Side]; tab: Exclude<TabId, "ove
 }
 
 function ShotMaps({ sides }: { sides: [Side, Side] }) {
-  const [kind, setKind] = useState<"team" | "opponents">("team"), now = currentSeason(), a = useShots(kind, sides[0].team.abbreviation, sides[0].season === now), b = useShots(kind, sides[1].team.abbreviation, sides[1].season === now), loads = [a, b];
+  const [kind, setKind] = useState<"team" | "opponents">("team"), now = currentSeason(), a = useShots(kind, sides[0].team.abbreviation, sides[0].season === now), b = useShots(kind, sides[1].team.abbreviation, sides[1].season === now), loads = [a, b], [view, setView] = useState<MapView>("owners"), both = a.data && b.data && sides[0].team.id !== sides[1].team.id, defense = kind === "opponents";
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><Tabs small label="Whose shots" value={kind} onChange={(k) => setKind(k)} items={[{ id: "team", label: "Their shots" }, { id: "opponents", label: "Shots allowed" }]} /><p className="flex items-center gap-1.5 text-xs text-muted-foreground">Field goal % below the league{[-0.1, -0.04, 0, 0.04, 0.1].map((d) => <span key={d} className="h-3 w-3 rounded-sm" style={{ backgroundColor: heat(d) }} />)}above</p></div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{sides.map((s, k) => { const q = loads[k]; return (
-        <Panel key={k} title={<span className="flex items-center gap-2.5"><span className="h-3 w-3 rounded-sm" style={{ backgroundColor: SERIES[k] }} />{s.team.name}</span>} note={s.season === now ? (kind === "team" ? "What the team makes from each zone." : "What rivals make against its defense: here blue is good.") : undefined}>
-          {s.season !== now ? <p className="py-16 text-center text-sm text-muted-foreground">Shot locations are only available for {now}.</p> : q.isError ? <EmptyState title="The shots could not be loaded"><RetryButton /></EmptyState> : q.data ? <ShotMap shots={q.data.shots} league={q.data.league} /> : <p className="py-16 text-center text-sm text-muted-foreground">Loading shots...</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><Tabs small label="Whose shots" value={kind} onChange={(k) => setKind(k)} items={[{ id: "team", label: "Their shots" }, { id: "opponents", label: "Shots allowed" }]} />{both && <Tabs small label="Shot map" value={view} onChange={(v) => setView(v)} items={MAPS} />}{!(both && view === "owners") && <HeatScale />}</div>
+      {both && view === "owners" ? <Panel title={defense ? "Who defends each zone better" : "Who owns each zone"}><ZoneOwners defense={defense} owners={sides.map((s, k) => ({ name: s.team.name, short: s.team.abbreviation, image: nbaService.getTeamLogoUrl(s.team.abbreviation), logo: true, color: SERIES[k], shots: loads[k].data!.shots })) as [Owner, Owner]} /></Panel>
+      : <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{sides.map((s, k) => { const q = loads[k]; return (
+        <Panel key={k} title={<span className="flex items-center gap-2.5"><span className="h-3 w-3 rounded-sm" style={{ backgroundColor: SERIES[k] }} />{s.team.name}</span>} note={s.season === now ? (kind === "team" ? "What the team makes from each zone." : "What rivals make against its defense: green means it allows less than the league.") : undefined}>
+          {s.season !== now ? <p className="py-16 text-center text-sm text-muted-foreground">Shot locations are only available for {now}.</p> : q.isError ? <EmptyState title="The shots could not be loaded"><RetryButton /></EmptyState> : q.data ? <ShotMap shots={q.data.shots} league={q.data.league} defense={defense} /> : <p className="py-16 text-center text-sm text-muted-foreground">Loading shots...</p>}
         </Panel>
-      ); })}</div>
+      ); })}</div>}
     </div>
   );
 }
