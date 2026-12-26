@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { descargarActas } from './descargar-actas.mjs';
-import { COLUMNAS, clasificacion, lesiones, nombreTemporada, plantilla } from './lib/espn.mjs';
+import { COLUMNAS, clasificacion, lesiones, nombreTemporada, plantilla, reconocimientos } from './lib/espn.mjs';
 import { EQUIPOS, porAbbr } from './lib/equipos.mjs';
 import { PUBLICO, TRABAJO, escribir, leer } from './lib/almacen.mjs';
 import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
@@ -133,6 +133,14 @@ const info = { persona, equipo: equipoWeb, pbp: pos ? new Map(pos.jugadores.map(
 const R = construir(validas, info);
 // El equipo que se enseña es el actual: quien ha sido traspasado y aún no ha debutado aparece ya en su nuevo equipo.
 for (const j of R.jugadores) { const actual = fichas.get(j.espnId)?.equipo; j.active = !!actual; if (actual && actual !== j.teamId) j.teamId = actual; }
+
+// All-Stars y premios de esta temporada, desde febrero y una vez al día. Si ESPN falla, se queda lo último que se supo.
+const rutaPremios = path.join(dirTrabajo, 'reconocimientos.json');
+let reconocidos = leer(rutaPremios, { dia: null, jugadores: {} });
+if (ahora.slice(0, 7) >= `${T.fin}-02` && reconocidos.dia !== ahora.slice(0, 10)) {
+  try { const jugadores = await reconocimientos(T.fin); if (Object.keys(jugadores).length >= Object.keys(reconocidos.jugadores).length) { reconocidos = { dia: ahora.slice(0, 10), jugadores }; escribir(rutaPremios, reconocidos); } } catch (e) { console.warn(`Premios de la temporada: ${e.message}`); }
+}
+for (const j of R.jugadores) j.awards = reconocidos.jugadores[j.espnId] ?? null;
 
 // 6. Comprobaciones ───────────────────────────────────────────────────────────────
 const fallos = comprobar(R, { tabla, partidos: validas.length, pos });

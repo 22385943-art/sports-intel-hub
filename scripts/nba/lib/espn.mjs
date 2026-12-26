@@ -193,3 +193,27 @@ export async function clasificacion(fin) {
   if (filas.length !== 30) throw new Error(`La clasificación trae ${filas.length} equipos`);
   return filas.sort((a, b) => a.conferencia.localeCompare(b.conferencia) || a.puesto - b.puesto);
 }
+
+const NUCLEO = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
+/** Nombre de cada premio en ESPN y cómo se guarda (igual que en las temporadas anteriores, que vienen de Basketball-Reference). */
+const PREMIOS = {
+  MVP: 'MVP-1', 'Defensive Player of the Year': 'DPOY-1', 'Rookie of the Year': 'ROY-1', 'Sixth Man of the Year': '6MOY-1', 'Most Improved Player': 'MIP-1', 'Clutch Player of the Year': 'CPOY-1',
+  'All-NBA 1st Team': 'NBA1', 'All-NBA 2nd Team': 'NBA2', 'All-NBA 3rd Team': 'NBA3', 'All-Defensive 1st Team': 'DEF1', 'All-Defensive 2nd Team': 'DEF2',
+};
+/** All-Stars y premios ya entregados de una temporada: { espnId: 'AS, MVP-1, NBA1' }. Vacío hasta el All-Star. */
+export async function reconocimientos(fin) {
+  const suyos = {}, pon = (id, que) => { if (id) (suyos[id] ??= new Set()).add(que); };
+  const febrero = await pedirJSON(`${SITIO}/scoreboard?dates=${fin}02&limit=400`);
+  for (const e of febrero.events ?? []) {
+    if (e.competitions[0].type?.abbreviation !== 'ALLSTAR') continue;
+    const s = await pedirJSON(`${SITIO}/summary?event=${e.id}`);
+    for (const t of s.boxscore?.players ?? []) for (const a of t.statistics?.[0]?.athletes ?? []) pon(a.athlete.id, 'AS');
+  }
+  const lista = await pedirJSON(`${NUCLEO}/seasons/${fin}/awards?limit=100`);
+  for (const { $ref } of lista.items ?? []) {
+    const p = await pedirJSON($ref.replace('http:', 'https:')), clave = PREMIOS[p.name]; if (!clave) continue;
+    for (const g of p.winners ?? []) pon(g.athlete?.$ref?.match(/athletes\/(\d+)/)?.[1], clave);
+  }
+  const orden = ['AS', ...Object.values(PREMIOS)];
+  return Object.fromEntries(Object.entries(suyos).map(([id, s]) => [id, [...s].sort((a, b) => orden.indexOf(a) - orden.indexOf(b)).join(', ')]));
+}
