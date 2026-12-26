@@ -79,3 +79,6 @@ Supabase_migrations/03_omniscient_expansion.sql
 
 # Datos de entrenamiento del predictor (pesados y de terceros: no se suben)
 prediccion/datos/
+
+# Material de trabajo para construir el histórico (se puede volver a generar)
+datos/historico/

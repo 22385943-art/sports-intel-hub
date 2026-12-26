@@ -1,0 +1,116 @@
+/**
+ * Robot de datos de la NBA. Descarga lo que falte, calcula, comprueba y, solo si todo cuadra, escribe los archivos de la web.
+ * Si algo falla no toca nada: la web sigue enseñando los últimos datos buenos, con su fecha.
+ * Uso: node scripts/nba/actualizar.mjs   (o `npm run datos`)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { descargarActas } from './descargar-actas.mjs';
+import { COLUMNAS, clasificacion, lesiones, plantilla } from './lib/espn.mjs';
+import { EQUIPOS, porAbbr } from './lib/equipos.mjs';
+import { PUBLICO, TRABAJO, escribir, leer } from './lib/almacen.mjs';
+import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
+import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
+import { enParalelo } from './lib/red.mjs';
+import { construir } from './lib/temporada.mjs';
+import { comprobar } from './lib/comprobar.mjs';
+import { enColumnas } from './lib/valorar.mjs';
+
+const HORAS = 3600_000;
+const ahora = new Date().toISOString();
+
+// 1. Partidos ────────────────────────────────────────────────────────────────────
+const { T, cal, actas, nombres } = await descargarActas();
+const dirPublico = path.join(PUBLICO, T.nombre), dirTrabajo = path.join(TRABAJO, T.nombre);
+const validas = actas.filter((a) => a.cuenta), rutaEstado = path.join(PUBLICO, 'estado.json'), previo = leer(rutaEstado, {});
+
+const calendarioWeb = {
+  temporada: T.nombre, actualizado: ahora,
+  ...enColumnas(cal.map(({ dia, cuenta, ...p }) => ({ ...p, cuenta: cuenta ? 1 : 0 }))),
+};
+if (!validas.length) {
+  // Verano y pretemporada: se publica el calendario nuevo, pero la temporada que se enseña sigue siendo la última jugada.
+  escribir(path.join(dirPublico, 'calendario.json'), calendarioWeb);
+  escribir(rutaEstado, { ...previo, actualizado: ahora, proxima: { temporada: T.nombre, inicio: cal.find((p) => p.tipo === 'regular')?.inicio ?? null } });
+  console.log(`La temporada ${T.nombre} aún no tiene partidos: se mantiene ${previo.temporada}`);
+  process.exit(0);
+}
+
+// 2. Clasificación, plantillas y lesiones ─────────────────────────────────────────
+const [tabla, plantillas, parte] = await Promise.all([clasificacion(T.fin), enParalelo(EQUIPOS, plantilla, 5), lesiones()]);
+const fichas = new Map(plantillas.flatMap((p) => p.jugadores).map((j) => [j.espnId, j]));
+
+// 3. Posesiones (pbpstats). Si el servicio no responde se usa la última descarga, con su fecha a la vista ──────────
+const rutaPos = path.join(dirTrabajo, 'pbpstats.json');
+let pos = leer(rutaPos), avisoPos = null;
+const ultimoPartido = validas.map((a) => a.inicio).sort().at(-1);
+if (!pos || (Date.now() - Date.parse(pos.fecha) > 5 * HORAS && Date.parse(ultimoPartido) > Date.parse(pos.fecha) - 12 * HORAS)) {
+  try { pos = await descargarPosesiones(T.nombre); escribir(rutaPos, pos); } catch (e) { avisoPos = e.message; console.warn(`Aviso: ${e.message}. Se usa la descarga de ${pos?.fecha ?? 'ninguna'}`); }
+}
+
+// 4. Quién es quién ───────────────────────────────────────────────────────────────
+const ids = cargar(), acumulado = new Map();
+for (const a of validas) for (const x of a.j) { const t = acumulado.get(x[0]) ?? { pts: 0, pj: 0 }; t.pts += x[4]; t.pj++; t.equipo = x[1]; acumulado.set(x[0], t); }
+if (pos) {
+  const { nuevos, dudosos } = cruzar(ids, [...acumulado].map(([id, t]) => ({ id, nombre: nombres[id], ...t })), pos.jugadores);
+  if (nuevos.length) console.log(`Identificados ${nuevos.length} jugadores: ${nuevos.slice(0, 8).join(', ')}${nuevos.length > 8 ? '...' : ''}`);
+  if (dudosos.length) console.log(`Sin identificador de la NBA (se usa el de ESPN): ${dudosos.map((d) => d.nombre).join(', ')}`);
+}
+// Quien está en plantilla y aún no ha jugado se busca por nombre entre los jugadores de otras temporadas, si es único.
+const historicos = leer(path.join(TRABAJO, 'nombres-historicos.json'), {}), usados = new Set(ids.values());
+for (const j of fichas.values()) {
+  if (ids.has(j.espnId) || acumulado.has(j.espnId)) continue;
+  const c = (historicos[normalizar(j.nombre)] ?? []).filter((h) => h.hasta >= T.fin - 3 && !usados.has(h.id));
+  if (c.length === 1) { ids.set(j.espnId, c[0].id); usados.add(c[0].id); }
+}
+guardar(ids);
+const idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`;
+
+// 5. Cálculo ──────────────────────────────────────────────────────────────────────
+const nombreNba = new Map((pos?.jugadores ?? []).map((j) => [j.id, j.nombre])); // con sus acentos: Dončić, Jokić
+const nombreWeb = (espnId, otro) => nombreNba.get(ids.get(espnId)) ?? nombres[espnId] ?? otro;
+const persona = (espnId) => {
+  const f = fichas.get(espnId);
+  return {
+    id: idWeb(espnId), espnId, nombre: nombreWeb(espnId), pos: f?.posicion ?? null, edad: f?.edad ?? null, novato: f ? f.experiencia === 0 : null,
+    ficha: f ? { jersey: f.dorsal, height: f.altura, weight: f.peso, birthDate: f.nacimiento, experience: f.experiencia, college: f.universidad, country: f.pais } : null,
+  };
+};
+const equipoWeb = (abbr) => { const e = porAbbr.get(abbr); return { id: e.id, nombre: e.nombre, conferencia: e.conferencia, division: e.division }; };
+const pbpEquipos = pos ? new Map(pos.equipos.map((e) => [e.equipo, { propio: e, rival: pos.rivales.find((r) => r.equipo === e.equipo) }])) : null;
+const R = construir(validas, { persona, equipo: equipoWeb, pbp: pos ? new Map(pos.jugadores.map((j) => [j.id, j])) : null, pbpEquipos });
+// El equipo que se enseña es el actual: quien ha sido traspasado y aún no ha debutado aparece ya en su nuevo equipo.
+for (const j of R.jugadores) { const actual = fichas.get(j.espnId)?.equipo; j.active = !!actual; if (actual && actual !== j.teamId) j.teamId = actual; }
+
+// 6. Comprobaciones ───────────────────────────────────────────────────────────────
+const fallos = comprobar(R, { tabla, partidos: validas.length, pos });
+if (fallos.length) {
+  console.error(`\nNO se publica nada: ${fallos.length} comprobaciones no cuadran\n- ${fallos.join('\n- ')}`);
+  process.exit(1);
+}
+
+// 7. Escritura ────────────────────────────────────────────────────────────────────
+const cab = { temporada: T.nombre, actualizado: ahora, liga: R.liga };
+escribir(path.join(dirPublico, 'jugadores.json'), { ...cab, ...enColumnas(R.jugadores) });
+escribir(path.join(dirPublico, 'equipos.json'), { ...cab, ...enColumnas(R.equipos) });
+escribir(path.join(dirPublico, 'calendario.json'), calendarioWeb);
+escribir(path.join(dirPublico, 'clasificacion.json'), { temporada: T.nombre, actualizado: ahora, filas: tabla.map((f) => ({ ...f, id: porAbbr.get(f.equipo).id, nombre: porAbbr.get(f.equipo).nombre })) });
+escribir(path.join(dirPublico, 'lesiones.json'), { actualizado: ahora, filas: parte.filas.map(({ espnId, nombre, ...l }) => ({ id: idWeb(espnId), nombre: nombreWeb(espnId, nombre), ...l })) });
+escribir(path.join(dirPublico, 'plantillas.json'), { actualizado: ahora, equipos: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, { entrenador: plantillas[i].entrenador, jugadores: plantillas[i].jugadores.map(({ equipo, ...j }) => ({ id: idWeb(j.espnId), ...j, nombre: nombreWeb(j.espnId, j.nombre) })) }])) });
+
+// Partido a partido de cada jugador, en un archivo por equipo.
+const TL = COLUMNAS.filter((c) => c !== 'id' && c !== 'equipo'), registro = new Map(EQUIPOS.map((e) => [e.abbr, { columnas: ['partido', ...TL], partidos: [], jugadores: {} }]));
+for (const a of [...validas].sort((x, y) => x.inicio.localeCompare(y.inicio))) {
+  for (const [eq, rival, casa, pf, pc] of [[a.local, a.visitante, 1, a.ptsL, a.ptsV], [a.visitante, a.local, 0, a.ptsV, a.ptsL]]) {
+    const r = registro.get(eq), n = r.partidos.push([a.id, a.dia, rival, casa, pf, pc]) - 1;
+    for (const x of a.j) if (x[1] === eq) (r.jugadores[idWeb(x[0])] ??= []).push([n, ...x.slice(2)]);
+  }
+}
+for (const [eq, r] of registro) escribir(path.join(dirPublico, 'registro', `${eq}.json`), r);
+
+const temporadas = fs.readdirSync(PUBLICO).filter((d) => /^\d{4}-\d\d$/.test(d) && fs.existsSync(path.join(PUBLICO, d, 'jugadores.json'))).sort().reverse();
+escribir(rutaEstado, {
+  temporada: T.nombre, fase: T.fase, actualizado: ahora, partidos: validas.length, ultimoPartido, temporadas,
+  fuentes: { partidos: { nombre: 'ESPN', fecha: ahora }, posesiones: { nombre: 'pbpstats.com', fecha: pos?.fecha ?? null, aviso: avisoPos ? 'El servicio no ha respondido en la última actualización' : null } },
+});
+console.log(`\nPublicado ${T.nombre}: ${R.jugadores.length} jugadores, ${R.equipos.length} equipos, ${validas.length} partidos (último: ${ultimoPartido})`);

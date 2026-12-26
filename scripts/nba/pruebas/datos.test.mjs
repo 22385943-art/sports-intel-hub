@@ -1,0 +1,106 @@
+/** Pruebas del motor de datos. Uso: npm run test:datos */
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { leer, PUBLICO } from '../lib/almacen.mjs';
+import { comprobar } from '../lib/comprobar.mjs';
+import { leerCuotas, nombreTemporada, fechaEste } from '../lib/espn.mjs';
+import { cruzar, normalizar } from '../lib/identidades.mjs';
+import { calcular, combinar, ratingsAjustados } from '../lib/metricas.mjs';
+import { sumarActas } from '../lib/temporada.mjs';
+import { desdeColumnas, enColumnas, notaGlobal, percentil } from '../lib/valorar.mjs';
+import { agrupar, combinaciones } from '../quintetos.mjs';
+
+const M = leer(path.join(path.dirname(fileURLToPath(import.meta.url)), 'muestra-2025-26.json'));
+const totales = (v) => Object.fromEntries(M.campos.map((c, i) => [c, v[i]]));
+const media = (x) => x.reduce((a, b) => a + b, 0) / x.length;
+
+test('las fórmulas reproducen los valores publicados por Basketball-Reference', () => {
+  const jugadores = M.jugadores.map(([id, equipo, pos, g, mp, ...v]) => ({ id, equipo, pos, g, mp, ...totales(v) }));
+  const equipos = new Map(M.equipos.map(([e, g, mp, propio, mpRival, rival]) => [e, { g, mp, ...totales(propio), rival: { mp: mpRival, ...totales(rival) } }]));
+  const { filas, liga } = calcular(jugadores, equipos, ratingsAjustados(M.juegos.map(([local, visitante, ptsL, ptsV, pos]) => ({ local, visitante, ptsL, ptsV, pos }))));
+  const nuestros = combinar(filas).filter((f) => M.oficial[f.id]);
+  assert.ok(nuestros.length > 350, `solo se comparan ${nuestros.length} jugadores`);
+  // Error medio admitido en cada métrica (los valores oficiales van redondeados a un decimal).
+  const maximo = { per: 0.12, ws: 0.06, obpm: 0.2, dbpm: 0.2, bpm: 0.3, vorp: 0.12, usg: 0.15 };
+  for (const [k, tope] of Object.entries(maximo)) {
+    const error = media(nuestros.map((f) => Math.abs(f[k] - M.oficial[f.id][k])));
+    assert.ok(error <= tope, `${k}: error medio ${error.toFixed(3)}, máximo admitido ${tope}`);
+  }
+  assert.ok(Math.abs(liga.ortg - 115.8) < 0.5, `eficiencia de la liga ${liga.ortg}`);
+});
+
+const partido = (extra = {}) => {
+  const linea = (id, eq, titular, mp, pts) => [id, eq, titular, mp, pts, pts / 2, pts, 0, 1, 0, 0, 1, 4, 2, 1, 0, 1, 2, 5];
+  const eq = (abbr, pts, trasPerdida) => ({ fgm: pts / 2, fga: pts, tpm: 0, tpa: 5, ftm: 0, fta: 0, orb: 5, drb: 20, ast: 10, stl: 5, blk: 0, tov: 6, pf: 10, contra: 8, pintura: 40, trasPerdida, pts });
+  return { id: '1', inicio: '2026-10-21T00:00Z', dia: '2026-10-20', cuenta: true, local: 'BOS', visitante: 'NYK', ptsL: 100, ptsV: 90, prorrogas: 0, decisivo: true, dec: { a: { pts: 4, fgm: 2, fga: 3 }, f: { pts: 2, fgm: 1, fga: 2 } },
+    eq: { BOS: eq('BOS', 100, 12), NYK: eq('NYK', 90, 17) }, j: [...'abcde'].map((x) => linea(x, 'BOS', 1, 47, 20)).concat([...'fghij'].map((x) => linea(x, 'NYK', 1, 48, 18))), ...extra };
+};
+
+test('los minutos se escalan al total del partido y las prórrogas suman 25 por equipo', () => {
+  const S = sumarActas([partido(), partido({ id: '2', prorrogas: 1 })]);
+  const min = (e) => S.jugadores.filter((j) => j.equipo === e).reduce((s, j) => s + j.mp, 0);
+  assert.ok(Math.abs(min('BOS') - 505) < 1e-6 && Math.abs(min('NYK') - 505) < 1e-6);
+});
+
+test('los puntos tras pérdida son los del rival: ESPN apunta los encajados', () => {
+  const S = sumarActas([partido()]);
+  assert.equal(S.equipos.get('BOS').extra.trasPerdida, 17);
+  assert.equal(S.equipos.get('BOS').extra.rival.trasPerdida, 12);
+});
+
+test('los partidos decisivos cuentan para quien produjo algo en esos minutos', () => {
+  const S = sumarActas([partido()]), a = S.jugadores.find((j) => j.id === 'a'), b = S.jugadores.find((j) => j.id === 'b');
+  assert.deepEqual([a.dec.gp, a.dec.v, a.dec.t.pts, b.dec.gp], [1, 1, 4, 0]);
+});
+
+test('percentil y nota no inventan nada cuando falta el dato', () => {
+  assert.equal(percentil(null, [1, 2]), null);
+  assert.equal(percentil(5, []), null);
+  assert.equal(percentil(2, [1, 2, 3]), 50);
+  assert.equal(notaGlobal(NaN), null);
+  assert.ok(notaGlobal(25) === 99 && notaGlobal(21.7) === 97 && notaGlobal(-20) === 58);
+});
+
+test('el formato por columnas se puede deshacer sin perder datos y conserva los huecos', () => {
+  const f = [{ id: '1', adv: { bpm: 2.5, per: null }, clutch: { gp: 3, percentiles: { Scoring: 50 } } }, { id: '2', adv: { bpm: null, per: null }, clutch: null }];
+  const c = enColumnas(f);
+  assert.deepEqual(c.vacias, ['adv.per']);
+  assert.deepEqual(desdeColumnas(JSON.parse(JSON.stringify(c))), f);
+});
+
+test('los nombres se cruzan solo si los puntos cuadran', () => {
+  assert.equal(normalizar('Luka Dončić Jr.'), 'luka doncic');
+  const nba = [{ id: '9', nombre: 'Jalen Williams', equipo: 'OKC', pts: 500 }, { id: '8', nombre: 'Jaylin Williams', equipo: 'OKC', pts: 200 }], mapa = new Map();
+  cruzar(mapa, [{ id: 'x', nombre: 'Jaylin Williams', equipo: 'OKC', pts: 201 }, { id: 'y', nombre: 'Jalen Williams', equipo: 'OKC', pts: 500 }, { id: 'z', nombre: 'Jalen Williams', equipo: 'BOS', pts: 3 }], nba);
+  assert.deepEqual([...mapa], [['x', '8'], ['y', '9']]);
+});
+
+test('temporada, fecha de la costa este y cuotas', () => {
+  assert.equal(nombreTemporada(2000), '1999-00');
+  assert.equal(nombreTemporada(2027), '2026-27');
+  assert.equal(fechaEste('2026-12-26T01:00Z'), '2026-12-25');
+  assert.equal(leerCuotas({ pickcenter: [] }), null);
+  assert.equal(leerCuotas({ pickcenter: [{ provider: { id: '100', name: 'DraftKings' }, spread: -5.5, overUnder: 225 }] }).handicap, -5.5);
+});
+
+test('todas las temporadas publicadas pasan las comprobaciones', () => {
+  const estado = leer(path.join(PUBLICO, 'estado.json'));
+  assert.equal(estado.temporadas[0], estado.temporada);
+  assert.equal(estado.temporadas.length, Number(estado.temporada.slice(0, 4)) - 1995);
+  for (const t of estado.temporadas) {
+    const J = leer(path.join(PUBLICO, t, 'jugadores.json')), E = leer(path.join(PUBLICO, t, 'equipos.json')), equipos = desdeColumnas(E);
+    const partidos = equipos.reduce((s, e) => s + e.gp, 0) / 2;
+    assert.deepEqual(comprobar({ jugadores: desdeColumnas(J), equipos, liga: J.liga }, { tabla: null, partidos, pos: null, equipos: Number(t.slice(0, 4)) >= 2004 ? 30 : 29 }), [], t);
+    assert.equal(equipos.reduce((s, e) => s + e.wins - e.losses, 0), 0, `${t}: las victorias y las derrotas no suman lo mismo`);
+  }
+});
+
+test('las combinaciones de jugadores suman los quintetos que las contienen', () => {
+  assert.deepEqual([...combinaciones(['a', 'b', 'c'], 2)], ['a-b', 'a-c', 'b-c']);
+  const q = (ids, pts, enc) => ({ EntityId: ids, SecondsPlayed: 1200, GamesPlayed: 3, OffPoss: 50, DefPoss: 50, Points: pts, OpponentPoints: enc, FG2M: 20, FG2A: 40, Assists: 10, Turnovers: 5, OffRebounds: 5, OffFGReboundPct: 0.25, DefRebounds: 15, DefFGReboundPct: 0.75 });
+  const r = agrupar([q('1-2-3-4-5', 60, 50), q('1-2-3-4-6', 50, 55)], 2, 'BOS'), duo = r.find((f) => f[1] === '1-2'), suelto = r.find((f) => f[1] === '1-5');
+  assert.deepEqual([duo[2], duo[5], duo[6], duo[7], duo[8], duo[11]], [40, 110, 105, 5, 5, 50]);
+  assert.deepEqual([suelto[2], suelto[7]], [20, 20]);
+});
