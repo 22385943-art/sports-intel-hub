@@ -1,4 +1,5 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
+import { readForecasts, type ForecastFile } from "./forecast";
 import type { GameIndex } from "./games";
 import type { AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
@@ -85,6 +86,12 @@ export const loadInjuries = () => loadFile<{ actualizado: string; filas: InjuryR
 export interface Rosters { actualizado: string; equipos: Record<string, { entrenador: string | null; jugadores: any[] }> }
 export const loadRosters = () => loadFile<Rosters>(`${currentSeason()}/plantillas.json`);
 export const loadAwards = () => loadFile<AwardRace>(`${currentSeason()}/premios.json`);
+/** Los pronósticos cambian varias veces al día, aunque no haya partidos nuevos: no se guardan en la caché. */
+export async function loadForecasts(): Promise<ForecastFile> {
+  const r = await fetch(`${BASE}/${currentSeason()}/pronosticos.json`, { cache: "no-cache" });
+  if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) throw new Error(`No hay pronósticos (HTTP ${r.status})`);
+  return readForecasts(await r.json());
+}
 export const loadGameIndex = () => loadFile<GameIndex>("juegos.json");
 export const loadRecords = () => loadFile<Records>("records.json");
 export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; partidos: any[][]; jugadores: Record<string, any[][]> }>(`${currentSeason()}/registro/${team}.json`);

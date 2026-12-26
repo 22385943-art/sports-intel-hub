@@ -2,7 +2,8 @@
  * Robot de datos de la NBA. Descarga lo que falte, calcula, comprueba y, solo si todo cuadra, escribe los archivos de la web.
  * Si algo falla no toca nada: la web sigue enseñando los últimos datos buenos, con su fecha.
  * Uso: node scripts/nba/actualizar.mjs [--forzar]   (o `npm run datos`)
- * Sin partidos nuevos solo vuelve a publicar cada 12 horas, para refrescar plantillas y lesiones; `--forzar` lo hace siempre.
+ * Sin partidos nuevos solo rehace los datos cada 12 horas; `--forzar` lo hace siempre. Los pronósticos se revisan en todas las
+ * ejecuciones, porque una baja de última hora los cambia, y solo se escriben si han cambiado.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +15,7 @@ import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
 import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
+import { pronosticar } from './lib/pronosticos.mjs';
 import { comprobar } from './lib/comprobar.mjs';
 import { carreraPremios, historiaPremios } from './lib/premios.mjs';
 import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
@@ -39,20 +41,39 @@ if (!validas.length) {
   process.exit(0);
 }
 
-if (previo.temporada === T.nombre && previo.partidos === validas.length && Date.now() - Date.parse(previo.actualizado) < 12 * HORAS && !process.argv.includes('--forzar')) {
-  console.log(`Sin partidos nuevos desde ${previo.actualizado}: no hay nada que publicar`);
-  process.exit(0);
-}
+const sinNovedades = previo.temporada === T.nombre && previo.partidos === validas.length && Date.now() - Date.parse(previo.actualizado) < 12 * HORAS && !process.argv.includes('--forzar');
 
 // Al empezar una temporada, la anterior pasa a las carreras de los jugadores y a los récords.
 if (previo.temporada && previo.temporada !== T.nombre) construirIndices(T.fin - 1);
 
-// 2. Clasificación, plantillas y lesiones ─────────────────────────────────────────
-const [tabla, plantillas, parte] = await Promise.all([clasificacion(T.fin), enParalelo(EQUIPOS, plantilla, 5), lesiones()]);
+// 2. Plantillas y lesiones ─────────────────────────────────────────────────────────
+const [plantillas, parte] = await Promise.all([enParalelo(EQUIPOS, plantilla, 5), lesiones()]);
 const fichas = new Map(plantillas.flatMap((p) => p.jugadores).map((j) => [j.espnId, j]));
+const ids = cargar(), idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`, rutaPos = path.join(dirTrabajo, 'pbpstats.json');
+
+/** Pronósticos: si algo falla se quedan los anteriores, el resto de los datos se publica igual y la ejecución acaba en rojo para avisar. */
+async function publicarPronosticos(nombreWeb) {
+  const rutaRegistro = path.join(dirTrabajo, 'pronosticos.json'), rutaWeb = path.join(dirPublico, 'pronosticos.json');
+  try {
+    const p = await pronosticar({ T, cal, actas, plantillas, lesiones: parte, idWeb, nombreWeb, registro: leer(rutaRegistro, {}), anterior: leer(rutaWeb) });
+    if (p.cambiado) { escribir(rutaRegistro, JSON.stringify(p.registro).replace(/},"/g, '},\n"')); escribir(rutaWeb, p.web); }
+    console.log(`Pronósticos: ${p.web.proximos.length} partidos con detalle, ${p.cambiado ? 'publicados' : 'sin cambios'} (parte de lesiones: ${p.parte ? `NBA, ${p.parte.emitido}` : 'ESPN'})`);
+  } catch (e) {
+    console.error(`Pronósticos no actualizados: ${e.stack}`);
+    if (process.env.RUNNER_TEMP) fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'fallo-pronosticos'), e.message); else process.exitCode = 1;
+  }
+}
+const nombresNba = (pos) => new Map((pos?.jugadores ?? []).map((j) => [j.id, j.nombre])); // con sus acentos: Dončić, Jokić
+
+if (sinNovedades) {
+  console.log(`Sin partidos nuevos desde ${previo.actualizado}`);
+  const nba = nombresNba(leer(rutaPos));
+  await publicarPronosticos((espnId, otro) => nba.get(ids.get(espnId)) ?? nombres[espnId] ?? otro);
+  process.exit();
+}
+const tabla = await clasificacion(T.fin);
 
 // 3. Posesiones (pbpstats). Si el servicio no responde se usa la última descarga, con su fecha a la vista ──────────
-const rutaPos = path.join(dirTrabajo, 'pbpstats.json');
 let pos = leer(rutaPos), avisoPos = null;
 const ultimoPartido = validas.map((a) => a.inicio).sort().at(-1);
 if (!pos || (Date.now() - Date.parse(pos.fecha) > 5 * HORAS && Date.parse(ultimoPartido) > Date.parse(pos.fecha) - 12 * HORAS)) {
@@ -60,7 +81,7 @@ if (!pos || (Date.now() - Date.parse(pos.fecha) > 5 * HORAS && Date.parse(ultimo
 }
 
 // 4. Quién es quién ───────────────────────────────────────────────────────────────
-const ids = cargar(), acumulado = new Map();
+const acumulado = new Map();
 for (const a of validas) for (const x of a.j) { const t = acumulado.get(x[0]) ?? { pts: 0, pj: 0 }; t.pts += x[4]; t.pj++; t.equipo = x[1]; acumulado.set(x[0], t); }
 if (pos) {
   const { nuevos, dudosos } = cruzar(ids, [...acumulado].map(([id, t]) => ({ id, nombre: nombres[id], ...t })), pos.jugadores);
@@ -75,10 +96,9 @@ for (const j of fichas.values()) {
   if (c.length === 1) { ids.set(j.espnId, c[0].id); usados.add(c[0].id); }
 }
 guardar(ids);
-const idWeb = (espnId) => ids.get(espnId) ?? `e${espnId}`;
 
 // 5. Cálculo ──────────────────────────────────────────────────────────────────────
-const nombreNba = new Map((pos?.jugadores ?? []).map((j) => [j.id, j.nombre])); // con sus acentos: Dončić, Jokić
+const nombreNba = nombresNba(pos);
 const nombreWeb = (espnId, otro) => nombreNba.get(ids.get(espnId)) ?? nombres[espnId] ?? otro;
 const persona = (espnId) => {
   const f = fichas.get(espnId);
@@ -139,3 +159,6 @@ escribir(rutaEstado, {
   fuentes: { partidos: { nombre: 'ESPN', fecha: ahora }, posesiones: { nombre: 'pbpstats.com', fecha: pos?.fecha ?? null, aviso: avisoPos ? 'El servicio no ha respondido en la última actualización' : null } },
 });
 console.log(`\nPublicado ${T.nombre}: ${R.jugadores.length} jugadores, ${R.equipos.length} equipos, ${validas.length} partidos (último: ${ultimoPartido})`);
+
+// 9. Pronósticos ─────────────────────────────────────────────────────────────────────
+await publicarPronosticos(nombreWeb);

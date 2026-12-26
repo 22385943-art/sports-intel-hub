@@ -4,12 +4,16 @@
 # con la clasificación oficial. Solo entonces guarda los archivos que lee la web. Si algo falla, no cambia nada,
 # la ejecución sale en rojo y GitHub avisa por correo.
 #
-# Los horarios son UTC y están puestos para después de los partidos. GitHub solo ejecuta los horarios de la rama principal.
+# Además revisa los pronósticos cada hora mientras hay partidos por empezar: una baja de última hora los cambia. Lo que
+# se dijo antes de cada partido queda guardado con su hora, y el historial de este repositorio lo demuestra.
+#
+# Los horarios son UTC. GitHub solo ejecuta los horarios de la rama principal.
 name: Datos de la NBA
 
 on:
   schedule:
-    - cron: '17 4,7,10,22 * * *'
+    - cron: '17 4,7,10 * * *' # después de los partidos
+    - cron: '37 15-23,0-3 * * *' # de las 10:37 a las 22:37 en Nueva York: pronósticos y partidos que vayan acabando
   workflow_dispatch:
     inputs:
       forzar:
@@ -41,7 +45,7 @@ jobs:
           node-version: '24'
 
       - name: Probar el motor de datos
-        run: node --test scripts/nba/pruebas/datos.test.mjs
+        run: node --test scripts/nba/pruebas/*.test.mjs
 
       - name: Descargar, calcular y comprobar
         run: node scripts/nba/actualizar.mjs ${{ (github.event_name == 'push' || inputs.forzar) && '--forzar' || '' }}
@@ -59,6 +63,9 @@ jobs:
           if git diff --cached --quiet; then echo "Sin partidos nuevos: no hay nada que guardar"; exit 0; fi
           git commit -q -m "Datos de la NBA al $(date -u '+%Y-%m-%d %H:%M') UTC"
           for i in 1 2 3; do git push && exit 0; git pull --rebase; done; exit 1
+
+      - name: Avisar si fallaron los pronósticos
+        run: if [ -f "$RUNNER_TEMP/fallo-pronosticos" ]; then echo "::error title=Pronósticos::$(cat "$RUNNER_TEMP/fallo-pronosticos")"; exit 1; fi
 
       - name: Resumen
         if: always()

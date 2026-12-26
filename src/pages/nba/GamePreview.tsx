@@ -1,33 +1,35 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, ClipboardList, EyeOff, LineChart, Swords, Target, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, EyeOff, LineChart, Percent, Swords, Target, X, type LucideIcon } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import MomentumChart, { gameFlow, periodName, PlayByPlay } from "@/components/MomentumChart";
 import ShotChart from "@/components/ShotChart";
 import { SERIES } from "@/components/nba/charts";
+import { Lab, Numbers, Reasons, WinBar } from "@/components/nba/forecast";
 import { Panel, place, PlayerFace, playerUrl, Tabs, TeamLogo, teamUrl } from "@/components/nba/common";
 import { EmptyState, PageLoader, RetryButton } from "@/components/shared/States";
-import { useCalendar, useGame, useLeague, useShots, useStandings } from "@/hooks/useNba";
+import { useCalendar, useForecasts, useGame, useLeague, useShots, useStandings } from "@/hooks/useNba";
 import { useSettings } from "@/hooks/useSettings";
 import { formatDateTime, formatDay, formatLongDay, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { currentSeason, fmt, nbaDay, PLAYER_METRICS as P, rankPlayers, showMetric, type Game, type NBAPlayer, type NBATeam, type Num } from "@/services/sports/nbaService";
+import { chance, currentSeason, favorite, fmt, nbaDay, PLAYER_METRICS as P, rankPlayers, showMetric, spreadText, type Forecast, type ForecastFile, type Game, type NBAPlayer, type NBATeam, type Num, type Outlook, type PlayedForecast } from "@/services/sports/nbaService";
 import BoxScore from "./BoxScore";
 
-type TabId = "matchup" | "boxscore" | "flow" | "shots";
-const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [{ id: "boxscore", label: "Box score", icon: ClipboardList }, { id: "flow", label: "Game flow", icon: LineChart }, { id: "shots", label: "Shots", icon: Target }, { id: "matchup", label: "Matchup", icon: Swords }];
+type TabId = "forecast" | "matchup" | "boxscore" | "flow" | "shots";
+const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [{ id: "boxscore", label: "Box score", icon: ClipboardList }, { id: "flow", label: "Game flow", icon: LineChart }, { id: "shots", label: "Shots", icon: Target }, { id: "forecast", label: "Forecast", icon: Percent }, { id: "matchup", label: "Matchup", icon: Swords }];
 
 /** Un partido, antes, durante y después de jugarse. */
 export default function NBAGame() {
-  const { id = "" } = useParams(), [params, setParams] = useSearchParams(), { data: g, isError } = useGame(id), { settings } = useSettings(), [shown, setShown] = useState(false);
+  const { id = "" } = useParams(), [params, setParams] = useSearchParams(), { data: g, isError } = useGame(id), { data: forecasts } = useForecasts(), { settings } = useSettings(), [shown, setShown] = useState(false);
   if (isError || g === null) return <EmptyState title="This game could not be loaded" className="my-16"><p>It may not exist, or ESPN may not be answering.</p><RetryButton /><Link to="/nba/schedule" className="mt-2 block font-bold text-cyan-400 hover:underline">Go to the schedule</Link></EmptyState>;
   if (!g) return <PageLoader label="Loading the game..." />;
   const started = g.status === "live" || g.status === "final", hidden = started && settings.hideResults && !shown;
-  const tabs = TABS.filter((t) => t.id === "matchup" || (started && !hidden && (t.id === "boxscore" || g.plays.length > 0))), tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0].id;
+  const said = forecastOf(forecasts, id), tabs = TABS.filter((t) => t.id === "matchup" || (t.id === "forecast" ? !!said && g.status !== "postponed" : started && !hidden && (t.id === "boxscore" || g.plays.length > 0))), tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0].id;
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
       <Link to={`/nba/schedule${nbaDay(g.startTime) === nbaDay() ? "" : `?day=${nbaDay(g.startTime)}`}`} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />{formatLongDay(nbaDay(g.startTime))}</Link>
       <GameHeader game={g} hidden={hidden} onShow={() => setShown(true)} />
       {tabs.length > 1 && <Tabs label="Game sections" items={tabs} value={tab} onChange={(t) => setParams((p) => { if (t === tabs[0].id) p.delete("tab"); else p.set("tab", t); return p; }, { replace: true })} />}
+      {tab === "forecast" && <GameForecast game={g} file={forecasts!} hidden={hidden} />}
       {tab === "matchup" && <Matchup game={g} hidden={hidden} />}
       {tab === "boxscore" && <BoxScore game={g} />}
       {tab === "flow" && <Flow game={g} />}
@@ -71,6 +73,32 @@ function GameHeader({ game: g, hidden, onShow }: { game: any; hidden: boolean; o
       {facts.length > 0 && <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">{facts.join(" · ")}</p>}
     </header>
   );
+}
+
+// ── Pronóstico ─────────────────────────────────────────────────────────────────
+/** Lo último que se dijo de un partido: con detalle si es de estos días, solo los números si está lejos o ya se jugó. */
+type Said = Outlook & { detail: Forecast | null; played: PlayedForecast | null };
+const forecastOf = (file: ForecastFile | undefined, id: string): Said | null => {
+  const played = file?.played.find((p) => p.id === id) ?? null, detail = file?.next.find((p) => p.id === id) ?? null, o = played ?? detail ?? file?.later.get(id);
+  return o ? { prob: o.prob, margin: o.margin, total: o.total, played, detail: played ? null : detail } : null;
+};
+
+function GameForecast({ game: g, file, hidden }: { game: any; file: ForecastFile; hidden: boolean }) {
+  const f = forecastOf(file, g.gameId)!, d = f.detail, home = g.home.abbreviation, away = g.away.abbreviation, o = g.odds, played = f.played, { timeZone } = useSettings();
+  const line = o && o.spread !== null ? { margin: -o.spread, total: o.total } : null, note = d ? <>{d.frozen ? "Closed at tip-off" : "It changes if the injury report does"}. Last calculated {formatDateTime(d.computed, timeZone)}.</> : played ? (played.live ? "Published before tip-off." : "Computed after the game, using only what was known before it.") : "An early look. The full forecast, with the injury report, opens three days before the game.";
+  return (
+    <div className="space-y-6">
+      <Panel title={played ? "What we said" : "Our forecast"} note={note} actions={<Link to={`/nba/predictions?tab=${played ? "record" : "method"}`} className="text-sm font-bold text-cyan-400 hover:underline">{played ? "Track record" : "How it works"}</Link>}>
+        <div className="space-y-6"><WinBar prob={f.prob} home={home} away={away} /><Numbers forecast={f} line={line} provider={o?.provider} home={home} away={away} />{played && !hidden && <Verdict played={played} home={home} away={away} />}</div>
+      </Panel>
+      {d && <Panel title="Why" note="Points each reason adds to the expected margin."><Reasons forecast={d} home={home} away={away} /></Panel>}
+      {d && !d.frozen && <Lab forecast={d} model={file.model} home={home} away={away} />}
+    </div>
+  );
+}
+function Verdict({ played: p, home, away }: { played: PlayedForecast; home: string; away: string }) {
+  const winner = p.realMargin > 0 ? "home" : "away", team = (s: string) => (s === "home" ? home : away), row = (who: string, q: { prob: number; margin: number; total: number }) => { const f = favorite(q), ok = f.side === winner; return <li key={who} className="flex items-start gap-2.5">{ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-label="Right" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-label="Wrong" />}<span><strong className="text-white">{who}</strong> had {team(f.side)} winning ({chance(f.prob)}) and missed the margin by {Math.abs(q.margin - p.realMargin).toFixed(1)} points and the total by {Math.abs(q.total - p.realTotal).toFixed(1)}.</span></li>; };
+  return <div className="rounded-2xl border border-white/[0.06] bg-black/30 p-4 text-sm leading-relaxed text-white/80"><p className="mb-2">It ended <strong className="font-mono text-white">{spreadText(p.realMargin, home, away).replace("−", "by ")}</strong>, with <strong className="font-mono text-white">{p.realTotal}</strong> points.</p><ul className="space-y-1.5">{row("We", p)}{p.line && row("The closing line", p.line)}</ul></div>;
 }
 
 // ── Evolución ──────────────────────────────────────────────────────────────────

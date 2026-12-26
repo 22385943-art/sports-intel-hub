@@ -26,7 +26,7 @@
     "datos": "node scripts/nba/actualizar.mjs",
     "datos:quintetos": "node scripts/nba/quintetos.mjs",
     "datos:fuentes": "node scripts/nba/comprobar-fuentes.mjs",
-    "test:datos": "node --test scripts/nba/pruebas/datos.test.mjs"
+    "test:datos": "node --test \"scripts/nba/pruebas/*.test.mjs\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

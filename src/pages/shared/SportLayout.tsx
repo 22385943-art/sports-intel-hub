@@ -28,6 +28,7 @@ const NBASchedule = lazy(() => import("@/pages/nba/Schedule"));
 const NBAGamePreview = lazy(() => import("@/pages/nba/GamePreview"));
 const NBARankings = lazy(() => import("@/pages/nba/Rankings"));
 const NBAAwardsTracker = lazy(() => import("@/pages/nba/AwardsTracker"));
+const NBAPredictions = lazy(() => import("@/pages/nba/Predictions"));
 const NBAProjections = lazy(() => import("@/pages/nba/Projections"));
 const NBAGamesHub = lazy(() => import("@/pages/nba/GamesHub"));
 const Favorites = lazy(() => import("@/pages/shared/Favorites"));
@@ -64,6 +65,7 @@ function SportRoutes() {
       <Route path="synergy" element={<NBASynergy />} />
       <Route path="rankings" element={<NBARankings />} />
       <Route path="awards" element={<NBAAwardsTracker />} />
+      <Route path="predictions" element={<NBAPredictions />} />
       <Route path="projections" element={<NBAProjections />} />
       <Route path="arena" element={<NBAGamesHub />} />
       <Route path="favorites" element={<Favorites />} />
@@ -81,7 +83,7 @@ function AnimatedContent() {
   return (
     <div className="flex-1 flex flex-col min-w-0 relative">
       <Header />
-      <main ref={main} className="flex-1 relative overflow-x-hidden overflow-y-auto scrollbar-premium">
+      <main ref={main} className="flex-1 relative overflow-x-clip">
         {/* Luces de fondo: fijas, para no gastar batería con una animación continua */}
         <div aria-hidden className="fixed inset-0 z-0 pointer-events-none overflow-hidden mix-blend-screen">
           <div className="absolute inset-0 bg-noise opacity-50 mix-blend-overlay z-10" />

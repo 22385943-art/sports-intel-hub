@@ -15,6 +15,7 @@ import type { Career, Franchise, Game, LeagueAverages, NBAPlayer, NBATeam, Num, 
 export type { AwardKey, AwardRace, Career, CareerSeason, Franchise, FranchiseSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
 export { availableSeasons, currentSeason, getSeasonStatus, hasLineups, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
 export { nbaDay } from "./nba/live";
+export * from "./nba/forecast";
 export * from "./nba/metrics";
 export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
 export { teamColor } from "./nba/teams";
@@ -273,6 +274,9 @@ class NBAService {
   getRecords = () => data.loadRecords();
   /** Equipos y logros de cada jugador desde 1996-97, para los juegos. */
   getGameIndex = () => data.loadGameIndex();
+
+  /** Pronósticos de los próximos partidos y marcador de aciertos de esta temporada. */
+  getForecasts = () => data.loadForecasts();
 
   // ── En directo ───────────────────────────────────────────────────────────────
   /** Partidos de un día (AAAA-MM-DD, hora de la costa este). Lanza un error si ESPN no responde. */

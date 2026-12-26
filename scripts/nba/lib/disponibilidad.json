@@ -1,0 +1,61 @@
+{
+ "fuente": "Partes oficiales de la NBA de las 17:30 (hora del este) comparados con las actas",
+ "desde": "2025-12-22",
+ "hasta": "2026-12-25",
+ "grupo": "jugadores de 15 minutos o más por partido",
+ "partes": 176,
+ "mismoDia": {
+  "Available": {
+   "avisos": 693,
+   "juega": 0.951,
+   "minutos": 0.974
+  },
+  "Out": {
+   "avisos": 4939,
+   "juega": 0,
+   "minutos": 0.369
+  },
+  "Probable": {
+   "avisos": 444,
+   "juega": 0.953,
+   "minutos": 0.975
+  },
+  "Questionable": {
+   "avisos": 1159,
+   "juega": 0.572,
+   "minutos": 0.965
+  },
+  "Doubtful": {
+   "avisos": 230,
+   "juega": 0,
+   "minutos": null
+  }
+ },
+ "vispera": {
+  "Out": {
+   "avisos": 1931,
+   "juega": 0.003,
+   "minutos": 0.886
+  },
+  "Questionable": {
+   "avisos": 838,
+   "juega": 0.574,
+   "minutos": 0.97
+  },
+  "Probable": {
+   "avisos": 264,
+   "juega": 0.909,
+   "minutos": 0.97
+  },
+  "Available": {
+   "avisos": 214,
+   "juega": 0.949,
+   "minutos": 0.979
+  },
+  "Doubtful": {
+   "avisos": 141,
+   "juega": 0.05,
+   "minutos": 0.651
+  }
+ }
+}
