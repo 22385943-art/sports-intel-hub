@@ -8,6 +8,7 @@ import { comprobar } from '../lib/comprobar.mjs';
 import { leerCuotas, nombreTemporada, fechaEste } from '../lib/espn.mjs';
 import { cruzar, normalizar } from '../lib/identidades.mjs';
 import { calcular, combinar, ratingsAjustados } from '../lib/metricas.mjs';
+import { FORMULAS, PESOS, probabilidades, regla65 } from '../lib/premios.mjs';
 import { sumarActas } from '../lib/temporada.mjs';
 import { desdeColumnas, enColumnas, notaGlobal, percentil } from '../lib/valorar.mjs';
 import { agrupar, combinaciones } from '../quintetos.mjs';
@@ -103,4 +104,42 @@ test('las combinaciones de jugadores suman los quintetos que las contienen', () 
   const r = agrupar([q('1-2-3-4-5', 60, 50), q('1-2-3-4-6', 50, 55)], 2, 'BOS'), duo = r.find((f) => f[1] === '1-2'), suelto = r.find((f) => f[1] === '1-5');
   assert.deepEqual([duo[2], duo[5], duo[6], duo[7], duo[8], duo[11]], [40, 110, 105, 5, 5, 50]);
   assert.deepEqual([suelto[2], suelto[7]], [20, 20]);
+});
+
+test('premios: el robot usa los mismos rasgos que el entrenamiento y las probabilidades suman 100', () => {
+  const j = { age: 25, stats: { gp: 20, gs: 5, mpg: 30, ppg: 20, rpg: 5, apg: 5, spg: 1, bpg: 1 }, adv: { bpm: 3, dbpm: 1, dws: 1 }, rating: { value: 10 } }, e = { gp: 25, winPct: 60, adjDef: 110 };
+  for (const [k, f] of Object.entries(FORMULAS)) {
+    const x = f.rasgos(j, e, { ppg: 12 });
+    assert.equal(x.length, PESOS[k].rasgos.length, k);
+    assert.ok(x.every(Number.isFinite), k);
+  }
+  const notas = [{ id: 'a', nota: 3 }, { id: 'b', nota: 1 }, { id: 'c', nota: 2 }], pronto = probabilidades('MVP', notas, 0.2), tarde = probabilidades('MVP', notas, 1);
+  assert.deepEqual(pronto.map((x) => x.id), ['a', 'c', 'b']);
+  assert.ok(Math.abs(pronto.reduce((s, x) => s + x.prob, 0) - 100) < 1e-9);
+  assert.ok(tarde[0].prob > pronto[0].prob, 'con más partidos jugados la fórmula debe estar más segura');
+});
+
+test('premios: la regla de los 65 partidos cuenta los de 20 minutos y hasta dos de entre 15 y 20', () => {
+  const acta = (min) => ({ j: [['x', 'BOS', 1, min]] }), regla = regla65([25, 20, 18, 17, 16, 9].map(acta), () => 20);
+  assert.deepEqual(regla('x', 'BOS'), { cuentan: 4, margen: 4 + 62 - 65 });
+  assert.deepEqual(regla('nadie', 'BOS'), { cuentan: 0, margen: -3 });
+});
+
+test('cada temporada terminada tiene su ganador en todos los premios', () => {
+  const { temporadas, temporada } = leer(path.join(PUBLICO, 'estado.json'));
+  for (const t of temporadas.filter((x) => x !== temporada)) {
+    const filas = desdeColumnas(leer(path.join(PUBLICO, t, 'jugadores.json')));
+    // El premio al jugador que más mejoró cambia de siglas según el año; en 1999-00 hubo dos mejores novatos.
+    for (const p of ['MVP', 'DPOY', '6MOY', 'ROY']) assert.equal(filas.filter((j) => new RegExp(`(^|, )${p}-1(,|$)`).test(j.awards ?? '')).length, t === '1999-00' && p === 'ROY' ? 2 : 1, `${p} ${t}`);
+    assert.equal(filas.filter((j) => /(^|, )NBA[123]/.test(j.awards ?? '')).length, 15, `quintetos ideales ${t}`);
+  }
+});
+
+test('la carrera por los premios publicada solo nombra a jugadores con estadísticas y ordena de más a menos', () => {
+  const { temporada } = leer(path.join(PUBLICO, 'estado.json')), P = leer(path.join(PUBLICO, temporada, 'premios.json')), ids = new Set(desdeColumnas(leer(path.join(PUBLICO, temporada, 'jugadores.json'))).map((j) => j.id));
+  for (const [k, { lista }] of Object.entries(P.premios)) {
+    if (k !== 'COTY') assert.ok(lista.length && lista.every((x) => ids.has(x.id)), k);
+    if (lista[0].prob !== undefined) assert.ok(lista.every((x, i) => x.prob >= 0 && x.prob <= 100 && (!i || x.prob <= lista[i - 1].prob)), k);
+    if (lista[0].margen !== undefined) assert.ok(lista.every((x) => x.margen >= 0), `${k}: hay alguien que ya no puede cumplir los 65 partidos`);
+  }
 });

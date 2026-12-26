@@ -1,0 +1,16 @@
+{
+  "_": "Datos que no vienen en las tablas de Basketball-Reference: entrenador del año (equipo ganador) de cada temporada y premios de 2025-26. Fuente: páginas «NBA Coach of the Year» y «2025–26 NBA season» de Wikipedia, comprobadas con las fichas de ESPN.",
+  "entrenador": {
+    "1996-97": "MIA", "1997-98": "IND", "1998-99": "POR", "1999-00": "ORL", "2000-01": "PHI", "2001-02": "DET", "2002-03": "SAS", "2003-04": "MEM", "2004-05": "PHX", "2005-06": "DAL",
+    "2006-07": "TOR", "2007-08": "NOP", "2008-09": "CLE", "2009-10": "OKC", "2010-11": "CHI", "2011-12": "SAS", "2012-13": "DEN", "2013-14": "SAS", "2014-15": "ATL", "2015-16": "GSW",
+    "2016-17": "HOU", "2017-18": "TOR", "2018-19": "MIL", "2019-20": "TOR", "2020-21": "NYK", "2021-22": "PHX", "2022-23": "SAC", "2023-24": "OKC", "2024-25": "CLE", "2025-26": "BOS"
+  },
+  "2025-26": {
+    "MVP-1": ["Shai Gilgeous-Alexander"], "DPOY-1": ["Victor Wembanyama"], "ROY-1": ["Cooper Flagg"], "6MOY-1": ["Keldon Johnson"], "MIP-1": ["Nickeil Alexander-Walker"], "CPOY-1": ["Shai Gilgeous-Alexander"],
+    "NBA1": ["Cade Cunningham", "Luka Dončić", "Shai Gilgeous-Alexander", "Nikola Jokić", "Victor Wembanyama"],
+    "NBA2": ["Jaylen Brown", "Jalen Brunson", "Kevin Durant", "Kawhi Leonard", "Donovan Mitchell"],
+    "NBA3": ["Tyrese Maxey", "Jamal Murray", "Jalen Johnson", "Chet Holmgren", "Jalen Duren"],
+    "DEF1": ["Victor Wembanyama", "Chet Holmgren", "Ausar Thompson", "Rudy Gobert", "Derrick White"],
+    "DEF2": ["Scottie Barnes", "Cason Wallace", "Bam Adebayo", "OG Anunoby", "Dyson Daniels"]
+  }
+}

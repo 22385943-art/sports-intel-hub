@@ -70,10 +70,18 @@ function emparejar(oficiales, nuestros) {
   return { pareja, sobran: [...libres] };
 }
 
+/** «MVP-1CPOY-4ASNBA1» (así llega, sin separadores) -> «MVP-1, CPOY-4, AS, NBA1». */
+const PREMIO = /(MVP|DPOY|6MOY|MIP|ROY|CPOY)-(\d+?)(?=MVP|DPOY|6MOY|MIP|ROY|CPOY|AS|NBA|DEF|$)|AS|NBA[123]|DEF[12]/g;
+const premiosSueltos = (texto) => String(texto ?? '').replace(/[^A-Z0-9-]/g, '').match(PREMIO) ?? [];
+const EXTRA = leer(path.join(path.dirname(fileURLToPath(import.meta.url)), 'premios.json'));
+
 const nombres = leer(path.join(DIR, 'partidos', 'nombres.json'));
 // Las actas quitan los acentos; las posesiones los traen (Dončić, Jokić). Vale el nombre más reciente.
 for (const f of fs.readdirSync(path.join(DIR, 'posesiones')).sort()) for (const j of leer(path.join(DIR, 'posesiones', f)).jugadores) if (j.nombre) nombres[j.id] = j.nombre;
 const pedidas = process.argv.slice(2), todas = Array.from({ length: 30 }, (_, i) => 1997 + i);
+// Primera temporada de cada jugador. Las actas empiezan en 1996-97: hasta 1999-00 no se puede asegurar quién debuta.
+const debut = new Map();
+for (const fin of todas) for (const l of leerLineas(path.join(DIR, 'partidos', `${nombreTemporada(fin)}.jsonl`))) for (const x of l.j) if (!debut.has(x[0])) debut.set(x[0], fin);
 let mal = 0;
 for (const fin of todas) {
   const t = nombreTemporada(fin);
@@ -85,7 +93,13 @@ for (const fin of todas) {
   const sin = [...sumas.values()].filter((s) => !pareja.has(s.id));
   const sinFaltas = pos && pos.equipos[0].faltasRecibidas < 100; // antes de 2004-05 no se apuntaban
   if (sinFaltas) for (const j of pos.jugadores) { j.faltasRecibidas = null; j.cargas = null; }
-  const persona = (id) => { const o = pareja.get(id); return { id, espnId: null, nombre: nombres[id], pos: o?.Pos || null, edad: numero(o?.Age), novato: null, ficha: null, premios: o?.Awards || null }; };
+  const extra = Object.entries(EXTRA[t] ?? {}).flatMap(([premio, gente]) => gente.map((n) => [normalizar(n), premio]));
+  const sinDueno = extra.filter(([n]) => ![...sumas.values()].some((s) => normalizar(s.nombre) === n));
+  if (sinDueno.length) { console.log(`${t}: premiados sin encontrar: ${sinDueno.map(([n, p]) => `${n} (${p})`).join(', ')}`); mal++; }
+  const persona = (id) => {
+    const o = pareja.get(id), premios = [...new Set([...premiosSueltos(o?.Awards), ...extra.filter(([n]) => n === normalizar(nombres[id])).map(([, p]) => p)])];
+    return { id, espnId: null, nombre: nombres[id], pos: o?.Pos || null, edad: numero(o?.Age), novato: fin >= 2000 ? debut.get(id) === fin : null, ficha: null, premios: premios.join(', ') || null };
+  };
   const oficial = (f) => {
     const o = pareja.get(f.id); if (!o) return null;
     const m = { g: o.G, gs: numero(o.GS), mp: numero(o.MP), per: numero(o.PER), usg: numero(o['USG%']), astPct: numero(o['AST%']), orbPct: numero(o['ORB%']), drbPct: numero(o['DRB%']), trbPct: numero(o['TRB%']), stlPct: numero(o['STL%']), blkPct: numero(o['BLK%']), tovPct: numero(o['TOV%']),

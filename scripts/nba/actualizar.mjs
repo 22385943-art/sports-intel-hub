@@ -1,12 +1,13 @@
 /**
  * Robot de datos de la NBA. Descarga lo que falte, calcula, comprueba y, solo si todo cuadra, escribe los archivos de la web.
  * Si algo falla no toca nada: la web sigue enseñando los últimos datos buenos, con su fecha.
- * Uso: node scripts/nba/actualizar.mjs   (o `npm run datos`)
+ * Uso: node scripts/nba/actualizar.mjs [--forzar]   (o `npm run datos`)
+ * Sin partidos nuevos solo vuelve a publicar cada 12 horas, para refrescar plantillas y lesiones; `--forzar` lo hace siempre.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { descargarActas } from './descargar-actas.mjs';
-import { COLUMNAS, clasificacion, lesiones, plantilla } from './lib/espn.mjs';
+import { COLUMNAS, clasificacion, lesiones, nombreTemporada, plantilla } from './lib/espn.mjs';
 import { EQUIPOS, porAbbr } from './lib/equipos.mjs';
 import { PUBLICO, TRABAJO, escribir, leer } from './lib/almacen.mjs';
 import { cargar, cruzar, guardar, normalizar } from './lib/identidades.mjs';
@@ -14,7 +15,8 @@ import { descargar as descargarPosesiones } from './lib/pbpstats.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { construir } from './lib/temporada.mjs';
 import { comprobar } from './lib/comprobar.mjs';
-import { enColumnas } from './lib/valorar.mjs';
+import { carreraPremios, historiaPremios } from './lib/premios.mjs';
+import { desdeColumnas, enColumnas } from './lib/valorar.mjs';
 
 const HORAS = 3600_000;
 const ahora = new Date().toISOString();
@@ -33,6 +35,11 @@ if (!validas.length) {
   escribir(path.join(dirPublico, 'calendario.json'), calendarioWeb);
   escribir(rutaEstado, { ...previo, actualizado: ahora, proxima: { temporada: T.nombre, inicio: cal.find((p) => p.tipo === 'regular')?.inicio ?? null } });
   console.log(`La temporada ${T.nombre} aún no tiene partidos: se mantiene ${previo.temporada}`);
+  process.exit(0);
+}
+
+if (previo.temporada === T.nombre && previo.partidos === validas.length && Date.now() - Date.parse(previo.actualizado) < 12 * HORAS && !process.argv.includes('--forzar')) {
+  console.log(`Sin partidos nuevos desde ${previo.actualizado}: no hay nada que publicar`);
   process.exit(0);
 }
 
@@ -78,7 +85,8 @@ const persona = (espnId) => {
 };
 const equipoWeb = (abbr) => { const e = porAbbr.get(abbr); return { id: e.id, nombre: e.nombre, conferencia: e.conferencia, division: e.division }; };
 const pbpEquipos = pos ? new Map(pos.equipos.map((e) => [e.equipo, { propio: e, rival: pos.rivales.find((r) => r.equipo === e.equipo) }])) : null;
-const R = construir(validas, { persona, equipo: equipoWeb, pbp: pos ? new Map(pos.jugadores.map((j) => [j.id, j])) : null, pbpEquipos });
+const info = { persona, equipo: equipoWeb, pbp: pos ? new Map(pos.jugadores.map((j) => [j.id, j])) : null, pbpEquipos };
+const R = construir(validas, info);
 // El equipo que se enseña es el actual: quien ha sido traspasado y aún no ha debutado aparece ya en su nuevo equipo.
 for (const j of R.jugadores) { const actual = fichas.get(j.espnId)?.equipo; j.active = !!actual; if (actual && actual !== j.teamId) j.teamId = actual; }
 
@@ -89,7 +97,17 @@ if (fallos.length) {
   process.exit(1);
 }
 
-// 7. Escritura ────────────────────────────────────────────────────────────────────
+// 7. Carrera por los premios ──────────────────────────────────────────────────────
+const anterior = path.join(PUBLICO, nombreTemporada(T.fin - 1)), estrellas = new Set();
+for (let i = 0; i < 10; i++) { const c = leer(path.join(PUBLICO, 'carreras', `${i}.json`)), k = c?.columnas.indexOf('premios'); for (const [id, j] of Object.entries(c?.jugadores ?? {})) if (j.filas.some((f) => /(^|, )(AS|NBA\d)/.test(f[k] ?? ''))) estrellas.add(id); }
+const contexto = {
+  actas: validas, total: cal.filter((p) => p.tipo === 'regular' && p.cuenta).length, entrenadores: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, plantillas[i].entrenador])),
+  previos: new Map(desdeColumnas(leer(path.join(anterior, 'jugadores.json'))).filter((j) => j.stats.min >= 300).map((j) => [j.id, { ppg: j.stats.ppg, estrella: estrellas.has(j.id) }])),
+  victoriasPrevias: new Map(desdeColumnas(leer(path.join(anterior, 'equipos.json'))).map((e) => [e.id, e.winPct])),
+};
+const rutaSemanas = path.join(dirTrabajo, 'premios-semanas.json'), semanas = historiaPremios(validas, info, contexto, leer(rutaSemanas, []));
+
+// 8. Escritura ────────────────────────────────────────────────────────────────────
 const cab = { temporada: T.nombre, actualizado: ahora, liga: R.liga };
 escribir(path.join(dirPublico, 'jugadores.json'), { ...cab, ...enColumnas(R.jugadores) });
 escribir(path.join(dirPublico, 'equipos.json'), { ...cab, ...enColumnas(R.equipos) });
@@ -97,6 +115,9 @@ escribir(path.join(dirPublico, 'calendario.json'), calendarioWeb);
 escribir(path.join(dirPublico, 'clasificacion.json'), { temporada: T.nombre, actualizado: ahora, filas: tabla.map((f) => ({ ...f, id: porAbbr.get(f.equipo).id, nombre: porAbbr.get(f.equipo).nombre })) });
 escribir(path.join(dirPublico, 'lesiones.json'), { actualizado: ahora, filas: parte.filas.map(({ espnId, nombre, ...l }) => ({ id: idWeb(espnId), nombre: nombreWeb(espnId, nombre), ...l })) });
 escribir(path.join(dirPublico, 'plantillas.json'), { actualizado: ahora, equipos: Object.fromEntries(EQUIPOS.map((e, i) => [e.abbr, { entrenador: plantillas[i].entrenador, jugadores: plantillas[i].jugadores.map(({ equipo, ...j }) => ({ id: idWeb(j.espnId), ...j, nombre: nombreWeb(j.espnId, j.nombre) })) }])) });
+
+escribir(rutaSemanas, semanas);
+escribir(path.join(dirPublico, 'premios.json'), { temporada: T.nombre, actualizado: ahora, partidos: validas.length, ...carreraPremios(R, contexto), semanas });
 
 // Partido a partido de cada jugador, en un archivo por equipo.
 const TL = COLUMNAS.filter((c) => c !== 'id' && c !== 'equipo'), registro = new Map(EQUIPOS.map((e) => [e.abbr, { columnas: ['partido', ...TL], partidos: [], jugadores: {} }]));

@@ -93,8 +93,8 @@ export function valorarJugadores(filas, { partidosEquipo, tsLiga }) {
         ows: red(f.ows), dws: red(f.dws), ws: red(f.ws), ws48: red(f.ws48, 3), astPct: red(f.astPct), orebPct: red(f.orbPct), drebPct: red(f.drbPct), rebPct: red(f.trbPct), stlPct: red(f.stlPct), blkPct: red(f.blkPct), tovPct: red(f.tovPct),
         astTo: red(div(f.ast, f.tov), 2), ftaRate: pct(f.fta, f.fga), threeRate: pct(f.tpa, f.fga), ortg: red(f.ortg), drtg: red(f.drtg),
         offRtg: of, defRating: de, netRtg: neto, net: neto, onOff: neto === null || netoFuera === null ? null : red(neto - netoFuera),
-        // Índice propio de la web: 100 es un jugador medio.
-        si: ts === null ? null : Math.round(100 + 4.5 * f.bpm + 1.5 * (f.per - 15) + 0.5 * (ts - 55)),
+        // Índice propio de la web (SI+): 100 es un jugador medio de esa temporada en impacto, producción y acierto.
+        si: ts === null ? null : Math.round(100 + 4.5 * f.bpm + 1.5 * (f.per - 15) + 0.5 * (ts - tsLiga)),
       },
       scoring: { pctPts2pt: pct(2 * dosM, f.pts), pctPts3pt: pct(3 * f.tpm, f.pts), pctPtsFt: pct(f.ftm, f.pts), pctFgmUast: asist === null || !f.fgm ? null : pct(f.fgm - asist, f.fgm), pctAst2fgm: f.pbp?.asistidas2 ?? null, pctAst3fgm: f.pbp?.asistidas3 ?? null },
       shotZones: z ? Object.fromEntries(Object.entries(ZONAS_LARGAS).map(([k, n]) => [n, z[k]])) : null,
