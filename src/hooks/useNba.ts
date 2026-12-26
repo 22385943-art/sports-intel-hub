@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSettings } from "@/hooks/useSettings";
-import { currentSeason, nbaDay, nbaService } from "@/services/sports/nbaService";
+import { currentSeason, nbaDay, nbaService, type InjuryReport } from "@/services/sports/nbaService";
 
 /** Jugadores, equipos y medias de la liga de una temporada. */
 export function useLeague(season = currentSeason()) {
@@ -20,6 +20,22 @@ export function useLeague(season = currentSeason()) {
 export const useAwards = () => useQuery({ queryKey: ["nba", "awards"], queryFn: nbaService.getAwards, staleTime: Infinity });
 
 export const useRecords = () => useQuery({ queryKey: ["nba", "records"], queryFn: nbaService.getRecords, staleTime: Infinity });
+
+/** Parte de lesiones de esta temporada, por jugador, con la fecha en que se publicó. */
+export const useInjuries = () => useQuery({
+  queryKey: ["nba", "injuries"], staleTime: Infinity,
+  queryFn: async () => { const f = await nbaService.getInjuries(); return { updated: f?.actualizado ?? null, byPlayer: new Map<string, InjuryReport>((f?.filas ?? []).map((i) => [i.id, i] as const)) }; },
+});
+
+export const useCareer = (playerId: string) => useQuery({ queryKey: ["nba", "career", playerId], queryFn: () => nbaService.getPlayerCareer(playerId), staleTime: Infinity });
+
+export const useGameLog = (playerId: string, season: string, enabled = true) => useQuery({ queryKey: ["nba", "log", playerId, season], queryFn: () => nbaService.getPlayerGameLog(playerId, season), staleTime: Infinity, enabled });
+
+/** Tiros de esta temporada (de un jugador, de un equipo o de los rivales de un equipo) y la media de la liga en cada zona. */
+export const useShots = (kind: "player" | "team" | "opponents", id: string, enabled = true) => useQuery({
+  queryKey: ["nba", "shots", kind, id], staleTime: Infinity, enabled,
+  queryFn: async () => { const [shots, league] = await Promise.all([kind === "player" ? nbaService.getPlayerShotChart(id) : nbaService.getTeamShotChart(id, kind === "opponents"), nbaService.getLeagueZones()]); return { shots, league }; },
+});
 
 /** Cada cuánto volver a pedir unos partidos: 30 segundos si hay alguno en juego (o que ya debería haber empezado), 5 minutos si no. */
 const pace = (games: any[] | undefined) => (games?.some((g) => g.status === "live" || (g.status === "upcoming" && Date.parse(g.startTime) < Date.now())) ? 30_000 : 300_000);

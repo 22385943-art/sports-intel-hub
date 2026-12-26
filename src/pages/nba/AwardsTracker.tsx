@@ -37,7 +37,7 @@ export default function NBAAwardsTracker() {
   return (
     <div className="mx-auto max-w-7xl space-y-8 pb-12">
       <PageHeader kicker={`${currentSeason()} · ${Math.round(100 * race.parte)}% of the season played`} title="Awards" accent="Race">Who would win if voters behave as they did from {race.aprendidoDe.replace(" a ", " to ")}. These are our own estimates, not official ladders.</PageHeader>
-      <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
         <nav role="tablist" aria-label="Awards" className="flex gap-1 overflow-x-auto rounded-3xl border border-white/[0.06] bg-[#050914]/80 p-2 lg:sticky lg:top-24 lg:flex-col lg:self-start">
           {AWARDS.map(tab)}<span className="mx-2 my-1 hidden h-px bg-white/10 lg:block" />{TEAMS.map(tab)}
         </nav>

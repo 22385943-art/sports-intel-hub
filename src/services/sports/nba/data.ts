@@ -1,5 +1,5 @@
 /** Lee los archivos que publica el robot de datos (public/data/temporadas). */
-import type { AwardRace, CareerSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus } from "./types";
+import type { AwardRace, Career, CareerSeason, Game, InjuryReport, LeagueAverages, NBAPlayer, NBATeam, Records, SeasonStatus, ZoneTotals } from "./types";
 
 const BASE = `${import.meta.env.BASE_URL}data/temporadas`;
 
@@ -85,11 +85,12 @@ export const loadAwards = () => loadFile<AwardRace>(`${currentSeason()}/premios.
 export const loadRecords = () => loadFile<Records>("records.json");
 export const loadGameLogs = (team: string) => loadFile<{ columnas: string[]; partidos: any[][]; jugadores: Record<string, any[][]> }>(`${currentSeason()}/registro/${team}.json`);
 export const loadShots = (team: string) => loadFile<{ partidos: string[]; jugadores: Record<string, number[][]>; rival: number[][] }>(`${currentSeason()}/tiros/${team}.json`);
+export const loadLeagueZones = async () => (await loadFile<{ zonas: ZoneTotals }>(`${currentSeason()}/tiros/liga.json`)).zonas;
 export const loadLineups = (season: string, size: number) => loadFile<ColumnFile & { actualizado: string; nombres: Record<string, string> }>(`${season}/quintetos-${size}.json`);
 
 /** Temporadas anteriores de un jugador, de la más antigua a la más reciente. */
-export async function loadCareer(playerId: string): Promise<CareerSeason[]> {
-  const f = await loadFile<{ columnas: string[]; jugadores: Record<string, { nombre: string; filas: any[][] }> }>(`carreras/${playerId.slice(-1)}.json`);
-  const p = f.jugadores[playerId];
-  return p ? fromColumns<CareerSeason>({ columnas: f.columnas, filas: p.filas }) : [];
+export async function loadCareer(playerId: string): Promise<Career> {
+  const f = await loadFile<{ columnas: string[]; totales: string[]; jugadores: Record<string, { nombre: string; filas: any[][]; total: number[] }> }>(`carreras/${playerId.slice(-1)}.json`), p = f.jugadores[playerId];
+  if (!p) return { name: null, active: false, seasons: [], totals: null };
+  return { name: p.nombre, active: false, seasons: fromColumns<CareerSeason>({ columnas: f.columnas, filas: p.filas }), totals: Object.fromEntries(f.totales.map((k, i) => [k, p.total[i]])) as Career["totals"] };
 }

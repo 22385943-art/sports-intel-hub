@@ -40,7 +40,8 @@ export function RadarPlot({ axes, series, max = 420, legend = series.length > 1 
   const [ref, width] = useWidth(), [active, setActive] = useState<number | null>(null);
   const shown = axes.filter((a) => a.values.every((v) => v !== null && v !== undefined)), missing = axes.filter((a) => !shown.includes(a));
   if (shown.length < 3) return <p ref={ref as any} className="py-10 text-center text-sm text-muted-foreground">Not enough data to draw this profile.</p>;
-  const size = Math.min(width || max, max), pad = size < 340 ? 58 : 74, R = size / 2 - pad, c = size / 2, angle = (i: number) => (2 * Math.PI * i) / shown.length - Math.PI / 2;
+  if (!width) return <div ref={ref} className="w-full" style={{ height: max }} />;
+  const size = Math.min(width, max), pad = size < 340 ? 58 : 74, R = size / 2 - pad, c = size / 2, angle = (i: number) => (2 * Math.PI * i) / shown.length - Math.PI / 2;
   const at = (i: number, v: number): [number, number] => [c + R * (v / 100) * Math.cos(angle(i)), c + R * (v / 100) * Math.sin(angle(i))];
   const ring = (v: number) => shown.map((_, i) => at(i, v).join(",")).join(" ");
   return (
@@ -139,9 +140,9 @@ export function ScatterPlot({ points, xLabel, yLabel, formatX, formatY, average,
 }
 
 // ── Líneas ─────────────────────────────────────────────────────────────────────
-interface TrendProps { labels: string[]; series: (Series & { values: Num[] })[]; format: (v: number) => string; height?: number; /** Línea de referencia: una media, un cero… */ reference?: { value: number; label: string }; from?: number; to?: number; band?: { low: Num[]; high: Num[]; color: string } }
+interface TrendProps { labels: string[]; /** Rótulos más cortos para el eje, si los completos no caben. */ axis?: string[]; series: (Series & { values: Num[] })[]; format: (v: number) => string; height?: number; /** Línea de referencia: una media, un cero… */ reference?: { value: number; label: string }; from?: number; to?: number; band?: { low: Num[]; high: Num[]; color: string } }
 /** Evolución en el tiempo. Un hueco en los datos es un hueco en la línea. */
-export function TrendLines({ labels, series, format, height = 240, reference, from, to, band }: TrendProps) {
+export function TrendLines({ labels, axis = labels, series, format, height = 240, reference, from, to, band }: TrendProps) {
   const [ref, width] = useWidth(), [active, setActive] = useState<number | null>(null);
   const all = [...series.flatMap((s) => s.values), ...(band ? [...band.low, ...band.high] : []), reference?.value ?? null].filter((v): v is number => v !== null && v !== undefined);
   if (!all.length) return <div ref={ref}><p className="py-10 text-center text-sm text-muted-foreground">No data yet.</p></div>;
@@ -149,7 +150,7 @@ export function TrendLines({ labels, series, format, height = 240, reference, fr
   const low = Math.min(...all), high = Math.max(...all), pad = (high - low || Math.abs(high) || 1) * 0.1, y0 = from ?? low - pad, y1 = to ?? high + pad;
   const X = (i: number) => m.l + (labels.length > 1 ? (iw * i) / (labels.length - 1) : iw / 2), Y = (v: number) => m.t + ih - (ih * (v - y0)) / (y1 - y0);
   const path = (values: Num[]) => values.map((v, i) => (v === null || v === undefined ? "" : `${i && values[i - 1] !== null && values[i - 1] !== undefined ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
-  const every = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor(iw / 62))));
+  const every = Math.max(1, Math.ceil(((labels.length - 1) * (18 + 6.2 * Math.max(...axis.map((l) => l.length)))) / iw));
   const ends = series.map((s) => { let i = s.values.length - 1; while (i >= 0 && (s.values[i] === null || s.values[i] === undefined)) i--; return { s, y: i < 0 ? null : Y(s.values[i]!) }; }).filter((e): e is { s: Series & { values: Num[] }; y: number } => e.y !== null).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
   for (let i = ends.length - 1, limit = height - 8; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, limit); limit = ends[i].y - 15; } // sin salirse por abajo
@@ -159,7 +160,7 @@ export function TrendLines({ labels, series, format, height = 240, reference, fr
       <svg width={W} height={height} role="img" aria-label={series.map((s) => s.name).join(", ")} tabIndex={0} className="touch-pan-y outline-none" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
         onKeyDown={(e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); setActive((a) => Math.min(labels.length - 1, Math.max(0, (a ?? (d > 0 ? -1 : labels.length)) + d))); } }}>
         {ticks(y0, y1, 4).map((v) => <g key={v}><line x1={m.l} x2={m.l + iw} y1={Y(v)} y2={Y(v)} stroke={GRID} /><text x={m.l - 8} y={Y(v) + 4} fill={AXIS} fontSize={11} textAnchor="end">{format(v)}</text></g>)}
-        {labels.map((l, i) => i % every === 0 && <text key={i} x={X(i)} y={height - 8} fill={AXIS} fontSize={11} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
+        {axis.map((l, i) => i % every === 0 && <text key={i} x={X(i)} y={height - 8} fill={AXIS} fontSize={11} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
         {band && <path d={`${path(band.high)}${[...band.low].map((v, i) => ({ v, i })).reverse().filter((q) => q.v !== null).map((q) => `L${X(q.i).toFixed(1)},${Y(q.v!).toFixed(1)}`).join("")}Z`} fill={band.color} fillOpacity={0.14} />}
         {reference && <g><line x1={m.l} x2={m.l + iw} y1={Y(reference.value)} y2={Y(reference.value)} stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4" /><text x={m.l + iw} y={Y(reference.value) - 6} fill={AXIS} fontSize={11} textAnchor="end">{reference.label}</text></g>}
         {active !== null && <line x1={X(active)} x2={X(active)} y1={m.t} y2={m.t + ih} stroke="rgba(255,255,255,0.35)" />}

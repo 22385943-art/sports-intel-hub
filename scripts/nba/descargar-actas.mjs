@@ -7,6 +7,7 @@ import { acta, calendario, temporadaEspn } from './lib/espn.mjs';
 import { enParalelo } from './lib/red.mjs';
 import { TRABAJO, PUBLICO, escribir, escribirLineas, leer, leerLineas } from './lib/almacen.mjs';
 import { EQUIPOS } from './lib/equipos.mjs';
+import { shotZone, toCourt } from '../../src/lib/shotZones.ts';
 
 export async function descargarActas() {
   const T = await temporadaEspn();
@@ -55,6 +56,10 @@ export async function descargarActas() {
     for (const [eq, t] of tiros) escribir(path.join(PUBLICO, T.nombre, 'tiros', `${eq}.json`), t);
     console.log(`Actas guardadas: ${orden.length}. Control con el jugada a jugada: ${revisar.distintos} diferencias en ${revisar.valores} valores`);
   }
+  // Media de la liga en cada zona: la referencia de los mapas de tiro. Cada tiro es una vez «del rival» de alguien.
+  const zonas = {};
+  for (const t of tiros.values()) for (const [ex, ey, dentro, valor] of t.rival) { const [x, y] = toCourt(ex, ey), z = shotZone(x, y, valor); if (z) { (zonas[z] ??= [0, 0])[1]++; zonas[z][0] += dentro; } }
+  escribir(path.join(PUBLICO, T.nombre, 'tiros', 'liga.json'), { zonas });
   return { T, cal, actas: [...guardadas.values()], nombres };
 }
 

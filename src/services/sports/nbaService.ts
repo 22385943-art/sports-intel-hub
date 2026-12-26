@@ -9,12 +9,15 @@
 import * as data from "./nba/data";
 import * as live from "./nba/live";
 import { byAbbr, byId, DEFUNCT, playerPhoto, teamLogo } from "./nba/teams";
-import type { Game, LeagueAverages, NBAPlayer, NBATeam, Num, PlayerRating } from "./nba/types";
+import { toCourt } from "@/lib/shotZones";
+import type { Career, Game, LeagueAverages, NBAPlayer, NBATeam, Num, PlayerRating, Shot } from "./nba/types";
 
-export type { AwardKey, AwardRace, CareerSeason, Game, NBAPlayer, NBATeam, Num, Records } from "./nba/types";
+export type { AwardKey, AwardRace, Career, CareerSeason, Game, InjuryReport, NBAPlayer, NBATeam, Num, Records, Shot, ZoneTotals } from "./nba/types";
 export { availableSeasons, currentSeason, getSeasonStatus, hasPossessionData, isCurrentSeason, previousSeason } from "./nba/data";
 export { nbaDay } from "./nba/live";
 export * from "./nba/metrics";
+export { playerProfile, teamProfile, type Profile } from "./nba/profiles";
+export { teamColor } from "./nba/teams";
 
 const seasonEnd = (season: string) => Number(season.slice(0, 4)) + 1;
 const pct = (a: number, b: number): Num => (b ? Math.round((1000 * a) / b) / 10 : null);
@@ -133,13 +136,17 @@ class NBAService {
   /** Solo se conoce el identificador de ESPN de quien está en la liga esta temporada. */
   private espnIdOf = async (playerId: string) => (await this.fetchAllOfficialPlayers()).find((p) => p.id === playerId)?.espnId ?? null;
 
-  /** Temporada a temporada, incluida la actual. */
-  async getPlayerCareer(playerId: string) {
-    const past = await data.loadCareer(playerId).catch(() => []), season = data.currentSeason(), p = (await this.fetchAllOfficialPlayers()).find((x) => x.id === playerId && !x.ghostPlayer);
-    if (!p) return past;
-    const s = p.stats, a = p.adv;
-    return [...past.filter((c) => c.temporada !== season), { temporada: season, equipo: p.teams.join("/"), edad: p.age, gp: s.gp, gs: s.gs, mpg: s.mpg, ppg: s.ppg, rpg: s.rpg, apg: s.apg, spg: s.spg, bpg: s.bpg, topg: s.topg, fgPct: s.fgPct, threePct: s.threePct, ftPct: s.ftPct,
-      ts: a.ts, usg: a.usg, per: a.per, bpm: a.bpm, obpm: a.obpm, dbpm: a.dbpm, ws: a.ws, vorp: a.vorp, ovr: p.rating!.ovr, premios: null }];
+  /** Temporada a temporada y sumas de toda la carrera, incluida la temporada en curso. Hay datos desde 1996-97. */
+  async getPlayerCareer(playerId: string): Promise<Career> {
+    const past = await data.loadCareer(playerId), season = data.currentSeason(), p = (await this.fetchAllOfficialPlayers()).find((x) => x.id === playerId);
+    if (!p || p.ghostPlayer) return { ...past, name: p?.name ?? past.name, active: !!p };
+    const s = p.stats, a = p.adv, t = p.totals, now: Record<string, number> = { ...t, gp: s.gp, min: s.min, reb: t.orb + t.drb }, seasons = past.seasons.filter((c) => c.temporada !== season);
+    const keys = ["gp", "min", "pts", "reb", "ast", "stl", "blk", "tov", "fgm", "fga", "tpm", "tpa", "ftm", "fta"] as const;
+    return {
+      name: p.name, active: true, totals: Object.fromEntries(keys.map((k) => [k, (past.totals?.[k] ?? 0) + now[k]])) as Career["totals"],
+      seasons: [...seasons, { temporada: season, equipo: p.teams.join("/"), edad: p.age, gp: s.gp, gs: s.gs, mpg: s.mpg, ppg: s.ppg, rpg: s.rpg, apg: s.apg, spg: s.spg, bpg: s.bpg, topg: s.topg, fgPct: s.fgPct, threePct: s.threePct, ftPct: s.ftPct,
+        ts: a.ts, usg: a.usg, per: a.per, bpm: a.bpm, obpm: a.obpm, dbpm: a.dbpm, ws: a.ws, vorp: a.vorp, ovr: p.rating!.ovr, premios: null }],
+    };
   }
 
   /** Premios oficiales, según ESPN: [{ name, count, seasons: ["2024-25", ...] }]. */
@@ -153,33 +160,27 @@ class NBAService {
   }
 
   // ── Mapas de tiro ────────────────────────────────────────────────────────────
-  /** ESPN da los tiros en pies con el aro en (25, 0,25). Se pasan a las unidades de la NBA: décimas de pie desde el aro. */
-  private toShot([ex, ey, made, value]: number[]) {
-    const x = (ex - 25) * 10, y = (ey - 0.25) * 10, d = Math.hypot(x, y);
-    const zone = value === 3 ? (y > 417.5 ? "Backcourt" : y <= 92.5 && Math.abs(x) >= 210 ? (x < 0 ? "Left Corner 3" : "Right Corner 3") : "Above the Break 3") : d <= 40 ? "Restricted Area" : Math.abs(x) <= 80 && y <= 137.5 ? "In The Paint (Non-RA)" : "Mid-Range";
-    return { x, y, made: !!made, zone, type: value === 3 ? "3PT" : "2PT", value };
-  }
+  private toShot = ([ex, ey, made, value]: number[]): Shot => { const [x, y] = toCourt(ex, ey); return { x, y, made: !!made, value }; };
 
   /** Hay mapa de tiro desde la temporada en curso; de las anteriores no se conservan las coordenadas. */
   hasShotCharts = (season: string) => data.isCurrentSeason(season);
 
-  async getPlayerShotChart(playerId: string, season = data.currentSeason()): Promise<any[]> {
-    if (!this.hasShotCharts(season)) return [];
-    try {
-      const p = (await this.fetchAllOfficialPlayers(season)).find((x) => x.id === playerId);
-      if (!p?.espnId) return [];
-      const files = await Promise.all([...new Set([...p.teams, p.teamId])].map(data.loadShots));
-      return files.flatMap((f) => f.jugadores[p.espnId!] ?? []).map(this.toShot);
-    } catch (e) { console.error("[NBA] Mapa de tiro:", (e as Error).message); return []; }
+  /** Tiros de campo de un jugador esta temporada. Lanza un error si no se pueden leer. */
+  async getPlayerShotChart(playerId: string): Promise<Shot[]> {
+    const p = (await this.fetchAllOfficialPlayers()).find((x) => x.id === playerId);
+    if (!p?.espnId || p.ghostPlayer) return [];
+    const files = await Promise.all([...new Set([...p.teams, p.teamId])].map(data.loadShots));
+    return files.flatMap((f) => f.jugadores[p.espnId!] ?? []).map(this.toShot);
   }
 
-  async getTeamShotChart(teamId: string, season = data.currentSeason(), isOpponent = false): Promise<any[]> {
-    if (!this.hasShotCharts(season)) return [];
-    try {
-      const f = await data.loadShots(byId.get(String(teamId))?.abbr ?? teamId);
-      return (isOpponent ? f.rival : Object.values(f.jugadores).flat()).map(this.toShot);
-    } catch (e) { console.error("[NBA] Mapa de tiro del equipo:", (e as Error).message); return []; }
+  /** Tiros de un equipo esta temporada, o los de sus rivales. */
+  async getTeamShotChart(abbr: string, isOpponent = false): Promise<Shot[]> {
+    const f = await data.loadShots(abbr);
+    return (isOpponent ? f.rival : Object.values(f.jugadores).flat()).map(this.toShot);
   }
+
+  /** Acierto de toda la liga en cada zona, esta temporada. */
+  getLeagueZones = () => data.loadLeagueZones();
 
   // ── Equipos ──────────────────────────────────────────────────────────────────
   async fetchAllOfficialTeams(season = data.currentSeason()): Promise<NBATeam[]> {

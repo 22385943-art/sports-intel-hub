@@ -20,6 +20,14 @@ export const byId = new Map(FRANCHISES.map((t) => [t.id, t]));
 /** Siglas que ya no existen. Llevan a la franquicia actual para enlazar, pero nunca muestran el escudo de otra época. */
 export const DEFUNCT: Record<string, string> = { SEA: "OKC", NJN: "BKN", VAN: "MEM", NOH: "NOP", NOK: "NOP", CHH: "CHA" };
 
+/** Un color por equipo que se vea bien sobre fondo oscuro. Solo adorna: nunca es la única forma de distinguir dos cosas. */
+const COLORS: Record<string, string> = {
+  ATL: "#E03A3E", BOS: "#1FA35B", BKN: "#C9CED6", CHA: "#1CA3B8", CHI: "#E0344F", CLE: "#C0395F", DAL: "#2F9BE0", DEN: "#FEC524", DET: "#E23B4E", GSW: "#4C82E8",
+  HOU: "#E0344F", IND: "#FDBB30", LAC: "#E23B4E", LAL: "#FDB927", MEM: "#7399C6", MIA: "#E0385C", MIL: "#2E9E5B", MIN: "#78BE20", NOP: "#B8A06F", NYK: "#F58426",
+  OKC: "#2E9BE6", ORL: "#2E93E0", PHI: "#3C8DE0", PHX: "#E56020", POR: "#E03A3E", SAC: "#9A6BD0", SAS: "#C4CED4", TOR: "#E0344F", UTA: "#F9A01B", WAS: "#E8485A",
+};
+export const teamColor = (abbr?: string | null) => COLORS[DEFUNCT[abbr ?? ""] ?? abbr ?? ""] ?? "#94a3b8";
+
 const ESPN_LOGO: Record<string, string> = { NOP: "no", GSW: "gs", SAS: "sa", NYK: "ny", WAS: "wsh", UTA: "utah" };
 /** Escudo del equipo. Para los que ya no existen, una chapa con sus siglas. */
 export function teamLogo(abbr?: string | null): string {

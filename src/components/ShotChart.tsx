@@ -1,256 +1,62 @@
-import { useState, useMemo } from "react";
-import { Target, LayoutGrid } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Tabs } from "@/components/nba/common";
+import { SHOT_ZONES, shotZone, type ShotZone } from "@/lib/shotZones";
+import type { Shot, ZoneTotals } from "@/services/sports/nbaService";
 
-interface Shot {
-  x: number;
-  y: number;
-  made: boolean;
-  zone: string;
-  type: string;
-}
+const MADE = "#fb923c", MISS = "#64748b";
+/** De peor a mejor que la liga: azul, gris, naranja. La misma escala que las barras de percentil. */
+const heat = (diff: number) => (diff >= 0.06 ? "#f97316" : diff >= 0.02 ? "#fb9a5b" : diff > -0.02 ? "#94a3b8" : diff > -0.06 ? "#6aabf1" : "#338ced");
+const pct = (m: number, a: number) => (a ? `${((100 * m) / a).toFixed(1)}%` : "—");
 
-interface ShotChartProps {
-  shots: Shot[];
-  player?: any;
-}
+interface ZoneRow { id: ShotZone; name: string; made: number; attempts: number; league: number; value: number }
+const zoneRows = (shots: Shot[], league: ZoneTotals): ZoneRow[] => {
+  const by = new Map<ShotZone, [number, number]>();
+  for (const s of shots) { const z = shotZone(s.x, s.y, s.value); if (!z) continue; const r = by.get(z) ?? [0, 0]; by.set(z, [r[0] + Number(s.made), r[1] + 1]); }
+  return SHOT_ZONES.filter((z) => by.has(z.id) && league[z.id]).map((z) => { const [made, attempts] = by.get(z.id)!, [lm, la] = league[z.id]; return { id: z.id, name: z.name, made, attempts, league: lm / la, value: /three/.test(z.name) ? 3 : 2 }; });
+};
 
-type ChartMode = "scatter" | "zones";
+const Court = ({ hoop }: { hoop: number }) => (
+  <g className="pointer-events-none" stroke="rgba(255,255,255,0.4)" strokeWidth={2.5} fill="none">
+    <path d="M-220 -47.5L-220 92.5A238.66 238.66 0 0 0 220 92.5L220 -47.5" stroke="rgba(255,255,255,0.65)" strokeWidth={3} />
+    <rect x={-80} y={-47.5} width={160} height={190} /><path d="M-60 142.5A60 60 0 0 1 60 142.5" strokeDasharray="8 8" /><path d="M-60 142.5A60 60 0 0 0 60 142.5" />
+    <path d="M-250 -47.5L250 -47.5" /><path d="M-40 -12.5L-40 0A40 40 0 0 0 40 0L40 -12.5" /><g opacity={hoop}><line x1={-30} y1={-12.5} x2={30} y2={-12.5} strokeWidth={4} stroke="#fff" /><circle r={7.5} stroke={MADE} strokeWidth={3} /></g>
+  </g>
+);
 
-// 🚀 1. GEOMETRÍA SVG PURA (ROMPECABEZAS MATEMÁTICO PERFECTO)
-// Calculado al milímetro sin usar ClipPaths. Sweep-flag (0) corregido para que 
-// SVG use el centro del aro (0,0) en lugar de crear el efecto "techo de circo".
-const MACRO_ZONES = [
-  // Zonas Interiores
-  { id: "restricted", path: "M -40 -47.5 L -40 0 A 40 40 0 0 1 40 0 L 40 -47.5 Z", cx: 0, cy: -15, expectedPct: 0.65, name: "Restricted Area" },
-  { id: "paint", path: "M -80 -47.5 L -80 142.5 L 80 142.5 L 80 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 0 -40 0 L -40 -47.5 Z", cx: 0, cy: 90, expectedPct: 0.45, name: "In The Paint (Non-RA)" },
-  
-  // Media Distancia (Limitadas milimétricamente por el arco R=238.66)
-  { id: "mid_left_base", path: "M -220 -47.5 L -220 92.5 L -80 92.5 L -80 -47.5 Z", cx: -150, cy: 30, expectedPct: 0.40, name: "Left Baseline Mid" },
-  { id: "mid_right_base", path: "M 220 -47.5 L 220 92.5 L 80 92.5 L 80 -47.5 Z", cx: 150, cy: 30, expectedPct: 0.40, name: "Right Baseline Mid" },
-  { id: "mid_left_wing", path: "M -220 92.5 A 238.66 238.66 0 0 0 -80 224.85 L -80 92.5 Z", cx: -140, cy: 140, expectedPct: 0.41, name: "Left Wing Mid" },
-  { id: "mid_center", path: "M -80 142.5 L -80 224.85 A 238.66 238.66 0 0 0 80 224.85 L 80 142.5 Z", cx: 0, cy: 180, expectedPct: 0.42, name: "Center Mid" },
-  { id: "mid_right_wing", path: "M 80 92.5 L 80 224.85 A 238.66 238.66 0 0 0 220 92.5 Z", cx: 140, cy: 140, expectedPct: 0.41, name: "Right Wing Mid" },
-
-  // Zonas de Triple (Empiezan exactamente donde terminan las anteriores)
-  { id: "corner3_left", path: "M -250 -47.5 L -250 92.5 L -220 92.5 L -220 -47.5 Z", cx: -235, cy: 30, expectedPct: 0.38, name: "Left Corner 3" },
-  { id: "corner3_right", path: "M 250 -47.5 L 250 92.5 L 220 92.5 L 220 -47.5 Z", cx: 235, cy: 30, expectedPct: 0.38, name: "Right Corner 3" },
-  { id: "atb3_left", path: "M -250 92.5 L -220 92.5 A 238.66 238.66 0 0 0 -80 224.85 L -80 320 L -250 320 Z", cx: -165, cy: 260, expectedPct: 0.35, name: "Above Break 3 Left" },
-  { id: "atb3_center", path: "M -80 224.85 A 238.66 238.66 0 0 0 80 224.85 L 80 320 L -80 320 Z", cx: 0, cy: 270, expectedPct: 0.35, name: "Above Break 3 Center" },
-  { id: "atb3_right", path: "M 80 224.85 A 238.66 238.66 0 0 0 220 92.5 L 250 92.5 L 250 320 L 80 320 Z", cx: 165, cy: 260, expectedPct: 0.35, name: "Above Break 3 Right" },
-];
-
-export default function ShotChart({ shots }: ShotChartProps) {
-  const [viewMode, setViewMode] = useState<ChartMode>("scatter");
-
-  const stats = useMemo(() => {
-    if (!shots.length) return { made: 0, total: 0, pct: 0 };
-    const made = shots.filter(s => s.made).length;
-    return { made, total: shots.length, pct: ((made / shots.length) * 100).toFixed(1) };
-  }, [shots]);
-
-  const zoneStats = useMemo(() => {
-    if (viewMode !== "zones" || !shots.length) return [];
-
-    const bins = new Map(MACRO_ZONES.map(z => [z.id, { ...z, made: 0, total: 0 }]));
-
-    shots.forEach(shot => {
-      const { x, y, made } = shot;
-      const d = Math.sqrt(x * x + y * y);
-      let zoneId = "backcourt";
-
-      let is3pt = false;
-      if (y <= 92.5) {
-          is3pt = Math.abs(x) >= 220;
-      } else {
-          is3pt = d >= 238.66;
-      }
-
-      if (y > 320) {
-          zoneId = "backcourt";
-      } else if (is3pt) {
-          if (y <= 92.5) {
-              zoneId = x < 0 ? "corner3_left" : "corner3_right";
-          } else {
-              if (x <= -80) zoneId = "atb3_left";
-              else if (x >= 80) zoneId = "atb3_right";
-              else zoneId = "atb3_center";
-          }
-      } else { 
-          if (d <= 40 && y <= 40) {
-              zoneId = "restricted";
-          } else if (Math.abs(x) <= 80 && y <= 142.5) {
-              zoneId = "paint";
-          } else { 
-              if (y <= 92.5) {
-                  zoneId = x < 0 ? "mid_left_base" : "mid_right_base";
-              } else if (x <= -80) {
-                  zoneId = "mid_left_wing";
-              } else if (x >= 80) {
-                  zoneId = "mid_right_wing";
-              } else {
-                  zoneId = "mid_center";
-              }
-          }
-      }
-
-      if (bins.has(zoneId)) {
-        const bin = bins.get(zoneId)!;
-        bin.total += 1;
-        if (made) bin.made += 1;
-      }
-    });
-
-    return Array.from(bins.values()).filter(b => b.total > 0);
-  }, [shots, viewMode]);
-
-  const getRelativeHeatColor = (made: number, total: number, expected: number) => {
-    const pct = made / total;
-    const diff = pct - expected;
-    
-    if (diff >= 0.08) return "#10b981"; 
-    if (diff >= 0.02) return "#34d399"; 
-    if (diff >= -0.02) return "#64748b"; 
-    if (diff >= -0.08) return "#f87171"; 
-    return "#ef4444"; 
-  };
-
+/** Mapa de tiro de una temporada, visto desde detrás del aro: por zonas (comparadas con la media real de la liga en cada una) o tiro a tiro. */
+export default function ShotChart({ shots, league, who = "This player" }: { shots: Shot[]; league: ZoneTotals; who?: string }) {
+  const [mode, setMode] = useState<"zones" | "shots">("zones"), rows = useMemo(() => zoneRows(shots, league), [shots, league]);
+  if (!shots.length) return <p className="py-16 text-center text-sm text-muted-foreground">No field goal attempts this season.</p>;
+  const total = rows.reduce((t, r) => ({ a: t.a + r.attempts, pts: t.pts + r.made * r.value, avg: t.avg + r.attempts * r.league * r.value }), { a: 0, pts: 0, avg: 0 }), max = Math.max(...rows.map((r) => r.attempts)), byId = new Map(rows.map((r) => [r.id, r])), made = shots.filter((s) => s.made).length;
+  const actual = total.pts / total.a, expected = total.avg / total.a;
   return (
-    <div className="flex flex-col items-center bg-[#0a0f18] border border-white/[0.06] rounded-[2rem] p-6 shadow-2xl relative w-full overflow-hidden">
-      
-      <div className="absolute top-6 left-8 flex flex-col gap-1 z-10 pointer-events-none">
-        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Total FGA</span>
-        <span className="font-mono text-2xl font-black text-white">
-          {stats.made}<span className="text-slate-600">/{stats.total}</span>
-        </span>
-        <span className={`text-sm font-black ${Number(stats.pct) >= 50 ? "text-emerald-400" : "text-rose-400"}`}>
-          {stats.pct}%
-        </span>
-      </div>
-
-      <div className="absolute top-6 right-8 flex flex-col items-end gap-3 z-20">
-        <div className="flex bg-black/40 p-1 rounded-xl border border-white/10 shadow-inner">
-          <button 
-            onClick={() => setViewMode("scatter")} 
-            className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 ${viewMode === "scatter" ? "bg-white/10 text-white shadow-md" : "text-slate-500 hover:text-white"}`}
-          >
-            <Target className="w-3 h-3" /> Scatter
-          </button>
-          <button 
-            onClick={() => setViewMode("zones")} 
-            className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 ${viewMode === "zones" ? "bg-white/10 text-white shadow-md" : "text-slate-500 hover:text-white"}`}
-          >
-            <LayoutGrid className="w-3 h-3" /> Zonal
-          </button>
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <Tabs small label="Shot chart view" value={mode} onChange={(m) => setMode(m)} items={[{ id: "zones", label: "By zone" }, { id: "shots", label: "Every shot" }]} />
+          {mode === "zones" ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground">Below league{[-0.1, -0.04, 0, 0.04, 0.1].map((d) => <span key={d} className="h-3 w-3 rounded-sm" style={{ backgroundColor: heat(d) }} />)}Above</p>
+            : <p className="flex items-center gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MADE }} />Made</span><span className="flex items-center gap-1.5"><span className="font-black" style={{ color: MISS }}>×</span>Missed</span></p>}
         </div>
-
-        {viewMode === "scatter" ? (
-          <div className="flex gap-4 bg-black/40 px-3 py-1.5 rounded-lg border border-white/5 pointer-events-none">
-            <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div><span className="text-[9px] font-black text-slate-400 uppercase">Made</span></div>
-            <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)] opacity-60"></div><span className="text-[9px] font-black text-slate-400 uppercase">Miss</span></div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">Vs. League Avg</span>
-            <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-lg border border-white/5 pointer-events-none">
-              <span className="text-[9px] font-black text-rose-400 uppercase mr-1">Cold</span>
-              <div className="w-2.5 h-2.5 rounded-sm bg-red-500"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-red-400"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-slate-500"></div> 
-              <div className="w-2.5 h-2.5 rounded-sm bg-emerald-400"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500"></div>
-              <span className="text-[9px] font-black text-emerald-400 uppercase ml-1">Hot</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="w-full max-w-2xl relative mt-12 md:mt-4">
-        <svg viewBox="-250 -350 500 400" className="w-full h-auto drop-shadow-2xl overflow-visible">
-          <g transform="scale(-1, 1)"> 
-            <g transform="scale(1, -1)"> 
-              
-              {/* CAPA 1: ROMPECABEZAS ZONAL CONTIGUO */}
-              {viewMode === "zones" && zoneStats.map((bin) => {
-                const pct = (bin.made / bin.total) * 100;
-                const volumeFactor = Math.min(1, bin.total / Math.max(15, shots.length * 0.08));
-                const dynamicOpacity = 0.15 + (0.75 * volumeFactor); 
-                
-                return (
-                  <path
-                    key={bin.id}
-                    d={bin.path}
-                    fill={getRelativeHeatColor(bin.made, bin.total, bin.expectedPct)}
-                    fillOpacity={dynamicOpacity}
-                    stroke="rgba(255,255,255,0.05)" 
-                    strokeWidth={1}
-                    className="transition-all duration-300 hover:fill-opacity-100 hover:stroke-white/30 cursor-crosshair"
-                  >
-                    <title>
-                      {`${bin.name}\n${pct.toFixed(1)}% (${bin.made}/${bin.total})\nExpected: ${(bin.expectedPct * 100).toFixed(1)}%`}
-                    </title>
-                  </path>
-                );
-              })}
-
-              {/* CAPA 2: ESQUELETO DE LA PISTA */}
-              <g className="pointer-events-none" stroke="rgba(255,255,255,0.4)" strokeWidth="2.5" fill="none">
-                {/* 🚀 LÍNEA DE 3 PRINCIPAL CORREGIDA */}
-                <path d="M -220 -47.5 L -220 92.5 A 238.66 238.66 0 0 0 220 92.5 L 220 -47.5" strokeWidth="3" stroke="rgba(255,255,255,0.6)" />
-                <rect x="-80" y="-47.5" width="160" height="190" fill="transparent" />
-                <rect x="-60" y="-47.5" width="120" height="190" />
-                <path d="M -60 142.5 A 60 60 0 0 1 60 142.5" strokeDasharray="8 8" />
-                <path d="M -60 142.5 A 60 60 0 0 0 60 142.5" />
-                <line x1="-30" y1="-12.5" x2="30" y2="-12.5" stroke="rgba(255,255,255,0.8)" strokeWidth="4" />
-                <circle cx="0" cy="0" r="7.5" stroke="#f97316" strokeWidth="3" />
-                <path d="M -7.5 0 L 0 -12.5 L 7.5 0" stroke="#f97316" strokeWidth="1.5" className="opacity-70" />
-              </g>
-
-              {/* CAPA 3: PUNTOS SCATTER */}
-              {viewMode === "scatter" && shots.map((shot, i) => (
-                <circle
-                  key={`sc-${i}`}
-                  cx={shot.x}
-                  cy={shot.y}
-                  r="5"
-                  fill={shot.made ? "#10b981" : "#ef4444"}
-                  className={`transition-all duration-300 cursor-crosshair ${shot.made ? 'opacity-80 hover:opacity-100' : 'opacity-30 hover:opacity-80'}`}
-                >
-                  <title>{shot.type} • {shot.zone} • {shot.made ? "Made" : "Missed"}</title>
-                </circle>
-              ))}
-
-              {/* CAPA 4: TEXTO ESTADÍSTICO */}
-              {viewMode === "zones" && zoneStats.map((bin) => {
-                const pct = (bin.made / bin.total) * 100;
-                return (
-                  <g key={`text-${bin.id}`} transform="scale(-1, -1)" className="pointer-events-none">
-                    <text 
-                      x={-bin.cx} 
-                      y={-bin.cy - 2} 
-                      textAnchor="middle" 
-                      dominantBaseline="middle"
-                      fill="#ffffff"
-                      className="font-mono font-black text-[13px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-                    >
-                      {pct.toFixed(0)}%
-                    </text>
-                    <text 
-                      x={-bin.cx} 
-                      y={-bin.cy + 12} 
-                      textAnchor="middle" 
-                      dominantBaseline="middle"
-                      fill="rgba(255,255,255,0.85)"
-                      className="font-mono font-bold text-[9px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
-                    >
-                      {bin.made}/{bin.total}
-                    </text>
-                  </g>
-                );
-              })}
-
-            </g>
+        <svg viewBox="-252 -322 504 372" className="h-auto w-full" role="img" aria-label={`Shot chart: ${made} of ${shots.length} shots made`}>
+          {/* El aro abajo y la derecha del que ataca a la izquierda de la imagen, como en los mapas de la NBA. */}
+          <g transform="scale(-1,-1)">
+            {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return <path key={z.id} d={z.path} fill={r ? heat(r.made / r.attempts - r.league) : "#64748b"} fillOpacity={r ? 0.18 + 0.67 * Math.sqrt(r.attempts / max) : 0.04} stroke="#050914" strokeWidth={2}><title>{r ? `${z.name}: ${r.made} of ${r.attempts} (${pct(r.made, r.attempts)}). League: ${pct(r.league, 1)}` : `${z.name}: no attempts`}</title></path>; })}
+            {/* Las coordenadas vienen en pies enteros: un pequeño desplazamiento fijo evita que unos tiros tapen a otros. */}
+            {mode === "shots" && shots.map((s, i) => { const x = s.x + ((i * 37) % 9) - 4, y = s.y + ((i * 53) % 9) - 4; return y > 320 ? null : s.made ? <circle key={i} cx={x} cy={y} r={4} fill={MADE} fillOpacity={0.8} /> : <path key={i} d={`M${x - 3} ${y - 3}l6 6m0 -6l-6 6`} stroke={MISS} strokeWidth={1.8} strokeOpacity={0.75} />; })}
+            <Court hoop={mode === "zones" ? 0.3 : 1} />
           </g>
+          {mode === "zones" && SHOT_ZONES.map((z) => { const r = byId.get(z.id); return r && <g key={z.id} className="pointer-events-none" textAnchor="middle" stroke="#050914" strokeWidth={3} paintOrder="stroke" transform={/corner/.test(z.id) ? `translate(${-z.cx * 0.985} ${-z.cy})` : `translate(${-z.cx} ${-z.cy})`}><text fill="#fff" fontSize={15} fontWeight={800}>{Math.round((100 * r.made) / r.attempts)}%</text><text y={14} fill="#e2e8f0" fontSize={11} fontWeight={600}>{r.made}/{r.attempts}</text></g>; })}
         </svg>
+      </div>
+      <div>
+        <dl className="mb-5 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-white/[0.06] p-4"><dt className="text-xs text-muted-foreground">Shot quality</dt><dd className="mt-1 font-mono text-2xl font-black text-white">{expected.toFixed(2)}</dd><dd className="mt-1 text-xs text-muted-foreground">points per shot a league-average shooter would score from these spots</dd></div>
+          <div className="rounded-2xl border border-white/[0.06] p-4"><dt className="text-xs text-muted-foreground">Shot making</dt><dd className="mt-1 font-mono text-2xl font-black" style={{ color: heat(actual - expected) }}>{actual >= expected ? "+" : "−"}{Math.abs(actual - expected).toFixed(2)}</dd><dd className="mt-1 text-xs text-muted-foreground">{who} scores {actual.toFixed(2)} points per shot</dd></div>
+        </dl>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-white/10 text-xs text-muted-foreground"><th className="py-2 text-left font-medium">Zone</th><th className="py-2 pl-2 text-right font-medium">Made</th><th className="py-2 pl-2 text-right font-medium">FG%</th><th className="py-2 pl-2 text-right font-medium">League</th></tr></thead>
+          <tbody>{[...rows].sort((a, b) => b.attempts - a.attempts).map((r) => <tr key={r.id} className="border-b border-white/[0.05] last:border-0"><td className="py-2 text-white/90">{r.name}</td><td className="py-2 pl-2 text-right font-mono text-muted-foreground">{r.made}/{r.attempts}</td><td className="py-2 pl-2 text-right font-mono font-bold" style={{ color: heat(r.made / r.attempts - r.league) }}>{pct(r.made, r.attempts)}</td><td className="py-2 pl-2 text-right font-mono text-muted-foreground">{pct(r.league, 1)}</td></tr>)}</tbody>
+        </table>
       </div>
     </div>
   );

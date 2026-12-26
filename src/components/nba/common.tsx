@@ -1,11 +1,11 @@
 /** Piezas que comparten las páginas de la NBA. */
-import type { ReactNode } from "react";
-import { MoveUpRight } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { MoveUpRight, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmptyState, RetryButton } from "@/components/shared/States";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { currentSeason, nbaService, rankPlayers, rankTeams, showMetric, type Metric, type NBAPlayer, type NBATeam, type Ranked } from "@/services/sports/nbaService";
+import { currentSeason, nbaService, rankPlayers, rankTeams, showMetric, type InjuryReport, type Metric, type NBAPlayer, type NBATeam, type Num, type Profile, type Ranked } from "@/services/sports/nbaService";
 
 export const PlayerFace = ({ player, className }: { player: { name: string; imageUrl: string }; className?: string }) => (
   <Avatar className={cn("h-9 w-9 shrink-0 border border-white/10 bg-[#030712]", className)}>
@@ -34,6 +34,61 @@ export const PageHeader = ({ kicker, title, accent, children, actions }: PageHea
     {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
   </header>
 );
+
+interface PanelProps { title?: ReactNode; note?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }
+export const Panel = ({ title, note, actions, children, className }: PanelProps) => (
+  <section className={cn("rounded-[2rem] border border-white/[0.06] bg-[#050914]/80 p-5 md:p-7", className)}>
+    {(title || actions) && <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div>{title && <h2 className="text-lg font-black tracking-tight text-white">{title}</h2>}{note && <div className="mt-1 max-w-2xl text-sm text-muted-foreground">{note}</div>}</div>{actions}</div>}
+    {children}
+  </section>
+);
+
+interface TabsProps<T extends string> { items: { id: T; label: string; icon?: LucideIcon }[]; value: T; onChange: (id: T) => void; label: string; small?: boolean }
+export function Tabs<T extends string>({ items, value, onChange, label, small }: TabsProps<T>) {
+  const box = useRef<HTMLDivElement>(null);
+  // Si en el móvil no caben todas, la elegida queda siempre a la vista.
+  useEffect(() => { const b = box.current, t = b?.querySelector<HTMLElement>('[aria-selected="true"]'); if (b && t) b.scrollLeft = t.offsetLeft - (b.clientWidth - t.offsetWidth) / 2; }, [value]);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const i = (items.findIndex((x) => x.id === value) + step + items.length) % items.length;
+    onChange(items[i].id); (box.current?.children[i] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div ref={box} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn("relative flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/[0.06] bg-[#050914]/80 p-1.5", small ? "w-fit" : "w-full md:w-fit")}>
+      {items.map(({ id, label, icon: Icon }) => (
+        <button key={id} type="button" role="tab" aria-selected={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)} className={cn("flex shrink-0 items-center gap-2 rounded-xl font-bold transition-colors", small ? "px-3 py-1.5 text-xs" : "px-3 py-2 text-[13px] sm:px-4 sm:py-2.5 sm:text-sm", id === value ? "bg-white/10 text-white" : "text-muted-foreground hover:text-white")}>{Icon && <Icon className={cn("h-4 w-4", !small && "hidden sm:block")} aria-hidden />}{label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Nota global en su hexágono. Con pocos minutos lleva una virgulilla: puede cambiar mucho. Sin nota, una raya. */
+export function RatingHex({ rating, size = 48, className }: { rating: { ovr: number; color: string; provisional?: boolean } | null; size?: number; className?: string }) {
+  const color = rating?.color ?? "#64748b";
+  return (
+    <span className={cn("relative inline-flex shrink-0 flex-col items-center justify-center", className)} style={{ width: size, height: size }} title={!rating ? "No minutes this season" : rating.provisional ? "Few minutes so far: this rating can still change a lot" : "Overall rating"}>
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden><polygon points="50,3 92,26 92,74 50,97 8,74 8,26" fill={`${color}20`} stroke={color} strokeWidth={4} strokeLinejoin="round" strokeDasharray={rating?.provisional ? "7 6" : undefined} /></svg>
+      <span className="relative font-mono font-black leading-none text-white" style={{ fontSize: size * 0.36 }}>{rating ? `${rating.provisional ? "~" : ""}${rating.ovr}` : "—"}</span>
+      {size >= 72 && <span className="relative mt-1 text-xs font-black tracking-widest" style={{ color }}>OVR</span>}
+    </span>
+  );
+}
+
+export const ProfileTag = ({ profile }: { profile: Profile | null }) => profile && (
+  <span title={profile.why} className="inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none" style={{ color: profile.color, borderColor: `${profile.color}50`, backgroundColor: `${profile.color}14` }}><profile.icon className="h-3 w-3" aria-hidden />{profile.label}</span>
+);
+
+const INJURY: Record<string, string> = { Out: "#fb7185", "Day-To-Day": "#fbbf24", Doubtful: "#fb923c", Questionable: "#fbbf24", Probable: "#34d399", Suspension: "#94a3b8" };
+export const InjuryTag = ({ injury }: { injury?: InjuryReport }) => injury ? (
+  <span title={[injury.tipo, injury.detalle].filter(Boolean).join(" · ")} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] font-bold leading-none text-white"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: INJURY[injury.estado] ?? "#fbbf24" }} />{injury.estado}</span>
+) : null;
+
+/** Puesto escrito como en inglés: 1st, 2nd, 3rd… */
+export { ordinal as place } from "./charts";
+/** Puesto de un jugador o equipo en una clasificación ya ordenada, o `null` si no entra en ella. */
+export const rankOf = (rows: Ranked<any>[], id: string): Num => { const i = rows.findIndex((r) => r.item.id === id); return i < 0 ? null : i + 1; };
 
 const withSeason = (url: string, season: string) => (season === currentSeason() ? url : `${url}${url.includes("?") ? "&" : "?"}season=${season}`);
 export const playerUrl = (id: string, season = currentSeason()) => withSeason(`/nba/players/${id}`, season);

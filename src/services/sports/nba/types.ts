@@ -85,6 +85,13 @@ export interface CareerSeason {
   fgPct: Num; threePct: Num; ftPct: Num; ts: Num; usg: Num; per: Num; bpm: Num; obpm: Num; dbpm: Num; ws: Num; vorp: Num; ovr: number; premios: string | null;
 }
 
+/** Carrera de un jugador: sus temporadas terminadas y las sumas de todas ellas. */
+export interface Career { name: string | null; /** Está en alguna plantilla esta temporada. */ active: boolean; seasons: CareerSeason[]; totals: Record<"gp" | "min" | "pts" | "reb" | "ast" | "stl" | "blk" | "tov" | "fgm" | "fga" | "tpm" | "tpa" | "ftm" | "fta", number> | null }
+
+export interface Shot { x: number; y: number; made: boolean; value: number }
+/** Aciertos e intentos de toda la liga en cada zona de tiro. */
+export type ZoneTotals = Record<string, [made: number, attempts: number]>;
+
 export interface AwardCandidate { id: string; prob?: number; /** Partidos que ya cuentan para la regla de los 65. */ cuentan?: number; /** Partidos que aún se puede perder. */ margen?: number; antes?: number }
 export interface CoachCandidate { equipo: string; entrenador: string | null; pct: number; antes: number; prob: number }
 export type AwardKey = "MVP" | "DPOY" | "6MOY" | "ROY" | "MIP" | "CPOY" | "ALL-NBA" | "ALL-DEFENSE" | "ALL-ROOKIE";

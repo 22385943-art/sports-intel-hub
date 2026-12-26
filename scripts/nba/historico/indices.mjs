@@ -13,6 +13,8 @@ import { normalizar } from '../lib/identidades.mjs';
 import { desdeColumnas } from '../lib/valorar.mjs';
 
 const COLUMNAS = ['temporada', 'equipo', 'edad', 'gp', 'gs', 'mpg', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'topg', 'fgPct', 'threePct', 'ftPct', 'ts', 'usg', 'per', 'bpm', 'obpm', 'dbpm', 'ws', 'vorp', 'ovr', 'premios'];
+/** Sumas de toda la carrera: con ellas la web calcula medias y porcentajes exactos. */
+const TOTALES = ['gp', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'];
 
 // ── Récords ────────────────────────────────────────────────────────────────────
 // Mínimos de una temporada (para 82 partidos): los mismos que usa la web en src/services/sports/nba/metrics.ts.
@@ -49,8 +51,9 @@ export function construirIndices(ultima) {
     if (!d) throw new Error(`Falta la temporada ${t}: ejecuta antes construir.mjs`);
     const jugados = new Map(desdeColumnas(leer(path.join(PUBLICO, t, 'equipos.json'))).map((e) => [e.abbreviation, e.gp]));
     for (const j of desdeColumnas(d)) {
-      const s = j.stats, a = j.adv, c = (partes[Number(j.id.at(-1))][j.id] ??= { nombre: j.name, filas: [] });
+      const s = j.stats, a = j.adv, c = (partes[Number(j.id.at(-1))][j.id] ??= { nombre: j.name, filas: [], total: TOTALES.map(() => 0) }), suma = { ...j.totals, gp: s.gp, min: s.min, reb: j.totals.orb + j.totals.drb };
       c.nombre = j.name; filas++;
+      TOTALES.forEach((k, i) => { c.total[i] += suma[k] ?? 0; });
       c.filas.push([t, j.teams.join('/'), j.age, s.gp, s.gs, s.mpg, s.ppg, s.rpg, s.apg, s.spg, s.bpg, s.topg, s.fgPct, s.threePct, s.ftPct, a.ts, a.usg, a.per, a.bpm, a.obpm, a.dbpm, a.ws, a.vorp, j.rating.ovr, j.awards]);
       const h = (nombres[normalizar(j.name)] ??= []), ya = h.find((x) => x.id === j.id);
       if (ya) ya.hasta = fin; else h.push({ id: j.id, desde: fin, hasta: fin });
@@ -68,7 +71,7 @@ export function construirIndices(ultima) {
       }
     }
   }
-  partes.forEach((jugadores, i) => escribir(path.join(PUBLICO, 'carreras', `${i}.json`), { columnas: COLUMNAS, jugadores }));
+  partes.forEach((jugadores, i) => escribir(path.join(PUBLICO, 'carreras', `${i}.json`), { columnas: COLUMNAS, totales: TOTALES, jugadores }));
   escribir(path.join(TRABAJO, 'nombres-historicos.json'), nombres);
   const deCarrera = (k, { carrera, valeCarrera, decimales }) => [...carreras.values()].filter((c) => c.pesos[k] && (!valeCarrera || valeCarrera(c, k))).map((c) => [c.id, c.nombre, c.primera[k], c.ultima[k], carrera(c)])
     .filter((f) => Number.isFinite(f[4])).sort((a, b) => b[4] - a[4]).slice(0, 10).map((f) => [...f.slice(0, 4), redondo(f[4], decimales)]);
