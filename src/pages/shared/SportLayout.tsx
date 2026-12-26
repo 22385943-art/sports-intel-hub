@@ -26,7 +26,6 @@ const NBACompareTeams = lazy(() => import("@/pages/nba/CompareTeams"));
 const NBASynergy = lazy(() => import("@/pages/nba/Synergy"));
 const NBASchedule = lazy(() => import("@/pages/nba/Schedule"));
 const NBAGamePreview = lazy(() => import("@/pages/nba/GamePreview"));
-const NBABoxScore = lazy(() => import("@/pages/nba/BoxScore"));
 const NBARankings = lazy(() => import("@/pages/nba/Rankings"));
 const NBAAwardsTracker = lazy(() => import("@/pages/nba/AwardsTracker"));
 const NBAProjections = lazy(() => import("@/pages/nba/Projections"));
@@ -35,6 +34,8 @@ const Favorites = lazy(() => import("@/pages/shared/Favorites"));
 
 /** Al ir de un jugador (o equipo, o partido) a otro la página se crea de nuevo: nunca se ve la ficha de uno con datos de otro. */
 const Fresh = ({ page: Page }: { page: React.ComponentType }) => { const { id } = useParams(); return <Page key={id} />; };
+/** El acta tuvo su propia dirección: los enlaces antiguos siguen valiendo. */
+const ToGame = () => <Navigate to={`/nba/games/${useParams().id}?tab=boxscore`} replace />;
 
 function SportRoutes() {
   const { sportConfig, isValidSport } = useSport();
@@ -56,7 +57,7 @@ function SportRoutes() {
       <Route path="standings" element={<NBAStandings />} />
       <Route path="schedule" element={<NBASchedule />} />
       <Route path="games/:id" element={<Fresh page={NBAGamePreview} />} />
-      <Route path="games/:id/boxscore" element={<Fresh page={NBABoxScore} />} />
+      <Route path="games/:id/boxscore" element={<ToGame />} />
       <Route path="analytics" element={<NBAAnalytics />} />
       <Route path="compare" element={<NBACompare />} />
       <Route path="compare-teams" element={<NBACompareTeams />} />

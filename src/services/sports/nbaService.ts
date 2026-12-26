@@ -22,6 +22,8 @@ export { teamColor } from "./nba/teams";
 const seasonEnd = (season: string) => Number(season.slice(0, 4)) + 1;
 const pct = (a: number, b: number): Num => (b ? Math.round((1000 * a) / b) / 10 : null);
 const num = (x: unknown): Num => { const n = Number(x); return x === null || x === undefined || x === "" || !Number.isFinite(n) ? null : n; };
+/** ESPN añade la ciudad entre paréntesis cuando hay dos pabellones con el mismo nombre. */
+const venue = (name?: string | null) => name?.replace(/ \(.+\)$/, "") ?? null;
 const pair = (t: unknown) => String(t ?? "0-0").split("-").map((x) => Number(x) || 0);
 /** Número con decimales para mostrar, o una raya si no hay dato. */
 export const fmt = (x: Num | undefined, decimals = 1, plus = false) => (x === null || x === undefined || !Number.isFinite(x) ? "—" : `${plus && x > 0 ? "+" : ""}${x.toFixed(decimals)}`);
@@ -239,11 +241,14 @@ class NBAService {
     const times = new Map<string, { n: number; city: string | null }>();
     for (const g of await data.loadSchedule()) if (g.local === abbr && g.pabellon) times.set(g.pabellon, { n: (times.get(g.pabellon)?.n ?? 0) + 1, city: g.ciudad });
     const [first] = [...times].sort((a, b) => b[1].n - a[1].n);
-    return first ? { name: first[0], city: first[1].city } : null;
+    return first ? { name: venue(first[0])!, city: first[1].city } : null;
   }
 
   /** Temporadas de una franquicia desde 1996-97, sus Finales y las mejores temporadas de sus jugadores. */
   getFranchise = (abbr: string): Promise<Franchise | null> => data.loadFranchise(abbr);
+
+  /** Todos los partidos de la temporada en curso, jugados y por jugar, en orden. */
+  getCalendar = (): Promise<Game[]> => data.loadSchedule();
 
   /** Próximos partidos de un equipo en la temporada en curso. */
   async getUpcomingGames(abbr: string, count = 5): Promise<Game[]> {
@@ -274,12 +279,13 @@ class NBAService {
     return (d.events ?? []).map((e: any) => {
       const c = e.competitions[0], s = e.status.type, side = (k: string) => c.competitors.find((x: any) => x.homeAway === k), H = side("home"), A = side("away");
       const home = live.nbaAbbr(H.team.abbreviation), away = live.nbaAbbr(A.team.abbreviation), record = (x: any) => x.records?.find((r: any) => r.type === "total" || r.name === "overall")?.summary ?? null;
+      const best = (x: any) => { const l = s.state === "pre" ? null : x.leaders?.find((y: any) => y.name === "rating")?.leaders?.[0]; return l?.athlete ? { name: l.athlete.displayName, line: l.displayValue } : null; };
       const status = s.name === "STATUS_POSTPONED" ? "postponed" : s.completed ? "final" : s.state === "in" ? "live" : "upcoming", odds = c.odds?.[0];
       return {
         gameId: e.id, startTime: e.date, status, home, homeId: byAbbr.get(home)?.id ?? null, homeName: H.team.displayName, homeRecord: record(H), away, awayId: byAbbr.get(away)?.id ?? null, awayName: A.team.displayName, awayRecord: record(A),
-        homeScore: s.state === "pre" ? null : num(H.score), awayScore: s.state === "pre" ? null : num(A.score),
+        homeScore: s.state === "pre" ? null : num(H.score), awayScore: s.state === "pre" ? null : num(A.score), homeBest: best(H), awayBest: best(A), tv: c.broadcast || null,
         quarter: status === "upcoming" ? new Date(e.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: zone }) : status === "final" ? (e.status.period > 4 ? `FINAL/${e.status.period > 5 ? e.status.period - 4 : ""}OT` : "FINAL") : status === "postponed" ? "POSTPONED" : s.shortDetail,
-        arena: c.venue?.fullName ?? null, city: c.venue?.address?.city ?? null, note: c.notes?.[0]?.headline || null, neutral: !!c.neutralSite,
+        arena: venue(c.venue?.fullName), city: c.venue?.address?.city ?? null, note: c.notes?.[0]?.headline || null, neutral: !!c.neutralSite,
         odds: odds ? { provider: odds.provider?.name ?? null, spread: num(odds.spread), total: num(odds.overUnder), detail: odds.details ?? null } : null,
       };
     });
@@ -328,7 +334,7 @@ class NBAService {
         stats: fga ? { fgm, fga, fgPct: pct(fgm, fga), fg3m, fg3a, fg3Pct: pct(fg3m, fg3a), ftm, fta, ftPct: pct(ftm, fta), reb: num(s.totalRebounds), oreb: num(s.offensiveRebounds), dreb: num(s.defensiveRebounds), ast: num(s.assists), stl: num(s.steals), blk: num(s.blocks), tov: num(s.totalTurnovers), pf: num(s.fouls), paint: num(s.pointsInPaint), fastBreak: num(s.fastBreakPoints), largestLead: num(s.largestLead) } : null,
         players: (box?.athletes ?? []).map((a: any) => {
           const v = (key: string) => a.stats?.[box.keys.indexOf(key)], known = byEspn.get(a.athlete.id), [m, at] = pair(v("fieldGoalsMade-fieldGoalsAttempted")), [m3, a3] = pair(v("threePointFieldGoalsMade-threePointFieldGoalsAttempted")), [mf, af] = pair(v("freeThrowsMade-freeThrowsAttempted")), played = !a.didNotPlay && !!a.stats?.length;
-          return { id: known?.id ?? `e${a.athlete.id}`, name: known?.name ?? a.athlete.displayName, position: a.athlete.position?.abbreviation ?? null, jersey: a.athlete.jersey ?? null, starter: !!a.starter, played, reason: a.reason ?? null, onCourt: !!a.active && state.state === "in",
+          return { id: known?.id ?? `e${a.athlete.id}`, espnId: String(a.athlete.id), /** Tiene ficha en la web. */ known: !!known, name: known?.name ?? a.athlete.displayName, position: a.athlete.position?.abbreviation ?? null, jersey: a.athlete.jersey ?? null, starter: !!a.starter, played, reason: a.reason ?? null, onCourt: !!a.active && state.state === "in",
             stats: played ? { min: num(v("minutes")), pts: num(v("points")), fgm: m, fga: at, fg3m: m3, fg3a: a3, ftm: mf, fta: af, reb: num(v("rebounds")), oreb: num(v("offensiveRebounds")), dreb: num(v("defensiveRebounds")), ast: num(v("assists")), stl: num(v("steals")), blk: num(v("blocks")), tov: num(v("turnovers")), pf: num(v("fouls")), plusMinus: num(v("plusMinus")) } : null };
         }),
         injuries: (d.injuries?.find((i: any) => i.team.id === T.team.id)?.injuries ?? []).map((i: any) => { const known = byEspn.get(i.athlete?.id); return { id: known?.id ?? null, name: known?.name ?? i.athlete?.displayName, position: i.athlete?.position?.abbreviation ?? null, status: i.status, type: i.details?.type ?? null, returnDate: i.details?.returnDate ?? null }; }),
@@ -336,12 +342,22 @@ class NBAService {
     };
     const line = (d.pickcenter ?? []).find((p: any) => p.provider?.id === "100") ?? d.pickcenter?.[0];
     return {
-      gameId, startTime: c.date, status: state.name === "STATUS_POSTPONED" ? "postponed" : state.completed ? "final" : state.state === "in" ? "live" : "upcoming", detail: state.shortDetail ?? state.detail, arena: d.gameInfo?.venue?.fullName ?? null, city: d.gameInfo?.venue?.address?.city ?? null, attendance: num(d.gameInfo?.attendance) || null,
+      gameId, startTime: c.date, status: state.name === "STATUS_POSTPONED" ? "postponed" : state.completed ? "final" : state.state === "in" ? "live" : "upcoming", detail: state.shortDetail ?? state.detail, arena: venue(d.gameInfo?.venue?.fullName), city: d.gameInfo?.venue?.address?.city ?? null, attendance: num(d.gameInfo?.attendance) || null,
       officials: (d.gameInfo?.officials ?? []).map((o: any) => o.displayName), note: d.header?.gameNote || null, season: d.header?.season?.year ? `${d.header.season.year - 1}-${String(d.header.season.year).slice(2)}` : null, home: side("home"), away: side("away"),
       odds: line ? { provider: line.provider?.name ?? null, spread: num(line.spread), total: num(line.overUnder), homeMoneyline: num(line.homeTeamOdds?.moneyLine), awayMoneyline: num(line.awayTeamOdds?.moneyLine), detail: line.details ?? null } : null,
-      winProbability: (d.winprobability ?? []).map((w: any) => w.homeWinPercentage),
-      plays: (d.plays ?? []).map((p: any) => ({ period: p.period?.number, clock: p.clock?.displayValue, home: p.homeScore, away: p.awayScore, text: p.text, scoring: !!p.scoringPlay })),
+      tv: [...new Set<string>((d.broadcasts ?? []).filter((b: any) => b.isNational && b.type?.shortName !== "Radio").map((b: any) => b.media?.shortName).filter(Boolean))],
+      series: (d.seasonseries?.find((x: any) => x.type === "season")?.events ?? []).map((e: any) => { const T = (k: string) => e.competitors.find((x: any) => x.homeAway === k); return { gameId: String(e.id), date: e.date, final: !!e.statusType?.completed, home: live.nbaAbbr(T("home").team.abbreviation), away: live.nbaAbbr(T("away").team.abbreviation), homeScore: num(T("home").score), awayScore: num(T("away").score) }; }),
+      plays: this.plays(d, c, byEspn),
     };
+  }
+
+  /** Jugada a jugada, con el marcador, quién la hizo, el tiro (si lo hubo) y la probabilidad de ganar del equipo local según ESPN. */
+  private plays(d: any, c: any, byEspn: Map<string | null, NBAPlayer>): any[] {
+    const chance = new Map<string, Num>((d.winprobability ?? []).map((w: any) => [String(w.playId), num(w.homeWinPercentage)])), homeId = String(c.competitors.find((x: any) => x.homeAway === "home").team.id);
+    return (d.plays ?? []).map((p: any) => {
+      const { x, y } = p.coordinate ?? {}, value = Number(p.pointsAttempted) || Number(p.scoreValue), isShot = !!p.shootingPlay && !/free throw/i.test(p.type?.text ?? "") && Math.abs(x) < 100 && Math.abs(y) < 100, espnId = p.participants?.[0]?.athlete?.id ? String(p.participants[0].athlete.id) : null;
+      return { id: String(p.id), period: p.period?.number ?? 1, clock: p.clock?.displayValue ?? "", home: p.homeScore, away: p.awayScore, text: p.text, scoring: !!p.scoringPlay, team: p.team?.id ? (String(p.team.id) === homeId ? "home" : "away") : null, espnId, playerId: byEspn.get(espnId)?.id ?? null, shot: isShot ? this.toShot([x, y, Number(!!p.scoringPlay), value]) : null, chance: chance.get(String(p.id)) ?? null };
+    });
   }
 }
 

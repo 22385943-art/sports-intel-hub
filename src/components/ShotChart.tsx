@@ -23,10 +23,10 @@ const Court = ({ hoop }: { hoop: number }) => (
   </g>
 );
 
-/** Mapa de tiro de una temporada, visto desde detrás del aro: por zonas (comparadas con la media real de la liga en cada una) o tiro a tiro. */
-export default function ShotChart({ shots, league, who = "This player" }: { shots: Shot[]; league: ZoneTotals; who?: string }) {
-  const [mode, setMode] = useState<"zones" | "shots">("zones"), rows = useMemo(() => zoneRows(shots, league), [shots, league]);
-  if (!shots.length) return <p className="py-16 text-center text-sm text-muted-foreground">No field goal attempts this season.</p>;
+/** Mapa de tiro de una temporada o de un partido, visto desde detrás del aro: por zonas (comparadas con la media real de la liga en cada una) o tiro a tiro. */
+export default function ShotChart({ shots, league, who = "This player", start = "zones", empty = "No field goal attempts this season." }: { shots: Shot[]; league: ZoneTotals; who?: string; /** Vista inicial: por zonas o tiro a tiro. */ start?: "zones" | "shots"; empty?: string }) {
+  const [mode, setMode] = useState(start), rows = useMemo(() => zoneRows(shots, league), [shots, league]);
+  if (!shots.length) return <p className="py-16 text-center text-sm text-muted-foreground">{empty}</p>;
   const total = rows.reduce((t, r) => ({ a: t.a + r.attempts, pts: t.pts + r.made * r.value, avg: t.avg + r.attempts * r.league * r.value }), { a: 0, pts: 0, avg: 0 }), max = Math.max(...rows.map((r) => r.attempts)), byId = new Map(rows.map((r) => [r.id, r])), made = shots.filter((s) => s.made).length;
   const actual = total.pts / total.a, expected = total.avg / total.a;
   return (

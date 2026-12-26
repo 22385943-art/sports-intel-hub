@@ -43,6 +43,9 @@ export const useTeamGames = (abbr: string, season: string) => useQuery({
 
 export const useFranchise = (abbr: string) => useQuery({ queryKey: ["nba", "franchise", abbr], queryFn: () => nbaService.getFranchise(abbr), staleTime: Infinity });
 
+/** Todos los partidos de la temporada en curso. */
+export const useCalendar = () => useQuery({ queryKey: ["nba", "calendar"], queryFn: nbaService.getCalendar, staleTime: Infinity });
+
 /** Grupos de `size` jugadores que han compartido pista. `team`: siglas o «all». */
 export const useLineups = (team: string, size: number, season: string, enabled = true) => useQuery({ queryKey: ["nba", "lineups", team, size, season], queryFn: () => nbaService.getLineups(team, size, season), staleTime: Infinity, enabled });
 
