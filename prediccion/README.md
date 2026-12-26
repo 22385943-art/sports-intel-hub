@@ -191,7 +191,9 @@ Pérdida media dejando fuera cada temporada (menos es mejor), y veces que ganó 
 
 Las facetas se eligieron mirando estas mismas pruebas, así que la mejora real será algo menor. Probado y descartado: el premio del año
 anterior en el MVP, la mejora del equipo, y los puntos encajados con y sin él para el defensor (no acierta más). Los tiros punteados,
-los balones divididos y el acierto permitido son del seguimiento por cámaras de la NBA y no están en ninguna fuente accesible.
+los balones divididos y el acierto permitido sí los publica la NBA
+(`leaguehustlestatsplayer` y `leaguedashptdefend`), pero su servidor no responde a nuestras peticiones automáticas (comprobado el
+2026-12-26), así que todavía no entran en la fórmula.
 
 ## Medias finales de cada jugador
 
