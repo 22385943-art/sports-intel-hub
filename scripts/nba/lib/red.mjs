@@ -1,5 +1,4 @@
-/** Descargas con reintentos, límite de peticiones simultáneas y errores que no se callan. */
-const AGENTE = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+/** Descargas con reintentos, límite de peticiones simultáneas y errores que no se callan. Se piden sin disfraz: el servidor ve que es un programa de Node. */
 
 export const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -8,7 +7,7 @@ export async function pedirJSON(url, { intentos = 3, limite = 40_000 } = {}) {
   let motivo = '';
   for (let i = 1; i <= intentos; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': AGENTE, Accept: 'application/json' }, signal: AbortSignal.timeout(limite) });
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(limite) });
       if (r.ok) return await r.json();
       motivo = `HTTP ${r.status}`;
       if (r.status === 404 || r.status === 400) break; // repetirlo no lo arregla

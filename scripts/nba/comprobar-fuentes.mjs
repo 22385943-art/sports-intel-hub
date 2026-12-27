@@ -33,7 +33,7 @@ const probar = async ([nombre, url, cabeceras = {}]) => {
   const t = Date.now();
   try {
     const r = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', ...cabeceras },
+      headers: cabeceras,
       signal: AbortSignal.timeout(25_000),
     });
     const texto = await r.text();
